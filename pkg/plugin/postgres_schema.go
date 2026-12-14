@@ -82,7 +82,11 @@ func (p *postgresRecords) prepareSchema(ctx context.Context, tx *sql.Tx, id stri
  org_id BIGINT NOT NULL,owner_sub TEXT NOT NULL,conversations BIGINT NOT NULL,bytes BIGINT NOT NULL,PRIMARY KEY(org_id,owner_sub))`); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, "INSERT INTO sha_assistant_installation VALUES ($1,$2,$3)", id, recordsSchemaVersion, p.box.Seal(nil, nil, nil, []byte(id))); err != nil {
+	check, err := sealWithRandomNonce(p.box, nil, []byte(id))
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "INSERT INTO sha_assistant_installation VALUES ($1,$2,$3)", id, recordsSchemaVersion, check); err != nil {
 		return err
 	}
 	for _, t := range allRecordTables() {
@@ -93,7 +97,7 @@ func (p *postgresRecords) prepareSchema(ctx context.Context, tx *sql.Tx, id stri
 	if err := migrateAccountingSchema(ctx, tx, 0, true); err != nil {
 		return err
 	}
-	_, err := tx.ExecContext(ctx, "CREATE UNIQUE INDEX sha_assistant_skill_command ON sha_assistant_skills (org_id,scope,owner_sub,name)")
+	_, err = tx.ExecContext(ctx, "CREATE UNIQUE INDEX sha_assistant_skill_command ON sha_assistant_skills (org_id,scope,owner_sub,name)")
 	return err
 }
 

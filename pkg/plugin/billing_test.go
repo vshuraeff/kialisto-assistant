@@ -192,8 +192,11 @@ func testBillingStore(t *testing.T, app *App) {
 		return next
 	}
 	next := syncAt(17, now)
+	if delay := next.Sub(now); delay < 6*time.Hour || delay >= 6*time.Hour+10*time.Minute {
+		t.Fatalf("unexpected billing sync delay %v", delay)
+	}
 	syncAt(17, now.Add(6*time.Hour-time.Second))
-	if calls != 1 || next.Before(now.Add(6*time.Hour)) {
+	if calls != 1 {
 		t.Fatal("replica fetched twice")
 	}
 	read := func(org int64, admin bool, user string) *billingSummary {

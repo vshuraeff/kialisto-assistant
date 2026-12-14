@@ -89,7 +89,10 @@ func (s *recordStore) serverValues(id string, fields *contract.MCPServerFields, 
 					return nil, headerKeyProblem(err)
 				}
 			}
-			encrypted = box.Seal(nil, nil, []byte(*h.Value), s.headerBinding(id, origin, name))
+			encrypted, err = sealWithRandomNonce(box, []byte(*h.Value), s.headerBinding(id, origin, name))
+			if err != nil {
+				return nil, err
+			}
 		}
 		headers = append(headers, sealedHeader{Name: name, Value: encrypted})
 	}

@@ -11,6 +11,13 @@ import (
 	"strings"
 )
 
+func sealWithRandomNonce(box cipher.AEAD, value, binding []byte) ([]byte, error) {
+	if box.NonceSize() != 0 {
+		return nil, errHeaderKeyFile
+	}
+	return box.Seal(nil, nil, value, binding), nil // #nosec G407 -- NewGCMWithRandomNonce requires an empty nonce and prepends a random one. See TestStoredRandomNonces_G407.
+}
+
 func (s sqliteRecords) headerCipher(create bool) (cipher.AEAD, error) {
 	path := s.path + ".key"
 	dir, err := os.Lstat(filepath.Dir(path))

@@ -91,7 +91,7 @@ func newProviderSet(instance backend.AppInstanceSettings) *providerSet {
 		stored := instance.DecryptedSecureJSONData[providerCredentialField+id]
 		if stored == "" && id == legacyProvider {
 			// the key of the endpoint from before the providers, until the settings page saves the new field
-			stored = instance.DecryptedSecureJSONData[modelCredentialField]
+			stored = instance.DecryptedSecureJSONData[legacyModelField]
 		}
 		return stored
 	}

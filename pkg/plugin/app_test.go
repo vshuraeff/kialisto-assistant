@@ -37,7 +37,7 @@ func appWith(t *testing.T, settings modelSettings, credential modelCredential) *
 	t.Helper()
 	appSettings := backend.AppInstanceSettings{
 		JSONData:                jsonBytes(t, settings),
-		DecryptedSecureJSONData: map[string]string{modelCredentialField: string(jsonBytes(t, credential))},
+		DecryptedSecureJSONData: map[string]string{legacyModelField: string(jsonBytes(t, credential))},
 	}
 	instance, err := NewApp(t.Context(), appSettings)
 	if err != nil {

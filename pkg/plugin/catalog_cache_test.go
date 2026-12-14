@@ -176,6 +176,22 @@ func checkPolicy(t *testing.T, policy catalogPolicy, received time.Time, want ca
 	}
 }
 
+func TestHeaderSecondsBounds_G115(t *testing.T) {
+	for text, want := range map[string]time.Duration{
+		"-1": -1, "+1": -1, "0": 0,
+		"2147483647":           (maxDeltaSeconds - 1) * time.Second,
+		"2147483648":           maxDeltaSeconds * time.Second,
+		"2147483649":           maxDeltaSeconds * time.Second,
+		"9223372036854775807":  maxDeltaSeconds * time.Second,
+		"9223372036854775808":  maxDeltaSeconds * time.Second,
+		"18446744073709551616": maxDeltaSeconds * time.Second,
+	} {
+		if got := headerSeconds(text); got != want {
+			t.Errorf("headerSeconds(%q) = %v, want %v", text, got, want)
+		}
+	}
+}
+
 func TestCatalogCachingHeaders(t *testing.T) {
 	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
 	date := now.Add(-time.Hour).Format(http.TimeFormat)

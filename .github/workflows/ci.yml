@@ -27,20 +27,16 @@ jobs:
       # reachable known vulnerabilities fail the build, as they would block a catalog submission
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
-      # gosec findings are warnings in the Grafana plugin validator, so they are reported, not enforced
-      - name: gosec (report only)
+      - name: Test gosec report policy
+        run: bash scripts/test-gosec-report.sh
+      - name: gosec (fail on HIGH)
+        shell: bash
         run: |
-          # gosec writes no output file when it finds nothing
-          : > "$RUNNER_TEMP/gosec.txt"
-          go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -no-fail -quiet -fmt text -out "$RUNNER_TEMP/gosec.txt" ./pkg/... ./cmd/...
-          cat "$RUNNER_TEMP/gosec.txt"
-          {
-            echo '## gosec'
-            echo
-            echo '```text'
-            tail -n 200 "$RUNNER_TEMP/gosec.txt"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          report="$RUNNER_TEMP/gosec.json"
+          : > "$report"
+          go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -no-fail -fmt json -out "$report" ./pkg/... ./cmd/...
+          echo '## gosec' >> "$GITHUB_STEP_SUMMARY"
+          jq -ers -f scripts/gosec-report.jq "$report" | tee -a "$GITHUB_STEP_SUMMARY"
 
   build:
     if: github.event_name != 'push' || !github.event.deleted
