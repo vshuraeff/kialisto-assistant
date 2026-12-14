@@ -140,7 +140,7 @@ func (a *App) status(w http.ResponseWriter, r *http.Request) {
 		SettingsUpdated: a.settingsUpdated,
 		PluginVersion:   version,
 		Model:           a.providers.status(r.Context()),
-		Storage:         a.records.status(r),
+		Storage:         contract.StorageStatus{ComponentStatus: a.records.status(r)},
 		UsageGap:        a.usage.gap(r),
 	})
 }

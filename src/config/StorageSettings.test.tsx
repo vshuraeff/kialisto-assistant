@@ -36,14 +36,26 @@ const META: AppPluginMeta = {
 const storage = { host: 'db.example.com', port: 5432, database: 'records', user: 'assistant' };
 const update = mocked(updateAppPluginSettings);
 
-function show(role = OrgRole.Admin, enabled = true) {
+const status = {
+  pluginVersion: '0.3.0',
+  model: { ready: true, keySet: true, contextTokens: 4096 },
+  storage: { ready: true, kind: 'memory', volatile: true },
+};
+
+function show(role = OrgRole.Admin, enabled = true, keyProvided = true, stored = false) {
   vi.resetAllMocks();
   config.bootData.user.orgRole = role;
   const plugin = new AppPlugin();
-  plugin.meta = { ...META, jsonData: { storage } };
-  mockGet
-    .mockResolvedValueOnce({ enabled })
-    .mockResolvedValue({ ...META, jsonData: { storage, readOnlySqlSources: ['metrics'] } });
+  plugin.meta = { ...META, jsonData: { storage }, secureJsonFields: { storageKey: stored } };
+  mockGet.mockImplementation(async (url: string) => {
+    if (url.endsWith('/status')) {
+      return status;
+    }
+    if (url.endsWith('/policy')) {
+      return { enabled, keyProvided, defaultKind: 'memory' };
+    }
+    return { ...plugin.meta, jsonData: { storage, readOnlySqlSources: ['metrics'] } };
+  });
   update.mockResolvedValue(plugin.meta);
   render(<StorageSettings plugin={plugin} query={{}} />);
 }
@@ -53,13 +65,14 @@ it('tests before saving and keeps the password out of public settings', async ()
   const save = screen.getByRole('button', { name: 'Save storage settings' });
   expect(save).toBeDisabled();
   mockPost.mockResolvedValue({ ready: true });
+  fireEvent.click(await screen.findByText('Advanced'));
   fireEvent.change(await screen.findByLabelText(/CA certificate/), { target: { value: 'test-ca' } });
   fireEvent.change(screen.getByLabelText('Database password'), { target: { value: 'fixture' } });
   fireEvent.click(screen.getByText('Test connection'));
   await screen.findByText(/Connection successful/);
   expect(mockPost).toHaveBeenCalledWith(
     '/api/plugins/fixture-assistant-app/resources/v1/storage/test',
-    { storage, password: 'fixture', ca: 'test-ca' },
+    { storage: { ...storage, kind: 'postgres', tls: 'verify' }, password: 'fixture', ca: 'test-ca' },
     { showErrorAlert: false }
   );
   fireEvent.change(screen.getByLabelText('Server address'), { target: { value: 'new.example.com' } });
@@ -68,12 +81,14 @@ it('tests before saving and keeps the password out of public settings', async ()
   await screen.findByText(/Connection successful/);
   fireEvent.click(save);
   await screen.findByText('Storage settings saved.');
-  const changed = { ...storage, host: 'new.example.com' };
+  const changed = { ...storage, host: 'new.example.com', tls: 'verify', kind: 'postgres' };
   expect(update).toHaveBeenCalledWith(META.id, {
     enabled: true,
     jsonData: { storage: changed, readOnlySqlSources: ['metrics'] },
-    secureJsonData: { storageCredential: JSON.stringify({ storage: changed, password: 'fixture', ca: 'test-ca' }) },
+    secureJsonData: { storageCredential: expect.any(String) },
   });
+  const saved = update.mock.calls[0][1].secureJsonData?.storageCredential;
+  expect(JSON.parse(String(saved))).toEqual({ storage: changed, password: 'fixture', ca: 'test-ca' });
   expect(screen.getByLabelText('Database password')).toHaveValue('');
   expect(screen.getByLabelText(/CA certificate/)).toHaveValue('');
 });
@@ -81,7 +96,7 @@ it('tests before saving and keeps the password out of public settings', async ()
 it('clears the override and its credential together', async () => {
   show();
   await screen.findByText('Test connection');
-  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByText('Installation default'));
   fireEvent.click(screen.getByRole('button', { name: 'Save storage settings' }));
   await screen.findByText('Storage settings saved.');
   expect(update).toHaveBeenCalledWith(META.id, {
@@ -100,9 +115,9 @@ it('explains a disabled organization connection and lets an admin remove the old
   show(OrgRole.Admin, false);
   await screen.findByText(/server administrator must allow/);
   expect(screen.queryByText('Test connection')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByText('Installation default'));
   expect(screen.getByRole('button', { name: 'Save storage settings' })).toBeEnabled();
-  expect(screen.getByRole('checkbox')).toBeDisabled();
+  expect(screen.getByRole('radio', { name: 'PostgreSQL' })).toBeDisabled();
 });
 
 it('saves retention without changing the connection or its credential', async () => {
@@ -117,4 +132,112 @@ it('saves retention without changing the connection or its credential', async ()
     enabled: true,
     jsonData: { storage, readOnlySqlSources: ['metrics'], usageRetentionDays: 14 },
   });
+});
+
+it('requires a valid key, tests it separately and saves it only in secure settings', async () => {
+  show(OrgRole.Admin, true, false);
+  const test = await screen.findByRole('button', { name: 'Test connection' });
+  const save = screen.getByRole('button', { name: 'Save storage settings' });
+  fireEvent.change(screen.getByLabelText('Database password'), { target: { value: 'fixture' } });
+  expect(test).toBeDisabled();
+  expect(save).toBeDisabled();
+  const input = screen.getByLabelText(/Encryption key/);
+  fireEvent.change(input, { target: { value: btoa('too short') } });
+  expect(test).toBeDisabled();
+  mockPost.mockResolvedValue({ ready: true });
+  fireEvent.click(screen.getByText('Generate'));
+  const key = input instanceof HTMLInputElement ? input.value : '';
+  expect(atob(key).length).toBe(32);
+  expect(save).toBeDisabled();
+  fireEvent.click(test);
+  await screen.findByText(/Connection successful/);
+  expect(mockPost.mock.calls[0][1].key === key).toBe(true);
+  fireEvent.click(save);
+  await screen.findByText('Storage settings saved.');
+  const saved = update.mock.calls[0][1];
+  expect(saved.secureJsonData?.storageKey === key).toBe(true);
+  expect(JSON.stringify(saved.jsonData).includes(key)).toBe(false);
+  expect(String(saved.secureJsonData?.storageCredential).includes(key)).toBe(false);
+  expect(input).toHaveValue('');
+  expect(screen.queryByText(/Copy this key/)).not.toBeInTheDocument();
+});
+
+it('uses a saved key without resending it and invalidates the test on a TLS change', async () => {
+  show(OrgRole.Admin, true, false, true);
+  mockPost.mockResolvedValue({ ready: true });
+  fireEvent.change(await screen.findByLabelText('Database password'), { target: { value: 'fixture' } });
+  fireEvent.click(screen.getByText('Test connection'));
+  await screen.findByText(/Connection successful/);
+  expect(mockPost.mock.calls[0][1]).not.toHaveProperty('key');
+  fireEvent.click(screen.getByText('Advanced'));
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(screen.getByRole('button', { name: 'Save storage settings' })).toBeDisabled();
+  expect(screen.queryByLabelText(/CA certificate/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('Test connection'));
+  await screen.findByText(/Connection successful/);
+  expect(mockPost.mock.calls[1][1].storage.tls).toBe('off');
+  fireEvent.click(screen.getByText('Save storage settings'));
+  await screen.findByText('Storage settings saved.');
+  expect(update.mock.calls[0][1].secureJsonData).not.toHaveProperty('storageKey');
+});
+
+it('offers MySQL and saves an explicit memory choice without database fields', async () => {
+  show();
+  await screen.findByText('Test connection');
+  expect(screen.getByRole('radio', { name: 'PostgreSQL' })).toBeChecked();
+  fireEvent.click(screen.getByRole('radio', { name: 'MySQL' }));
+  expect(screen.getByLabelText('Port')).toHaveValue(3306);
+  fireEvent.click(screen.getByRole('radio', { name: /^In-memory/ }));
+  expect(screen.queryByText('Generate')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Server address')).not.toBeInTheDocument();
+  expect(screen.queryByText('Advanced')).not.toBeInTheDocument();
+  expect(screen.queryByText('Test connection')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('Save storage settings'));
+  await screen.findByText('Storage settings saved.');
+  expect(update).toHaveBeenCalledWith(META.id, {
+    enabled: true,
+    jsonData: { storage: { kind: 'memory' }, readOnlySqlSources: ['metrics'] },
+    secureJsonData: { storageCredential: '' },
+  });
+});
+
+it('tests and saves a MySQL address with a supplied database key', async () => {
+  show(OrgRole.Admin, true, false);
+  const test = await screen.findByRole('button', { name: 'Test connection' });
+  fireEvent.click(screen.getByRole('radio', { name: 'MySQL' }));
+  const key = btoa('x'.repeat(32));
+  for (const [label, value] of [
+    ['Server address', storage.host],
+    ['Database name', storage.database],
+    ['Database user', storage.user],
+    ['Database password', 'fixture'],
+    ['Encryption key', key],
+  ]) {
+    fireEvent.change(screen.getByLabelText(new RegExp(label)), { target: { value } });
+  }
+  mockPost.mockResolvedValue({ ready: true });
+  fireEvent.click(test);
+  await screen.findByText(/Connection successful/);
+  const address = { ...storage, kind: 'mysql', port: 3306, tls: 'verify' };
+  expect(mockPost.mock.calls[0][1]).toEqual({ storage: address, password: 'fixture', key });
+  fireEvent.click(screen.getByText('Save storage settings'));
+  await screen.findByText('Storage settings saved.');
+  expect(update.mock.calls[0][1].jsonData).toMatchObject({ storage: address });
+  expect(update.mock.calls[0][1].secureJsonData?.storageKey === key).toBe(true);
+});
+
+it('refuses a stale save after another administrator changes storage', async () => {
+  show();
+  await screen.findByText('Test connection');
+  fireEvent.click(screen.getByText('Installation default'));
+  mockGet.mockResolvedValueOnce({ ...META, jsonData: { storage: { kind: 'memory' } } });
+  fireEvent.click(screen.getByText('Save storage settings'));
+  await screen.findByText(/Storage settings changed/);
+  expect(update).not.toHaveBeenCalled();
+});
+
+it('shows the active memory warning and replica guidance even when editing SQL settings', async () => {
+  show();
+  expect(await screen.findByText(/They are lost when Grafana or the plugin restarts/)).toBeVisible();
+  expect(screen.getByText(/Do not use this mode with more than one Grafana replica/)).toBeVisible();
 });
