@@ -156,7 +156,8 @@ it('separates Ollama plan requests from the partial estimate on the card, in cha
     </>
   );
   const amount = '≈ $0.24';
-  expect(await screen.findByText('This chat: 13 tokens in, — out · ' + amount + ' · ' + note)).toBeInTheDocument();
+  const label = 'This chat: 13 tokens in, — out · ' + amount + ' · ' + note;
+  expect(await screen.findByText(label, {}, { timeout: 2000 })).toBeInTheDocument();
   expect(screen.getByText(amount, { selector: 'strong' })).toHaveStyle({ whiteSpace: 'nowrap' });
   expect(screen.getByText(note)).toBeInTheDocument();
   expect(within(screen.getByRole('table', { name: 'Chats' })).getByLabelText(note)).toBeInTheDocument();

@@ -80,32 +80,37 @@ describe('canvas', () => {
     startConversation();
     const session = getChat().session!;
     await session.send(input('show all'));
-    await settle();
+    await waitFor(() => expect(getChat().conversationId).toBeTruthy());
     const id = getChat().conversationId!;
     render(<WorkspacePage />);
-    await userEvent.type(field(), 'keep this');
-    await userEvent.click(canvas().getByRole('button', { name: 'Add to dashboard: CPU' }));
-    await userEvent.click(canvas().getByRole('button', { name: 'Remove panel: CPU' }));
-    expect(screen.getByRole('region', { name: 'Panels' })).toHaveFocus();
+    fireEvent.change(field(), { target: { value: 'keep this' } });
+    const panels = screen.getByRole('region', { name: 'Panels' });
+    fireEvent.click(within(panels).getByRole('button', { name: 'Add to dashboard: CPU' }));
+    expect(getChat().draft.mentions).toHaveLength(1);
+    await userEvent.click(within(panels).getByRole('button', { name: 'Remove panel: CPU' }));
+    expect(panels).toHaveFocus();
     expect(getChat().draft).toEqual({ text: 'keep this', mentions: [] });
-    expect(screen.queryByRole('button', { name: 'Panel: CPU' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('log')).queryByRole('button', { name: 'Panel: CPU' })).not.toBeInTheDocument();
     expect(screen.queryByText('Live: CPU')).not.toBeInTheDocument();
-    expect(canvas().getByText('Live: Memory')).toBeVisible();
-    await waitFor(async () => expect(JSON.stringify((await storage.load(id)).entries)).not.toContain('data for CPU'));
+    expect(within(panels).getByText('Live: Memory')).toBeVisible();
+    const removed = expect.objectContaining({
+      message: expect.objectContaining({ role: 'tool', content: answers.removedPanel }),
+    });
+    await waitFor(async () => {
+      const { entries } = await storage.load(id);
+      expect(entries).toContainEqual(removed);
+      expect(JSON.stringify(entries)).not.toContain('data for CPU');
+    });
     await act(async () => {
       startConversation();
       await openConversation(id);
     });
     expect(screen.queryByText('Live: CPU')).not.toBeInTheDocument();
     expect(canvas().getByText('Live: Memory')).toBeVisible();
-    expect(getChat().session?.getSnapshot().entries).toContainEqual(
-      expect.objectContaining({
-        message: expect.objectContaining({ role: 'tool', content: answers.removedPanel }),
-      })
-    );
-    await userEvent.click(canvas().getByRole('button', { name: 'Remove all panels' }));
+    expect(getChat().session?.getSnapshot().entries).toContainEqual(removed);
+    fireEvent.click(canvas().getByRole('button', { name: 'Remove all panels' }));
     expect(canvas().queryByText(/^Live:/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Panel: / })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('log')).queryByRole('button', { name: /^Panel: / })).not.toBeInTheDocument();
     await act(async () => {
       await openConversation('shared');
     });
@@ -170,6 +175,7 @@ describe('canvas', () => {
     const storage = memoryStorage(conversation('stored'));
     const { opened } = await show(1400, { storage });
     await userEvent.click(screen.getByRole('button', { name: /^Title stored/ }));
+    await waitFor(() => expect(getChat().conversationId).toBe('stored'));
     const { session, show: update } = opened.at(-1)!;
     act(() => update({ items: [panelItem('1', 'CPU')] }));
     expect(canvas().getByText('Live: CPU')).toBeVisible();

@@ -30,7 +30,8 @@ bun run build:backend   # linux/amd64
 
 `bun run typecheck`, `bun run lint`, `bun run test:ci` and `go test ./pkg/...` check the sources.
 Use `bun run dev` to rebuild on changes and `bun run test` to watch tests.
-`bun run test:ci` runs the frontend and lab tests in eight isolated Bun workers, starting the slowest files first.
+`bun run test:ci` starts the slowest frontend and lab test files first. It uses eight isolated Bun workers
+locally. GitHub Actions sets `KIALISTO_TEST_WORKERS=4` to match the runner's four CPUs.
 After adding, moving or removing tests, run `bun run test:timings` to refresh `test/timings.json` from a full run.
 
 Bun skips dependency install scripts and waits three days before selecting new releases.

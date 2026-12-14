@@ -89,6 +89,8 @@ jobs:
           go-version-file: go.mod
           cache: true
       - name: Check sources
+        env:
+          KIALISTO_TEST_WORKERS: '4'
         run: |
           bun install --frozen-lockfile
           bun run typecheck

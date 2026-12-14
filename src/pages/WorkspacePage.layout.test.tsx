@@ -66,7 +66,7 @@ describe('layout', () => {
     await screen.findByText('No personal starters.');
     expect(screen.getByText(/You decide when to send it/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'New personal starter' }));
-    await userEvent.type(screen.getByLabelText('Title', { exact: false }), 'Draft starter');
+    fireEvent.change(screen.getByLabelText('Title', { exact: false }), { target: { value: 'Draft starter' } });
     await userEvent.click(screen.getByRole('radio', { name: 'Extra services' }));
     const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Discard changes' }));
@@ -104,7 +104,7 @@ describe('layout', () => {
     const storage = memoryStorage(conversation('stored'));
     await show(390, { storage });
     expect(conversations()).not.toBeInTheDocument();
-    await userEvent.type(field(), 'unfinished');
+    fireEvent.change(field(), { target: { value: 'unfinished' } });
 
     await userEvent.click(screen.getByRole('button', { name: 'Show conversations' }));
     expect(conversations()).toBeVisible();
@@ -278,13 +278,14 @@ describe('docked panel', () => {
     page.unmount();
     const inPanel = async () => within(docked()!).findByRole('textbox', { name: 'Message' });
     act(() => void openScripted({}, { storage: memoryStorage(conversation('stored')) }));
-    await userEvent.type(await inPanel(), 'in the panel');
+    fireEvent.change(await inPanel(), { target: { value: 'in the panel' } });
 
     const second = render(<WorkspacePage />);
     expect(field()).toHaveValue('in the panel');
     await userEvent.click(await screen.findByRole('button', { name: /^Title stored/ }));
+    await waitFor(() => expect(getChat().conversationId).toBe('stored'));
     expect(field()).toHaveValue('');
-    await userEvent.type(field(), 'on the page');
+    fireEvent.change(field(), { target: { value: 'on the page' } });
     second.unmount();
 
     expect(await inPanel()).toHaveValue('on the page');

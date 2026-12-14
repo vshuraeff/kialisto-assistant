@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'bun:test';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { OrgRole } from '@grafana/data';
@@ -124,8 +124,10 @@ it('keeps the typed text and sends nothing until a check finds the model', async
   expect(screen.getByRole('button', { name: 'Retry' })).toBeDisabled();
 
   await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  expect(document.body).not.toHaveFocus();
+  await waitFor(() => {
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(document.body).not.toHaveFocus();
+  });
   expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
   await userEvent.click(screen.getByRole('button', { name: 'Send' }));
   expect(session.send).toHaveBeenCalledWith(expect.objectContaining({ text: 'Why is it slow?' }));

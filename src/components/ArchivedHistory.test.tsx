@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi, mock } from 'bun:test';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { config } from '@grafana/runtime';
@@ -158,7 +158,7 @@ it('opens a read-only transcript from the keyboard and restores it to History', 
   await expand();
   actions(archived.title).focus();
   await user.keyboard('{Enter}');
-  expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveFocus());
   await user.keyboard('{Enter}');
   expect(await modal().findByText('<img src=x>')).toBeVisible();
   expect(modal().getByText('**Plain text**')).toBeVisible();
@@ -168,8 +168,8 @@ it('opens a read-only transcript from the keyboard and restores it to History', 
   expect(mockGet).toHaveBeenCalledWith(itemPath + query, undefined, undefined, options);
   await user.click(modal().getByRole('button', { name: 'Restore' }));
   expect(mockPost).toHaveBeenCalledWith(itemPath + '/restore' + query, undefined, options);
-  expect(getChat().historyRevision).toBeGreaterThan(revision);
   expect(await screen.findByText('Archived (0)')).toBeVisible();
+  expect(getChat().historyRevision).toBeGreaterThan(revision);
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 

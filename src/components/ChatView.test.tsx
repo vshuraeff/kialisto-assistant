@@ -90,6 +90,15 @@ it('puts a quickstart into the real session and composer without sending, after 
 });
 
 describe('questions from the assistant', () => {
+  it('ignores a click when a question first appears', () => {
+    const { session } = show({ phase: 'awaiting-answer', items: [{ type: 'question', id: 'chart', question }] });
+    const group = within(screen.getByRole('group', { name: question.question }));
+    expect(group.getAllByRole('radio')[0]).toBeDisabled();
+    fireEvent.click(group.getByText('Bar chart'), { detail: 1 });
+    expect(group.queryByRole('button', { name: 'Answer' })).not.toBeInTheDocument();
+    expect(session.answerQuestion).not.toHaveBeenCalled();
+  });
+
   it('keeps mixed-batch refusals private and still shows an unrelated failure after reopening', async () => {
     const user = userEvent.setup();
     const storage = memoryStorage();
@@ -435,7 +444,7 @@ describe('approval', () => {
   it('takes no approval in the first moment after it appears', async () => {
     const { session } = show(waiting);
     expect(approve()).toBeDisabled();
-    await userEvent.click(approve());
+    fireEvent.click(approve());
     expect(session.decide).not.toHaveBeenCalled();
     await waitFor(() => expect(approve()).toBeEnabled(), { timeout: APPROVAL_DELAY_MS * 2 });
     expect(approve()).not.toHaveFocus();

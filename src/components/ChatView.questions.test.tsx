@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { calls, cut, done, piece, question, says, toolTexts } from '../agent/testSession';
 import { getChat, openConversation, startConversation } from '../chat/assistant';
@@ -19,9 +19,6 @@ describe('questions from the assistant', () => {
     expect(screen.getByText(`Question from the assistant: ${question.question}`)).toHaveAttribute('role', 'status');
     expect((await card()).outerHTML).not.toContain('bar-internal');
 
-    expect(options[0]).toBeDisabled();
-    fireEvent.click(group.getByText('Bar chart'), { detail: 1 });
-    expect(group.queryByRole('button', { name: 'Answer' })).not.toBeInTheDocument();
     await armed(group);
     await user.click(group.getByText('Bar chart'));
     expect(group.getByText('You chose: Bar chart')).toBeVisible();

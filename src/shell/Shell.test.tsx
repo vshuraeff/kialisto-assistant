@@ -77,12 +77,16 @@ describe('Shell', () => {
     });
 
     it('puts the focus into the text field and keeps the text when the panel closes', async () => {
-      expect(await field()).toHaveFocus();
+      const focusedField = async () => {
+        const message = await field();
+        await waitFor(() => expect(message).toHaveFocus());
+        return message;
+      };
+      await focusedField();
       await userEvent.keyboard('unfinished{Escape}');
       expect(panel()).not.toBeInTheDocument();
       await userEvent.keyboard('{Enter}');
-      expect(await field()).toHaveValue('unfinished');
-      expect(await field()).toHaveFocus();
+      expect(await focusedField()).toHaveValue('unfinished');
     });
 
     it('starts a new conversation from the header, and leads to the workspace page', async () => {

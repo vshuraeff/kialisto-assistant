@@ -167,21 +167,21 @@ it('selects and clears a provider and closes only the open list on Escape', asyn
   } finally {
     Reflect.deleteProperty(HTMLDivElement.prototype, 'clientHeight');
   }
-  expect(provider).toHaveValue('Ollama (local)');
+  await waitFor(() => expect(provider).toHaveValue('Ollama (local)'));
   expect(edit.getByText(/cloud models only/)).toBeVisible();
-  expect(provider).toHaveFocus();
+  await waitFor(() => expect(provider).toHaveFocus());
   await userEvent.click(provider);
   expect(provider).toHaveAttribute('aria-expanded', 'true');
   await userEvent.keyboard('{Escape}');
   expect(provider).toHaveAttribute('aria-expanded', 'false');
   expect(provider).toHaveValue('Ollama (local)');
-  expect(provider).toHaveFocus();
+  await waitFor(() => expect(provider).toHaveFocus());
   await userEvent.click(edit.getByRole('button', { name: 'Clear value' }));
   expect(provider).toHaveValue('');
   expect(edit.queryByText(/cloud models only/)).not.toBeInTheDocument();
-  expect(provider).toHaveFocus();
+  await waitFor(() => expect(provider).toHaveFocus());
   await userEvent.keyboard('{Escape}');
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
 
 it('adds an override for a model that is not in the table', async () => {
@@ -202,7 +202,7 @@ it('adds an override for a model that is not in the table', async () => {
   expect(provider).toHaveAttribute('aria-expanded', 'true');
   await userEvent.keyboard('custom{Enter}');
   expect(provider).toHaveValue('Custom OpenAI-compatible');
-  expect(provider).toHaveFocus();
+  await waitFor(() => expect(provider).toHaveFocus());
   fireEvent.change(edit.getByLabelText('Model ID'), { target: { value: model } });
   fireEvent.change(edit.getByLabelText('Price per 1M input tokens'), { target: { value: rates.input } });
   fireEvent.change(edit.getByLabelText('Price per 1M output tokens'), { target: { value: rates.output } });

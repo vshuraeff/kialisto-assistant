@@ -45,6 +45,11 @@ const titles = () => screen.queryAllByRole('listitem').map((item) => within(item
 const entry = (title: string) => screen.getByRole('button', { name: new RegExp(`^${title}`) });
 const dialog = () => within(screen.getByRole('dialog'));
 
+async function openStored(id: 'older' | 'newer') {
+  await userEvent.click(entry(`Title ${id}`));
+  await waitFor(() => expect(getChat().conversationId).toBe(id));
+}
+
 describe('states', () => {
   it('shows the newest first, with its time, and names one without a title', async () => {
     await show({
@@ -68,9 +73,9 @@ describe('states', () => {
     const storage = memoryStorage(older);
     storage.list.mockRejectedValueOnce({ code: 'storage_unavailable', message: 'The database is down.' });
     await show({ storage });
-    expect(screen.getByRole('alert')).toHaveTextContent('The list could not be loaded: The database is down.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The list could not be loaded: The database is down.');
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(titles()).toEqual(['Title older']);
+    await waitFor(() => expect(titles()).toEqual(['Title older']));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -114,7 +119,7 @@ describe('states', () => {
     await show({ storage: memoryStorage(older) });
     act(() => configureAssistant({ ...getChat().config, openSession: undefined }));
     await userEvent.click(entry('Title older'));
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       '"Title older" was not opened: The assistant is not ready yet.'
     );
   });
@@ -136,14 +141,14 @@ describe('opening', () => {
     const storage = memoryStorage(older, newer);
     const { onOpen, opened } = await show({ storage });
     const sessions = opened.length;
-    await userEvent.click(entry('Title older'));
+    await openStored('older');
     expect(opened).toHaveLength(sessions + 1);
     expect(getChat()).toMatchObject({ conversationId: 'older', session: opened.at(-1)?.session });
     expect(entry('Title older')).toHaveAttribute('aria-current', 'true');
     expect(entry('Title newer')).not.toHaveAttribute('aria-current');
     await userEvent.click(entry('Title older'));
     expect(storage.load).toHaveBeenCalledTimes(1);
-    expect(onOpen).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(onOpen).toHaveBeenCalledTimes(2));
   });
 
   it('keeps the open conversation when another one cannot be loaded, and says why', async () => {
@@ -152,7 +157,7 @@ describe('opening', () => {
     const { session } = getChat();
     storage.load.mockRejectedValueOnce({ code: 'storage_unavailable', message: 'The database is down.' });
     await userEvent.click(entry('Title older'));
-    expect(screen.getByRole('alert')).toHaveTextContent('"Title older" was not opened: The database is down.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('"Title older" was not opened: The database is down.');
     expect(getChat().session).toBe(session);
     expect(onOpen).not.toHaveBeenCalled();
   });
@@ -180,7 +185,7 @@ describe('opening', () => {
       update({ entries: [userEntry('a')] });
       await settle();
     });
-    await userEvent.click(entry('Title older'));
+    await openStored('older');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(getChat()).toMatchObject({ conversationId: 'older', unsaved: [{ problem: { message: 'down' } }] });
   });
@@ -191,7 +196,7 @@ describe('opening', () => {
     const slow = deferred<Conversation>();
     storage.load.mockReturnValueOnce(slow.promise);
     await userEvent.click(entry('Title older'));
-    await userEvent.click(entry('Title newer'));
+    await openStored('newer');
     expect(onOpen).toHaveBeenCalledTimes(1);
     await act(async () => slow.resolve(older));
     expect(onOpen).toHaveBeenCalledTimes(1);
@@ -224,8 +229,7 @@ describe('shared chats', () => {
     await show({ storage: memoryStorage(shared) });
     expect(screen.queryByRole('button', { name: /Archive|Delete permanently|Select/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-    await userEvent.click(entry('Title newer'));
-    expect(getChat().conversationId).toBe('newer');
+    await openStored('newer');
   });
 
   it('only offers personal chats for bulk archive, even for admins', async () => {
@@ -240,28 +244,28 @@ describe('shared chats', () => {
   it('requires confirmation before an admin permanently deletes an open shared chat', async () => {
     const storage = memoryStorage(shared);
     await show({ storage });
-    await userEvent.click(entry('Title newer'));
+    await openStored('newer');
     await userEvent.click(remove());
     expect(dialog().getByText(/Title newer.*everyone.*cannot be undone/)).toBeVisible();
     await userEvent.click(dialog().getByRole('button', { name: 'Cancel' }));
     expect(storage.remove).not.toHaveBeenCalled();
     await userEvent.click(remove());
     await userEvent.click(dialog().getByRole('button', { name: 'Delete permanently' }));
+    await waitFor(() => expect(getChat().conversationId).toBeUndefined());
     expect(storage.remove.mock.calls).toEqual([['newer', 3, 'permanent']]);
-    expect(getChat().conversationId).toBeUndefined();
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
-    expect(titles()).toEqual([]);
+    expect(await screen.findByText(/No stored conversations yet/)).toBeVisible();
   });
 
   it('refreshes a stale version 1 confirmation without deleting the open version 2', async () => {
     const storage = memoryStorage({ ...shared, version: 2, title: 'Revised' });
     storage.list.mockResolvedValueOnce([{ ...shared, version: 1 }]);
     await show({ storage });
-    await userEvent.click(entry('Title newer'));
+    await openStored('newer');
     await userEvent.click(remove());
     await userEvent.click(dialog().getByRole('button', { name: 'Delete permanently' }));
     expect(storage.remove).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent('This chat changed since you opened the dialog');
+    expect(await screen.findByRole('alert')).toHaveTextContent('This chat changed since you opened the dialog');
     expect(await screen.findByRole('button', { name: /^Revised/ })).toHaveAttribute('aria-current', 'true');
     expect(getChat().historyProblem).toBeUndefined();
 
@@ -278,17 +282,17 @@ describe('shared chats', () => {
       storage.remove.mockRejectedValueOnce({ code: 'version_conflict', message: 'Reload this chat.' });
     }
     await show({ storage });
-    await userEvent.click(entry('Title newer'));
+    await openStored('newer');
     expect(isOnScreen('newer')).toBe(true);
     await userEvent.click(remove());
     await userEvent.click(dialog().getByRole('button', { name: 'Delete permanently' }));
     expect(storage.remove.mock.calls).toEqual(version === 1 ? [['newer', 1, 'permanent']] : []);
-    expect(isOnScreen('newer')).toBe(false);
+    await waitFor(() => expect(isOnScreen('newer')).toBe(false));
     await userEvent.click(await screen.findByRole('button', { name: 'Delete permanently "Revised"' }));
     expect(storage.list).toHaveBeenCalledTimes(2);
     await userEvent.click(dialog().getByRole('button', { name: 'Delete permanently' }));
     expect(storage.remove).toHaveBeenLastCalledWith('newer', 2, 'permanent');
-    expect(titles()).toEqual([]);
+    expect(await screen.findByText(/No stored conversations yet/)).toBeVisible();
   });
 
   it('does not delete for another organization after confirmation opens', async () => {
@@ -306,7 +310,7 @@ describe('shared chats', () => {
     await show({ storage });
     await userEvent.click(remove());
     await userEvent.click(dialog().getByRole('button', { name: 'Delete permanently' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not delete "Title newer". Reload this chat.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete "Title newer". Reload this chat.');
     expect(storage.list).toHaveBeenCalledTimes(2);
     expect(titles()).toEqual(['Title newer']);
   });
@@ -349,7 +353,7 @@ describe('archiving', () => {
   it('starts a new conversation after archiving the open one and waits for its save', async () => {
     const storage = memoryStorage(older);
     const { opened } = await show({ storage });
-    await userEvent.click(entry('Title older'));
+    await openStored('older');
     installClock();
     const { show: update } = opened.at(-1)!;
     const save = storage.update.getMockImplementation()!;
@@ -450,7 +454,7 @@ describe('archiving', () => {
     Object.assign(grafana.bootData.user, { isSignedIn: true, id: 7, orgId: 2, login: 'original' });
     try {
       const { opened } = await show({ storage });
-      await userEvent.click(entry('Title older'));
+      await openStored('older');
       const save = storage.update.getMockImplementation()!;
       const answer = deferred<void>();
       storage.update.mockImplementation(async (...input) => {

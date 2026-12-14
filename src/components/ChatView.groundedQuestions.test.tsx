@@ -6,11 +6,17 @@ import { calls, says, toolTexts } from '../agent/testSession';
 import { createGroundedQuestions } from '../assistant/groundedQuestions';
 import { getChat, openConversation, startConversation } from '../chat/assistant';
 import { memoryStorage } from '../chat/scriptedSession';
+import type { ChatRequest } from '../contracts';
 import { createQueryTools, GrafanaError, type GrafanaClient } from '../tools/query';
 import { testMarks } from '../tools/query/testGrafana';
 import { field, log, openQuestions, send, armed } from './chatViewFixtures';
 
 describe('questions from the assistant', () => {
+  async function sentAnswer(requests: ChatRequest[]) {
+    await waitFor(() => expect(requests).toHaveLength(2));
+    return toolTexts(requests[1].messages).at(-1);
+  }
+
   function readings(get: (url: URL) => unknown) {
     const grafana: GrafanaClient = {
       listDataSources: () => [],
@@ -50,7 +56,7 @@ describe('questions from the assistant', () => {
     await user.click(west);
     expect(await group.findByText('You chose: Requests')).toBeVisible();
     expect(lookedUp).toEqual(['east', 'west', 'west']);
-    expect(toolTexts(opened.requests[1].messages).at(-1)).toContain('[{"uid":"west","title":"Requests"}]');
+    expect(await sentAnswer(opened.requests)).toContain('[{"uid":"west","title":"Requests"}]');
   });
 
   it('uses the staging metric in the next query and includes its source after reopening', async () => {
@@ -159,7 +165,7 @@ describe('questions from the assistant', () => {
     await armed(group);
     await user.click(group.getByRole('radio', { name: 'Datasource 4' }));
     expect(await group.findByText('You chose: Datasource 4')).toBeVisible();
-    const result = toolTexts(opened.requests[1].messages).at(-1);
+    const result = await sentAnswer(opened.requests);
     expect(result).toContain('[{"uid":"source-3","name":"Datasource 4"}]');
     expect(result).not.toContain('Datasource 1');
     expect(result).not.toContain('source-4');
@@ -180,6 +186,7 @@ describe('questions from the assistant', () => {
     await send(user);
     const group = within(await screen.findByRole('group', { name: 'Which dashboard?' }));
     expect(await group.findByRole('button', { name: 'Retry' }, { timeout: 2500 })).toBeEnabled();
+    await armed(group);
     await user.click(group.getByRole('button', { name: 'Other…' }));
     expect(field()).toHaveFocus();
     await user.type(field(), 'The traffic dashboard{Enter}');
@@ -222,7 +229,7 @@ describe('questions from the assistant', () => {
     await armed(group);
     await user.click(west);
     expect(await group.findByText('You chose: Team West')).toBeVisible();
-    expect(toolTexts(opened.requests[1].messages).at(-1)).not.toContain('could not be verified');
+    expect(await sentAnswer(opened.requests)).not.toContain('could not be verified');
   });
 
   it('keeps waiting when a dashboard disappears before the answer is sent', async () => {
@@ -256,7 +263,7 @@ describe('questions from the assistant', () => {
     expect(opened.requests).toHaveLength(1);
     await user.click(group.getByRole('radio', { name: 'Team East' }));
     expect(await group.findByText('You chose: Team East')).toBeVisible();
-    const result = toolTexts(opened.requests[1].messages).at(-1);
+    const result = await sentAnswer(opened.requests);
     expect(result).toContain('[{"uid":"east","title":"Team East"}]');
     expect(result).not.toContain('west');
   });
@@ -290,7 +297,7 @@ describe('questions from the assistant', () => {
     expect(choices[5]).toBeDisabled();
     await user.click(group.getByRole('button', { name: 'Answer' }));
     expect(await group.findByText('You chose: Source 1, Source 2, Source 3, Source 4, Source 5')).toBeVisible();
-    expect(toolTexts(opened.requests[1].messages).at(-1)).not.toContain('source-6');
+    expect(await sentAnswer(opened.requests)).not.toContain('source-6');
   });
 
   it.each([
@@ -314,6 +321,6 @@ describe('questions from the assistant', () => {
     await armed(group);
     await user.click(group.getByRole('radio', { name: label }));
     expect(await group.findByText(`You chose: ${label}`)).toBeVisible();
-    expect(toolTexts(opened.requests[1].messages).at(-1)).toContain(`[${result}]`);
+    expect(await sentAnswer(opened.requests)).toContain(`[${result}]`);
   });
 });

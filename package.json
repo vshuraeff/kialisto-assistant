@@ -8,7 +8,7 @@
     "dev": "webpack -w -c ./webpack.config.ts --env development",
     "hooks:install": "git config --local hook.bunfmt.command \"bun fmt --staged '**/*.{js,mjs,cjs,jsx,ts,tsx,json,css,scss}'\" && git config --local hook.bunfmt.event pre-commit",
     "test": "bun test --watch",
-    "test:ci": "bun test --parallel=8 --timings=test/timings.json",
+    "test:ci": "bun test --parallel=${KIALISTO_TEST_WORKERS:-8} --timings=test/timings.json",
     "test:timings": "bun test/timings.ts",
     "test:lab": "bun test ./lab/eval/model.test.mjs",
     "typecheck": "tsc --noEmit",
