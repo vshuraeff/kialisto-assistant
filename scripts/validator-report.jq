@@ -1,9 +1,6 @@
-# remove these exceptions after registration and signing
+# remove this exception after signing is set up
 def allowed:
-  (.analyzer == "signature" and .Name == "unsigned-plugin") or
-  (.analyzer == "org" and
-    (.Name == "missing-grafanacloud-account" or
-     (.Name == "scan-incomplete" and .Detail == "organization not found")));
+  (.analyzer | IN("manifest", "signature")) and .Name == "unsigned-plugin";
 
 def cell:
   @html | gsub("[[:cntrl:]]"; " ") | gsub("[|]"; "&#124;") | gsub("[[]"; "&#91;")
@@ -19,6 +16,7 @@ end
     (.Severity | IN("ok", "warning", "recommendation", "suspected", "error") | not)) then
     error("Invalid validator diagnostic")
   end
+| map(select(.Severity != "ok"))
 | (if length == 0 then "No findings." else
     "| Analyzer | Severity | Title |", "| --- | --- | --- |",
     (.[] | "| \(.analyzer | cell) | \(.Severity)\(if allowed then " (allowed)" else "" end) | \(.Title | cell) |")

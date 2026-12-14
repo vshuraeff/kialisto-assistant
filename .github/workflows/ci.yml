@@ -42,7 +42,49 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  frontend:
+    name: "Frontend: ${{ matrix.check }}"
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [typecheck, lint, 'test:ci']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run "${{ matrix.check }}"
+        env:
+          KIALISTO_TEST_WORKERS: '4'
+
+  backend:
+    name: "Backend: ${{ matrix.check }}"
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [vet, test]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - if: matrix.check == 'vet'
+        run: go vet ./...
+      - if: matrix.check == 'test'
+        run: go test ./pkg/... ./cmd/...
+
   build:
+    name: Build plugin
     if: github.event_name != 'push' || !github.event.deleted
     runs-on: ubuntu-latest
     steps:
@@ -88,17 +130,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - name: Check sources
-        env:
-          KIALISTO_TEST_WORKERS: '4'
-        run: |
-          bun install --frozen-lockfile
-          bun run typecheck
-          bun run lint
-          bun run test:ci
-          go vet ./...
-          go test ./pkg/... ./cmd/...
-
+      - run: bun install --frozen-lockfile
       - name: Build frontend and all backend platforms
         run: |
           bun run build
@@ -122,6 +154,28 @@ jobs:
 
       - name: Package plugin
         run: scripts/package-release.sh "$RUNNER_TEMP/release"
+      - name: Include release notes
+        if: github.ref_type == 'tag'
+        run: mv "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/release/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          compression-level: 0
+
+  validator:
+    name: Grafana plugin validator
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
 
       - name: Validate plugin ZIP
         id: validate
@@ -148,7 +202,9 @@ jobs:
               tee -a "$GITHUB_STEP_SUMMARY" || failed=1
           }
 
-          validate package -config /source/.github/plugin-validator.yaml
+          checksum=$(cat "${archive[0]}.sha1")
+          [[ $checksum =~ ^[0-9a-f]{40}$ ]]
+          validate package -config /source/.github/plugin-validator.yaml -checksum "$checksum"
           # the validator stops at the first failed lookup, so check registration separately
           validate organization -analyzer org
           exit "$failed"
@@ -159,14 +215,3 @@ jobs:
           name: plugin-validator
           path: ${{ runner.temp }}/validator/*.json
           if-no-files-found: error
-
-      - name: Include release notes
-        if: github.ref_type == 'tag'
-        run: mv "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/release/"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.ref_type == 'tag'
-        with:
-          name: release
-          path: ${{ runner.temp }}/release
-          if-no-files-found: error
-          compression-level: 0

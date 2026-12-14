@@ -11,11 +11,12 @@ Maintainers update `version` in `package.json` and add the release notes under `
 then run `git push origin vX.Y.Z`.
 GitHub Actions runs the checks, builds the plugin and publishes the release.
 
-On pull requests, pushes to `master` and release tags, CI tests the sources and builds all platforms.
-The Grafana validator checks the ZIP layout, metadata, compatibility, signature and organization.
-The job summary lists each finding by analyzer, severity and title. Warnings never block a release.
-Errors block it unless marked `allowed`. Remove the temporary exceptions in `scripts/validator-report.jq`
-after registration and signing. The `plugin-validator` artifact contains the raw JSON reports.
+On pull requests, pushes to `master` and release tags, CI runs the checks in parallel with the build.
+The Grafana plugin validator job downloads the built ZIP and checks the package, required links,
+compatibility, signature and organization. Its summary lists each finding by analyzer, severity and title.
+Warnings appear in the summary and do not block publication. Errors block publication.
+Until signing is set up, the only allowed exception is `unsigned-plugin`.
+The `plugin-validator` artifact contains the raw JSON reports.
 
 ## Build
 
