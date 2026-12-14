@@ -39,6 +39,8 @@ export interface LookRequest {
   seriesName?: string;
   /** A unit that the query itself shows. */
   unit?: string;
+  /** Only these SQL result columns can take a currency unit. */
+  currencyFields?: string[];
   /** The text of the query. */
   queryText: string;
 }
@@ -55,6 +57,15 @@ export function withLook(panel: PanelDisplay, request: LookRequest): { panel: Pa
     return { panel, line: '' };
   }
   const { look, notes } = readLook(request.given, visualization, QUERY_LOOK_FIELDS);
+  if (request.currencyFields && look.unit?.startsWith('currency')) {
+    const unit = look.unit;
+    delete look.unit;
+    if (request.currencyFields.length > 0) {
+      look.overrides = request.currencyFields.map((pattern) => ({ match: 'name', pattern, unit }));
+    } else {
+      notes.push('no monetary columns for the currency unit');
+    }
+  }
   const fields = request.frames.filter(isSeriesFrame).flatMap(({ fields }) => fields.filter(isNumber));
   const isChart = visualization === 'timeseries';
   const naming =
@@ -198,6 +209,9 @@ function lookLine(look: PanelLook, { names, legendFormat, isMade, notes }: LineP
               (look.legend_values?.length ? ` with ${look.legend_values.join(', ')}` : ''),
         ]),
     ...(look.unit === undefined ? [] : [`unit ${quoted(look.unit, 40)}`]),
+    ...(look.overrides ?? []).flatMap(({ unit, pattern }) =>
+      unit ? [`unit ${quoted(unit, 40)} for ${quoted(pattern, 40)}`] : []
+    ),
     ...(look.thresholds === undefined ? [] : ['thresholds set']),
     `description${isMade ? ' (made by the tool, send description for a better one)' : ''} ${quoted(look.description ?? '', 200)}`,
   ];

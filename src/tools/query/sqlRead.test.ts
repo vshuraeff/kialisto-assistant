@@ -65,11 +65,47 @@ function condition(filter: unknown, table = PLAIN) {
 }
 
 describe('rows', () => {
+  test('a monetary word does not make a ratio or quantity a currency field', () => {
+    const columns = [
+      'profit_margin_percent',
+      'sales_quantity',
+      'amount',
+      'profit_margin',
+      'revenue_pct',
+      'cost_ratio',
+      'fee_rate',
+      'sales_qty',
+      'sales_units',
+      'fee_count',
+      'profit_margin_amount',
+      'unit_price',
+      'salesQuantity',
+      'FEE-RATE',
+      'counterfeit',
+    ];
+    const table = tableOf(Object.fromEntries(columns.map((name) => [name, 'numeric'])));
+    expect(read(table, { columns }).currencyFields).toEqual(['amount', 'profit_margin_amount', 'unit_price']);
+  });
+
+  test('only monetary values carry currency, even when aggregate names repeat', () => {
+    const result = read(REQUESTS, {
+      aggregates: [
+        { function: 'count' },
+        { function: 'count_distinct', column: 'price' },
+        { function: 'sum', column: 'duration' },
+        { function: 'sum', column: 'price' },
+      ],
+    });
+    expect(result.currencyFields).toEqual(['sum_2']);
+    expect(read(REQUESTS, { columns: ['price', 'id'] }).currencyFields).toEqual(['price']);
+  });
+
   test('columns are read newest first, within the time range and the default limit', () => {
     expect(read(REQUESTS, { columns: ['created_at', 'path', 'state', 'path'] })).toEqual({
       ok: true,
       readColumns: REQUESTS.columns.filter(({ name }) => ['created_at', 'path', 'state'].includes(name)),
       customColumns: [],
+      currencyFields: [],
       sql: [
         'SELECT t."created_at", t."path", t."state"::text',
         'FROM "public"."requests" AS t',

@@ -386,6 +386,28 @@ test('a trace search gets a description and the model hears of it', async () => 
   expect(text).toContain('The panel shows description "Slow requests of the API."');
 });
 
+test('SQL currency follows the amount aggregate through add_panel and leaves counts unformatted', async () => {
+  const { display } = await run(
+    'read_sql_table',
+    {
+      datasource: 'lab-postgres-reader',
+      table: 'orders',
+      time_column: 'created_at',
+      group_by: ['region'],
+      aggregates: [{ function: 'count' }, { function: 'avg', column: 'amount' }],
+      unit: 'currencyUSD',
+    },
+    readExchanges('postgres-read')
+  );
+  const panel = requireDisplay(display);
+  expect(panel.fieldConfig?.defaults).not.toHaveProperty('unit');
+  expect(panel.fieldConfig?.overrides).toEqual([
+    { matcher: { id: 'byName', options: 'avg' }, properties: [{ id: 'unit', value: 'currencyUSD' }] },
+  ]);
+  expect(describeDroppedSettings(panel)).toEqual([]);
+  expect(describeDisplay(panel)?.overrides).toEqual([{ match: 'name', pattern: 'avg', unit: 'currencyUSD' }]);
+});
+
 describe('a stored look', () => {
   const display: PanelDisplay = {
     kind: 'panel',

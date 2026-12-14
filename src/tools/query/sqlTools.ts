@@ -97,7 +97,8 @@ export function createSqlTools(
     name: 'read_sql_table',
     effect: 'read',
     description:
-      'Reads or aggregates one PostgreSQL table without writing SQL. Use it for every question that needs a single table. Get the names with list_sql_tables first. Send only the parameters that you need and leave out the others: an empty text is not valid.',
+      'Reads or aggregates one PostgreSQL table without writing SQL. Use it for every question that needs a single table. Get the names with list_sql_tables first. Send only the parameters that you need and leave out the others: an empty text is not valid. ' +
+      'When the currency of an amount column is known, pass the same unit on every read of that column in this conversation.',
     parameters: {
       type: 'object',
       properties: {
@@ -180,6 +181,7 @@ export function createSqlTools(
         const shown = isDrawn
           ? withLook(panel, {
               given: lookArguments(rest),
+              currencyFields: read.currencyFields,
               frames,
               queryText: read.timeColumn === null ? read.sql : read.dashboardSql,
             })

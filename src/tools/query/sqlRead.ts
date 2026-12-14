@@ -439,6 +439,21 @@ function outputName({ alias, names: [name] }: Output): string {
   return alias ?? name;
 }
 
+function monetaryName(name: string): boolean {
+  const words = name
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[ _-]+/);
+  if (words.some((word) => /^(percent|percentage|pct|ratio|rate|quantity|qty|units|counts?)$/.test(word))) {
+    return false;
+  }
+  // a margin can be a ratio unless its name specifies an amount or currency
+  return (
+    words.some((word) => /^(amount|usd|eur|gbp)$/.test(word)) ||
+    (!words.includes('margin') && words.some((word) => /^(price|revenue|cost|sales|profit|fee|balance)$/.test(word)))
+  );
+}
+
 function findOutput(outputs: Output[], name: string): Output {
   const output = outputs.find(({ names }) => names.includes(name));
   if (!output) {
@@ -491,6 +506,8 @@ export interface SqlRead {
   dashboardSql: string;
   /** For the title of a panel: the table, the aggregates and the groups. */
   title: string;
+  /** Result names of monetary columns, including their aggregate aliases. */
+  currencyFields: string[];
   /** The columns of the table in every place of the statement, with their types. */
   readColumns: DiscoveredColumn[];
   /** The columns whose type is not built in, in every place of the statement. Reading them can run other code. */
@@ -610,6 +627,22 @@ export function compileSqlRead(
     ]);
     const readColumns = table.columns.filter((column) => used.has(column));
     const customColumns = readColumns.filter(({ isBuiltIn }) => !isBuiltIn);
-    return { sql, dashboardSql, title, readColumns, customColumns, timeColumn: time?.column.name ?? null, limit, note };
+    const currencyFields = outputs
+      .filter(
+        ({ column, alias }) =>
+          column && isNumeric(column) && alias?.split('_')[0] !== 'count' && monetaryName(column.name)
+      )
+      .map(outputName);
+    return {
+      sql,
+      dashboardSql,
+      title,
+      currencyFields,
+      readColumns,
+      customColumns,
+      timeColumn: time?.column.name ?? null,
+      limit,
+      note,
+    };
   });
 }

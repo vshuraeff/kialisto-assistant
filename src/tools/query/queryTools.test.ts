@@ -727,6 +727,34 @@ describe('what read_sql_table reads', () => {
     return { result, reads, sent: grafana.sent };
   };
   const ONE_ROW = { status: 200, answer: tableAnswer({ id: { type: 'number', values: [1] } }) };
+
+  test.each([undefined, 'currencyUSD'])('the orders table formats only the sum when given unit %j', async (unit) => {
+    const exchanges = readExchanges('postgres-read');
+    exchanges[1].answer = tableAnswer({
+      status: { type: 'string', values: ['new', 'cancelled'] },
+      paid: { type: 'boolean', values: [true, false] },
+      count: { type: 'number', values: [328, 164] },
+      sum: { type: 'number', values: [71697, 35912] },
+    });
+    const { result } = await read(
+      exchanges,
+      {
+        table: 'public.orders',
+        columns: ['status', 'paid'],
+        aggregates: [{ function: 'count' }, { function: 'sum', column: 'amount' }],
+        time_column: 'created_at',
+        ...(unit && { unit }),
+      },
+      () => MARKED
+    );
+    const panel = toPanelRequest(result.display);
+    expect(panel.visualization).toBe('table');
+    expect(panel.fieldConfig.defaults).not.toHaveProperty('unit');
+    expect(panel.fieldConfig.overrides).toEqual(
+      unit ? [{ matcher: { id: 'byName', options: 'sum' }, properties: [{ id: 'unit', value: unit }] }] : []
+    );
+  });
+
   test.each([
     ['postgres-view', 'public.orders_by_region', 'region'],
     ['postgres-types', 'kinds.types', 'composite'],

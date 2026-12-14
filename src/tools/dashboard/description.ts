@@ -525,6 +525,9 @@ export function readLook(
   return { look, notes };
 }
 
+// query tools also generate field overrides from the result columns
+const DISPLAY_FIELDS: ReadonlyArray<keyof PanelLook> = [...QUERY_LOOK_FIELDS, 'overrides'];
+
 /**
  * A panel of a tool result as add_panel and create_dashboard take it: the title, the visualization, the queries, in
  * their form for a dashboard, and the look.
@@ -545,7 +548,7 @@ export function describeDisplay({
   }
   const panelSource = first.datasource.uid;
   return {
-    ...readLook(look, known, QUERY_LOOK_FIELDS).look,
+    ...readLook(look, known, DISPLAY_FIELDS).look,
     title,
     visualization: known,
     datasource: panelSource,
@@ -566,7 +569,7 @@ export function describeDroppedSettings({
   look = {},
 }: PanelDisplay): string[] {
   const known = queryVisualization(visualization);
-  const lookNotes = known === undefined ? [] : readLook(look, known, QUERY_LOOK_FIELDS).notes;
+  const lookNotes = known === undefined ? [] : readLook(look, known, DISPLAY_FIELDS).notes;
   const range = { fromMs: Number(timeRange.from), toMs: Number(timeRange.to) };
   // a query tool gives the moments of its range. the step of a dashboard panel does not come from the tools
   const usualStepMs =
