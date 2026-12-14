@@ -1,0 +1,118 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify tag and extract release notes
+        shell: bash
+        run: |
+          version=$(jq -er '.version' package.json)
+          if [[ $GITHUB_REF_NAME != "v$version" || ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Expected tag v$version, got $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+          heading='^## ([0-9.]+) \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)$'
+          section=false
+          while IFS= read -r line || [[ -n $line ]]; do
+            if [[ $line == '## '* ]]; then
+              if [[ $section == true ]]; then break; fi
+              if [[ $line =~ $heading && ${BASH_REMATCH[1]} == "$version" ]]; then
+                day=${BASH_REMATCH[2]}
+                if [[ $(date -d "$day" +%F) != "$day" ]]; then
+                  echo "Invalid date in CHANGELOG.md for $version: $day" >&2
+                  exit 1
+                fi
+                section=true
+              fi
+            elif [[ $section == true ]]; then
+              printf '%s\n' "$line"
+            fi
+          done < CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "Expected notes under ## $version (YYYY-MM-DD) in CHANGELOG.md" >&2
+            exit 1
+          fi
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Check sources
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun run lint
+          bun run test:ci
+          go vet ./...
+          go test ./pkg/... ./cmd/...
+
+      - name: Build frontend and all backend platforms
+        run: |
+          bun run build
+          GOFLAGS=-trimpath go tool mage -v
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+      - name: Sign when configured
+        env:
+          GRAFANA_ACCESS_POLICY_TOKEN: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN }}
+        run: |
+          if [[ -n "$GRAFANA_ACCESS_POLICY_TOKEN" ]]; then
+            bunx --package @grafana/sign-plugin@4.0.0 sign-plugin
+            test -s dist/MANIFEST.txt
+          else
+            printf '\nThis plugin is unsigned.\n' >> "$RUNNER_TEMP/notes.md"
+          fi
+
+      - name: Package plugin
+        run: |
+          scripts/package-release.sh "$RUNNER_TEMP/release"
+          mv "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/release/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git_api="repos/$GITHUB_REPOSITORY/git"
+          filter='.object | .type + ":" + .sha'
+          target=$(gh api "$git_api/ref/tags/$GITHUB_REF_NAME" --jq "$filter")
+          if [[ $target == tag:* ]]; then
+            target=$(gh api "$git_api/tags/${target#tag:}" --jq "$filter")
+          fi
+          if [[ $target != "commit:$GITHUB_SHA" ]]; then
+            echo "Tag $GITHUB_REF_NAME points to $target, expected commit:$GITHUB_SHA" >&2
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md ./*.zip ./*.zip.sha1 ./*.zip.sha256

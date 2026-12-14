@@ -1,5 +1,16 @@
 # Installation
 
+## Releases
+
+Download the plugin ZIP and its `.sha1` and `.sha256` checksums from
+[GitHub Releases](https://github.com/vshuraeff/kialisto-assistant/releases). Verify the ZIP with
+`shasum -a 256 vshuraeff-kialisto-app-X.Y.Z.zip` against the `.sha256` file, then extract it into the Grafana plugins directory.
+
+Maintainers update `version` in `package.json` and add the release notes under `## X.Y.Z (YYYY-MM-DD)` in
+`CHANGELOG.md`. Commit the changes, create an annotated tag with `git tag -a vX.Y.Z -m "vX.Y.Z"`,
+then run `git push origin vX.Y.Z`.
+GitHub Actions runs the checks, builds the plugin and publishes the release.
+
 ## Build
 
 Bun 1.4.5 or newer and Go are required. The backend build reads the plugin id from `dist/plugin.json`, so the frontend
@@ -23,10 +34,14 @@ With Git 2.54 or newer, run `bun run hooks:install` once per clone. The pre-comm
 `bun fmt --staged` on JavaScript, TypeScript, JSON, CSS and SCSS alongside existing Git hooks.
 If a file is partially staged, Bun stops the commit to protect the unstaged edits.
 
+For a local release ZIP, run `go tool mage -v` after the frontend build, then
+`scripts/package-release.sh release` to create a new `release` directory with the ZIP and checksums.
+Packaging requires Bash, `jq`, `zip` and `shasum`.
+
 ## Plugin id and name
 
-Install the contents of `dist` in `<plugins directory>/vshuraeff-kialisto-app`. Kialisto is unsigned.
-To load it, add its id to your Grafana configuration.
+For a source build, install the contents of `dist` in `<plugins directory>/vshuraeff-kialisto-app`.
+For an unsigned build, add the plugin id to your Grafana configuration.
 
 ```ini
 [plugins]
