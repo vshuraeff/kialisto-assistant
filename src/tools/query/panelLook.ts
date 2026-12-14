@@ -2,6 +2,7 @@ import { FieldType, renderLegendFormat, type DataFrame, type Field } from '@graf
 
 import type { PanelDisplay } from '../../contracts';
 import {
+  barAxes,
   LOOK_PROPERTIES,
   plainDescription,
   QUERY_LOOK_FIELDS,
@@ -13,6 +14,7 @@ import { autoSeriesName, groupingLabels, LABEL_NAME, labelsName } from '../dashb
 import { applySettings, newLook } from '../dashboard/visualizations';
 import { isSeriesFrame } from './frames';
 import { seriesShape } from './queryShape';
+import type { SqlRead } from './sqlRead';
 import { quoted } from './text';
 
 /**
@@ -41,6 +43,7 @@ export interface LookRequest {
   unit?: string;
   /** Only these SQL result columns can take a currency unit. */
   currencyFields?: string[];
+  bars?: SqlRead['bars'];
   /** The text of the query. */
   queryText: string;
 }
@@ -84,7 +87,16 @@ export function withLook(panel: PanelDisplay, request: LookRequest): { panel: Pa
         })),
     ];
   }
-  const isChart = visualization === 'timeseries';
+  if (request.bars) {
+    look.overrides = request.bars.series.map(({ pattern, display_name }) => ({
+      match: 'name',
+      pattern,
+      display_name,
+      ...look.overrides?.find((override) => override.pattern === pattern),
+    }));
+    look.overrides = barAxes(look.overrides);
+  }
+  const isChart = visualization === 'timeseries' || visualization === 'barchart';
   const naming =
     isChart && request.namingSource !== undefined && request.seriesName === undefined
       ? seriesNaming(fields, request.namingSource, request.queryText, panel.title)
@@ -94,11 +106,18 @@ export function withLook(panel: PanelDisplay, request: LookRequest): { panel: Pa
   // a description of only spaces would leave the info icon empty
   const given = look.description?.trim() ? look.description : undefined;
   const full: PanelLook = {
-    ...(isChart && { legend_mode: fields.length > 1 ? 'table' : 'list', legend_values: ['mean', 'max', 'last'] }),
+    ...(isChart && {
+      legend_mode: (request.bars?.series.length ?? fields.length) > 1 ? 'table' : 'list',
+      legend_values: ['mean', 'max', 'last'],
+    }),
     ...(unit !== undefined && { unit }),
     ...look,
     description:
-      given ?? plainDescription({ visualization, queries: [{ query: request.queryText }], unit }, naming.groups),
+      given ??
+      plainDescription(
+        { visualization, queries: [{ query: request.queryText }], unit },
+        request.bars?.groups ?? naming.groups
+      ),
   };
   const { options, fieldConfig } = applySettings(
     newLook(visualization, { hasThresholds: full.thresholds !== undefined }),

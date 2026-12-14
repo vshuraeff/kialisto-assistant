@@ -279,8 +279,14 @@ test.each([
     /pattern of an override is empty/,
   ],
   [
-    'an axis outside a timeseries',
+    'an axis on a stat',
     { overrides: [{ match: 'name', pattern: 'a', axis: 'right' }] },
+    'stat',
+    /only with timeseries/,
+  ],
+  [
+    'a draw style on a bar chart',
+    { overrides: [{ match: 'name', pattern: 'a', draw: 'points' }] },
     'barchart',
     /only with timeseries/,
   ],

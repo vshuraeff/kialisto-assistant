@@ -1,4 +1,4 @@
-import { findMismatch } from '../../agent/schema';
+import { canonicalJson, findMismatch } from '../../agent/schema';
 import type { JsonSchema, ObjectSchema, PanelDisplay } from '../../contracts';
 import { valueKind } from '../query/queryShape';
 import { pointLimits } from '../query/request';
@@ -257,7 +257,7 @@ export const LOOK_PROPERTIES = {
         display_name: STRING,
         unit: STRING,
         color: COLOR,
-        axis: choice(['left', 'right'], 'Axis side in a timeseries, for another unit.'),
+        axis: choice(['left', 'right'], 'Axis side in a timeseries or barchart, for another unit.'),
         draw: choice(['line', 'dashed', 'bars', 'points'], 'In a timeseries. dashed suits a limit.'),
         hidden: { type: 'boolean', description: 'Not in chart, legend and tooltip.' },
       },
@@ -528,19 +528,56 @@ export function readLook(
 // query tools also generate field overrides from the result columns
 const DISPLAY_FIELDS: ReadonlyArray<keyof PanelLook> = [...QUERY_LOOK_FIELDS, 'overrides'];
 
+/** SQL bars have at most two units. Leave an explicit choice of axes alone. */
+export function barAxes(series: OverrideDescription[]): OverrideDescription[] {
+  if (series.some(({ axis }) => axis !== undefined) || !series.some(({ unit }) => unit !== series[0].unit)) {
+    return series;
+  }
+  return series.map((field) => (field.unit === series[0].unit ? field : { ...field, axis: 'right' }));
+}
+
+/** Older conversation records have the series names and units but no axis placement. */
+export function restoreBarAxes(panel: PanelDisplay): PanelDisplay {
+  if (
+    panel.visualization !== 'barchart' ||
+    panel.dashboardUid !== undefined ||
+    panel.queries[0]?.datasource.type !== 'grafana-postgresql-datasource' ||
+    !panel.look?.overrides
+  ) {
+    return panel;
+  }
+  const { overrides } = readLook({ overrides: panel.look.overrides }, 'barchart', ['overrides']).look;
+  if (!overrides || !overrides.every(({ match }) => match === 'name')) {
+    return panel;
+  }
+  const series = barAxes(overrides);
+  if (series === overrides) {
+    return panel;
+  }
+  // only replace the exact generated overrides. the stored config may have its own axis or other edits.
+  const base = { options: {}, fieldConfig: panel.fieldConfig ?? {} };
+  const original = applySettings(base, 'barchart', { overrides });
+  if (canonicalJson(original.fieldConfig.overrides) !== canonicalJson(panel.fieldConfig?.overrides)) {
+    return panel;
+  }
+  const { fieldConfig } = applySettings(base, 'barchart', { overrides: series });
+  return { ...panel, fieldConfig, look: { ...panel.look, overrides: series } };
+}
+
 /**
  * A panel of a tool result as add_panel and create_dashboard take it: the title, the visualization, the queries, in
  * their form for a dashboard, and the look.
  * Undefined when they cannot make it from queries: for a visualization that they do not know, a text panel, or a panel
  * without a query.
  */
-export function describeDisplay({
-  title,
-  visualization,
-  queries: panelQueries,
-  dashboardQueries: queries = panelQueries,
-  look = {},
-}: PanelDisplay): PanelDescription | undefined {
+export function describeDisplay(display: PanelDisplay): PanelDescription | undefined {
+  const {
+    title,
+    visualization,
+    queries: panelQueries,
+    dashboardQueries: queries = panelQueries,
+    look = {},
+  } = restoreBarAxes(display);
   const known = queryVisualization(visualization);
   const [first] = queries;
   if (known === undefined || first === undefined) {

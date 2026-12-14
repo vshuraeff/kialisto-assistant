@@ -348,8 +348,11 @@ function overrideOf(
   visualization: string
 ): JsonObject {
   requireText(pattern, 'The pattern of an override is empty.');
-  if ((axis !== undefined || draw !== undefined) && visualization !== 'timeseries') {
-    throw new DashboardError('axis and draw of an override work only with timeseries. Leave them out.');
+  if (axis !== undefined && visualization !== 'timeseries' && visualization !== 'barchart') {
+    throw new DashboardError('axis of an override works only with timeseries or barchart. Leave it out.');
+  }
+  if (draw !== undefined && visualization !== 'timeseries') {
+    throw new DashboardError('draw of an override works only with timeseries. Leave it out.');
   }
   if (hidden !== undefined && visualization !== 'table' && !SHARED_CUSTOM.get('hideFrom')?.includes(visualization)) {
     throw new DashboardError(`hidden of an override has no effect on a panel of type ${quoted(visualization)}.`);

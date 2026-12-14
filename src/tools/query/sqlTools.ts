@@ -12,7 +12,7 @@ import { getJson, pathSegment, runQuery, ToolFailure } from './request';
 import { findSourceFor } from './sources';
 import { sqlQuery } from './sqlQuery';
 import { MAX_LISTED_TABLES, type RelationKind } from './sqlCatalog';
-import { compileSqlRead, SQL_READ_PARAMETERS, type DiscoveredTable } from './sqlRead';
+import { compileSqlRead, SQL_READ_PARAMETERS, type DiscoveredTable, type SqlRead } from './sqlRead';
 import { describeColumn } from './sqlText';
 import { fitLines, quoted, quotedName, SourceText } from './text';
 import { resolveTimeRange, TIME_PARAMETERS, type ResolvedRange, type TimeArguments } from './timeRange';
@@ -97,7 +97,7 @@ export function createSqlTools(
     name: 'read_sql_table',
     effect: 'read',
     description:
-      'Reads or aggregates one PostgreSQL table without writing SQL. Use it for every question that needs a single table. Get the names with list_sql_tables first. Send only the parameters that you need and leave out the others: an empty text is not valid. ' +
+      'Reads or aggregates one PostgreSQL table without writing SQL. Get the names with list_sql_tables first. For a comparison chart send visualization "barchart", group_by and numeric aggregates. For OR send filter_mode "any". Leave out unused parameters. ' +
       'When the currency of an amount column is known, pass the same unit on every read of that column in this conversation.',
     parameters: {
       type: 'object',
@@ -149,8 +149,9 @@ export function createSqlTools(
           `${tableText(found)}, kind "${found.kind}". ${read.note}`,
           ...(rows >= read.limit ? [`The limit of ${read.limit} rows was reached, so more can exist.`] : []),
         ];
+        const visualization = sqlVisualization(read, frames);
         const panel = {
-          ...panelFor(title?.trim() || read.title, isTrend(frames) ? 'timeseries' : 'table', query, range),
+          ...panelFor(title?.trim() || read.title, visualization, query, range),
           // the statement of the panel holds the moments of its range, and a dashboard has a range of its own
           ...(read.timeColumn !== null && { dashboardQueries: [sqlQuery(source, read.dashboardSql)] }),
         };
@@ -182,10 +183,20 @@ export function createSqlTools(
           ? withLook(panel, {
               given: lookArguments(rest),
               currencyFields: read.currencyFields,
+              bars: visualization === 'barchart' ? read.bars : undefined,
               frames,
               queryText: read.timeColumn === null ? read.sql : read.dashboardSql,
             })
           : undefined;
+        if (shown && read.visualization) {
+          head.push(
+            visualization === read.visualization
+              ? `Panel: ${visualization}.`
+              : read.visualization === 'barchart'
+                ? 'Panel: table. For bars group numeric aggregates by category without time_bucket. To show all values, every aggregate must be numeric.'
+                : 'Panel: table. For a trend use increasing time buckets with only numeric values.'
+          );
+        }
         const text = describeFrames(frames, {
           maxChars: context.maxResultChars,
           head: shown?.line ? [...head, shown.line] : head,
@@ -236,12 +247,22 @@ function tableText({ schema, name }: Pick<SqlTable, 'schema' | 'name'>): string 
   return quotedName(`${schema}.${name}`);
 }
 
-/** A chart needs rising times and only numbers beside them. */
-function isTrend([frame]: DataFrame[]): boolean {
-  const times = frame?.fields.find(({ type }) => type === FieldType.time)?.values ?? [];
-  return (
+function sqlVisualization(read: SqlRead, frames: DataFrame[]) {
+  const fields = frames.length === 1 ? frames[0].fields : [];
+  if (read.visualization === 'table' || !fields.some(({ type }) => type === FieldType.number)) {
+    return 'table';
+  }
+  if (read.visualization === 'barchart') {
+    const [category, ...values] = fields;
+    return read.bars && category.type === FieldType.string && values.every(({ type }) => type === FieldType.number)
+      ? 'barchart'
+      : 'table';
+  }
+  // a trend needs rising times and only numbers beside them
+  const times = fields.find(({ type }) => type === FieldType.time)?.values ?? [];
+  const trend =
     times.length > 1 &&
     times.every((time, index) => index === 0 || time > times[index - 1]) &&
-    frame.fields.filter(({ type }) => type !== FieldType.number).length === 1
-  );
+    fields.filter(({ type }) => type !== FieldType.number).length === 1;
+  return trend ? 'timeseries' : 'table';
 }

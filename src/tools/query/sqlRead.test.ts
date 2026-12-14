@@ -430,6 +430,37 @@ describe('time', () => {
 });
 
 describe('filters', () => {
+  test('either filter can match within the time range of the panel or dashboard', () => {
+    const { sql, dashboardSql } = read(REQUESTS, {
+      columns: ['id'],
+      filter_mode: 'any',
+      filters: [
+        { column: 'status', operator: '=', value: 503 },
+        { column: 'path', operator: '=', value: '/api' },
+      ],
+    });
+    const either = ` AND (t."status" = 503 OR t."path" = E'/api')`;
+    expect(sql).toContain(BOUNDS + either);
+    expect(dashboardSql).toContain('$__timeTo()::timestamptz' + either);
+  });
+
+  test('a bar combines group labels without changing the groups, sort order or columns checked', () => {
+    const result = read(REQUESTS, {
+      group_by: ['status', 'path'],
+      aggregates: [{ function: 'sum', column: 'price' }],
+      visualization: 'barchart',
+      order_by: 'path',
+    });
+    for (const sql of [result.sql, result.dashboardSql]) {
+      expect(sql).toContain(
+        `SELECT concat_ws(E' / ', COALESCE(t."status"::text, E'(null)'), COALESCE(t."path"::text, E'(null)')) AS category, sum(t."price") AS sum`
+      );
+      expect(sql).toContain('GROUP BY t."status", t."path"\nORDER BY t."path" ASC');
+    }
+    expect(result.readColumns.map(({ name }) => name)).toEqual(['created_at', 'path', 'status', 'price']);
+    expect(result.currencyFields).toEqual(['sum']);
+  });
+
   test('are joined by AND after the time range', () => {
     const filters: SqlReadRequest['filters'] = [
       { column: 'status', operator: '>=', value: 500 },

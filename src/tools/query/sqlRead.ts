@@ -48,6 +48,8 @@ const COMPARISONS = ['=', '!=', '<', '<=', '>', '>='] as const;
 const OPERATORS = [...COMPARISONS, 'in', 'contains', 'is_null', 'is_not_null'] as const;
 const TIME_UNITS = ['seconds', 'milliseconds'] as const;
 const DIRECTIONS = ['asc', 'desc'] as const;
+const FILTER_MODES = ['all', 'any'] as const;
+const VISUALIZATIONS = ['table', 'barchart', 'timeseries'] as const;
 const BUCKETS = ['1m', '5m', '15m', '30m', '1h', '6h', '1d'] as const;
 
 type TimeBucket = (typeof BUCKETS)[number];
@@ -80,6 +82,8 @@ export interface SqlReadRequest {
   group_by?: string[];
   time_bucket?: TimeBucket;
   filters?: SqlFilter[];
+  filter_mode?: (typeof FILTER_MODES)[number];
+  visualization?: (typeof VISUALIZATIONS)[number];
   order_by?: string;
   order_direction?: (typeof DIRECTIONS)[number];
   limit?: number;
@@ -125,7 +129,8 @@ export const SQL_READ_PARAMETERS = {
   },
   filters: {
     type: 'array',
-    description: 'Conditions that must all be true. Do not filter by the time range, it is applied for you.',
+    description:
+      'Conditions to match. Use in for alternatives on one column. The time range always applies separately.',
     items: {
       type: 'object',
       properties: {
@@ -141,6 +146,17 @@ export const SQL_READ_PARAMETERS = {
       required: ['column', 'operator'],
       additionalProperties: false,
     },
+  },
+  filter_mode: {
+    type: 'string',
+    enum: [...FILTER_MODES],
+    description: 'Match all filters (AND, default) or any filter (OR).',
+  },
+  visualization: {
+    type: 'string',
+    enum: [...VISUALIZATIONS],
+    description:
+      'Use barchart for grouped numeric aggregates, timeseries for ascending time buckets alone, or table for rows. Default is a trend if possible, otherwise a table.',
   },
   order_by: {
     type: 'string',
@@ -205,6 +221,8 @@ const parseRequest = closed<SqlReadRequest>({
       })
     )
   ),
+  filter_mode: optional(oneOf(FILTER_MODES)),
+  visualization: optional(oneOf(VISUALIZATIONS)),
   order_by: optional(string),
   order_direction: optional(oneOf(DIRECTIONS)),
   limit: optional(positiveInteger),
@@ -508,6 +526,9 @@ export interface SqlRead {
   title: string;
   /** Result names of monetary columns, including their aggregate aliases. */
   currencyFields: string[];
+  visualization?: SqlReadRequest['visualization'];
+  /** The fields of the category axis and the names of the bar series. */
+  bars?: { groups: string[]; series: Array<{ pattern: string; display_name: string }> };
   /** The columns of the table in every place of the statement, with their types. */
   readColumns: DiscoveredColumn[];
   /** The columns whose type is not built in, in every place of the statement. Reading them can run other code. */
@@ -578,12 +599,43 @@ export function compileSqlRead(
     }
 
     const filterConditions = filters.map((filter) => filterCondition(table, filter));
+    const conditions =
+      read.filter_mode === 'any' && filterConditions.length > 1
+        ? [`(${filterConditions.join(' OR ')})`]
+        : filterConditions;
+    // keep the original group expressions for sorting and grouping. a bar has one category label.
+    let selected = outputs;
+    let bars: SqlRead['bars'];
+    if (read.visualization === 'barchart' && !bucket && plain.length > 0 && values.length > 0) {
+      const names = plain.map(outputName);
+      const parts = plain.map(({ sql }) => `COALESCE(${sql}::pg_catalog.text, E'(null)')`);
+      const category: Output = {
+        sql: `pg_catalog.concat_ws(E' / ', ${parts.join(', ')})`,
+        alias: 'category',
+        names: ['category'],
+        meaning: `category = ${names.map(quotedName).join(' / ')}`,
+        descending: false,
+        isTime: false,
+      };
+      selected = [category, ...values];
+      bars = {
+        groups: names,
+        series: values.map((value, index) => {
+          const aggregate = aggregates[index].function.replace('_', ' ');
+          const label = aggregate.charAt(0).toUpperCase() + aggregate.slice(1);
+          return {
+            pattern: outputName(value),
+            display_name: value.column ? `${label} of ${value.column.name}` : 'Row count',
+          };
+        }),
+      };
+    }
     const statement = (timeFilter: string | undefined, isDescending = descending) => {
-      const conditions = [...(timeFilter ? [timeFilter] : []), ...filterConditions];
+      const where = [...(timeFilter ? [timeFilter] : []), ...conditions];
       return [
-        `SELECT ${outputs.map((output) => (output.alias ? `${output.sql} AS ${output.alias}` : output.sql)).join(', ')}`,
+        `SELECT ${selected.map((output) => (output.alias ? `${output.sql} AS ${output.alias}` : output.sql)).join(', ')}`,
         `FROM ${identifier(table.schema)}.${identifier(table.name)} AS t`,
-        ...(conditions.length > 0 ? [`WHERE ${conditions.join(' AND ')}`] : []),
+        ...(where.length > 0 ? [`WHERE ${where.join(' AND ')}`] : []),
         ...(grouped && groups.length > 0 ? [`GROUP BY ${groups.map((group) => group.sql).join(', ')}`] : []),
         // postgres puts missing values first in a descending order. the time column has none inside the range
         ...(order
@@ -617,7 +669,7 @@ export function compileSqlRead(
     const note = [
       timeNote(table, time, { from, to }),
       `At most ${limit} rows${sorted}.`,
-      `Result columns: ${outputs.map(({ meaning }) => meaning).join('; ')}.`,
+      `Result columns: ${selected.map(({ meaning }) => meaning).join('; ')}.`,
     ].join(' ');
     const used = new Set([
       time?.column,
@@ -627,7 +679,7 @@ export function compileSqlRead(
     ]);
     const readColumns = table.columns.filter((column) => used.has(column));
     const customColumns = readColumns.filter(({ isBuiltIn }) => !isBuiltIn);
-    const currencyFields = outputs
+    const currencyFields = selected
       .filter(
         ({ column, alias }) =>
           column && isNumeric(column) && alias?.split('_')[0] !== 'count' && monetaryName(column.name)
@@ -638,6 +690,8 @@ export function compileSqlRead(
       dashboardSql,
       title,
       currencyFields,
+      ...(read.visualization && { visualization: read.visualization }),
+      ...(bars && { bars }),
       readColumns,
       customColumns,
       timeColumn: time?.column.name ?? null,

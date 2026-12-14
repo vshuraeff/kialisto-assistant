@@ -14,6 +14,7 @@ import {
   pinRecordedClock,
   readExchanges,
   SOURCES,
+  tableAnswer,
   testContext,
   testMarks,
   type Exchange,
@@ -469,6 +470,167 @@ test('SQL currency follows the amount aggregate through add_panel and leaves cou
   ]);
   expect(describeDroppedSettings(panel)).toEqual([]);
   expect(describeDisplay(panel)?.overrides).toEqual([{ match: 'name', pattern: 'avg', unit: 'currencyUSD' }]);
+});
+
+test('a grouped SQL bar chart keeps its categories, legend, units and time range on a dashboard', async () => {
+  const exchanges = readExchanges('postgres-read');
+  exchanges[1].answer = tableAnswer({
+    category: { type: 'string', values: ['east / new', 'west / paid'] },
+    count: { type: 'number', values: [10, 20] },
+    sum: { type: 'number', values: [120, 240] },
+    avg: { type: 'number', values: [12, 12] },
+  });
+  const { display, text } = await run(
+    'read_sql_table',
+    {
+      datasource: 'lab-postgres-reader',
+      table: 'orders',
+      time_column: 'created_at',
+      visualization: 'barchart',
+      group_by: ['region', 'status'],
+      aggregates: [{ function: 'count' }, { function: 'sum', column: 'amount' }, { function: 'avg', column: 'amount' }],
+      unit: 'currencyUSD',
+    },
+    exchanges
+  );
+  const panel = requireDisplay(display);
+  expect(text).toContain('Panel: barchart.');
+  expect(panel.visualization).toBe('barchart');
+  expect(panel.look?.description).toBe('Each bar is one region and status.');
+  expect(panel.look?.overrides).toEqual([
+    { match: 'name', pattern: 'count', display_name: 'Row count' },
+    { match: 'name', pattern: 'sum', display_name: 'Sum of amount', unit: 'currencyUSD', axis: 'right' },
+    { match: 'name', pattern: 'avg', display_name: 'Avg of amount', unit: 'currencyUSD', axis: 'right' },
+  ]);
+  expect(panel.options?.legend).toMatchObject({ displayMode: 'table', calcs: ['mean', 'max', 'lastNotNull'] });
+  expect(describeDroppedSettings(panel)).toEqual([]);
+  const document = applyEdits(classicSample(), [{ action: 'add_panel', panel: describeDisplay(panel) }], resolveSource);
+  const added = readDashboard(document).panels.find(({ title }) => title === panel.title);
+  expect(getIn(document.spec, added?.path ?? [])).toMatchObject({
+    type: 'barchart',
+    fieldConfig: panel.fieldConfig,
+    options: panel.options,
+    targets: [{ rawSql: expect.stringContaining('$__timeFrom()'), format: 'table' }],
+  });
+});
+
+test('regional revenue and row count use separate axes in new and stored workspace panels', async () => {
+  const exchanges = readExchanges('postgres-read');
+  exchanges[1].answer = tableAnswer({
+    category: { type: 'string', values: ['south', 'west', 'north', 'east'] },
+    sum: { type: 'number', values: [106955, 35640, 35540, 35450] },
+    count: { type: 'number', values: [496, 166, 165, 165] },
+  });
+  const { display } = await run(
+    'read_sql_table',
+    {
+      datasource: 'lab-postgres-reader',
+      table: 'orders',
+      time_column: 'created_at',
+      visualization: 'barchart',
+      group_by: ['region'],
+      aggregates: [{ function: 'sum', column: 'amount' }, { function: 'count' }],
+      unit: 'currencyUSD',
+      decimals: 0,
+    },
+    exchanges
+  );
+  const panel = requireDisplay(display);
+  const amount = {
+    matcher: { id: 'byName', options: 'sum' },
+    properties: [
+      { id: 'displayName', value: 'Sum of amount' },
+      { id: 'unit', value: 'currencyUSD' },
+    ],
+  };
+  const count = {
+    matcher: { id: 'byName', options: 'count' },
+    properties: [{ id: 'displayName', value: 'Row count' }],
+  };
+  const series = [
+    { match: 'name', pattern: 'sum', display_name: 'Sum of amount', unit: 'currencyUSD' },
+    { match: 'name', pattern: 'count', display_name: 'Row count' },
+  ] as const;
+  const stored = {
+    ...panel,
+    look: { ...panel.look, overrides: series },
+    fieldConfig: { ...panel.fieldConfig, overrides: [amount, count] },
+  };
+  for (const display of [panel, stored]) {
+    const request = toPanelRequest(display);
+    expect(request.visualization).toBe('barchart');
+    expect(request.fieldConfig.overrides).toEqual([
+      amount,
+      {
+        ...count,
+        properties: [...count.properties, { id: 'custom.axisPlacement', value: 'right' }],
+      },
+    ]);
+    expect(describeDisplay(display)?.overrides).toEqual([series[0], { ...series[1], axis: 'right' }]);
+    expect(describeDroppedSettings(display)).toEqual([]);
+  }
+  const left = { ...count, properties: [...count.properties, { id: 'custom.axisPlacement', value: 'left' }] };
+  const explicit = {
+    ...stored,
+    look: { ...stored.look, overrides: [series[0], { ...series[1], axis: 'left' as const }] },
+    fieldConfig: { ...stored.fieldConfig, overrides: [amount, left] },
+  };
+  expect(toPanelRequest(explicit).fieldConfig.overrides).toEqual([amount, left]);
+  expect(toPanelRequest({ ...stored, fieldConfig: explicit.fieldConfig }).fieldConfig.overrides).toEqual([
+    amount,
+    left,
+  ]);
+  expect(toPanelRequest({ ...stored, dashboardUid: 'saved' }).fieldConfig.overrides).toEqual([amount, count]);
+  expect(describeDisplay(explicit)?.overrides).toEqual(explicit.look.overrides);
+  expect(stored.fieldConfig.overrides).toEqual([amount, count]);
+});
+
+test.each<[string, string, string | number]>([
+  ['status', 'string', 'shipped'],
+  ['created_at', 'time', 1797002268226],
+])('a maximum of %s next to a numeric sum needs a table', async (column, type, value) => {
+  const exchanges = readExchanges('postgres-read');
+  exchanges[1].answer = tableAnswer({
+    category: { type: 'string', values: ['east'] },
+    sum: { type: 'number', values: [120] },
+    max: { type, values: [value] },
+  });
+  const { display, text } = await run(
+    'read_sql_table',
+    {
+      datasource: 'lab-postgres-reader',
+      table: 'orders',
+      time_column: 'created_at',
+      visualization: 'barchart',
+      group_by: ['region'],
+      aggregates: [
+        { function: 'sum', column: 'amount' },
+        { function: 'max', column },
+      ],
+    },
+    exchanges
+  );
+  expect(display?.visualization).toBe('table');
+  expect(text).toContain('Panel: table.');
+  expect(text).toContain('every aggregate must be numeric');
+  expect(text).toContain('["category","sum","max"]');
+});
+
+test('a bar request without groups returns the data as a table and tells the model why', async () => {
+  const { display, text } = await run(
+    'read_sql_table',
+    {
+      datasource: 'lab-postgres-reader',
+      table: 'orders',
+      time_column: 'created_at',
+      visualization: 'barchart',
+      columns: ['id', 'created_at', 'note'],
+      limit: 5,
+    },
+    readExchanges('postgres-limit')
+  );
+  expect(display?.visualization).toBe('table');
+  expect(text).toContain('For bars group numeric aggregates');
 });
 
 describe('a stored look', () => {

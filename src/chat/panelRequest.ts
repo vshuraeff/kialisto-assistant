@@ -13,6 +13,7 @@ import { isExpressionReference } from '@grafana/runtime';
 
 import { type PanelDisplay, type PanelQuery, parseToolDisplay } from '../contracts';
 import { isObject, tolerant } from '../contracts/parse';
+import { restoreBarAxes } from '../tools/dashboard/description';
 import { safeSettings } from './safeSettings';
 
 /** What Grafana needs to query and draw a panel, taken from a display that a tool or a stored record holds. */
@@ -66,7 +67,7 @@ export function toPanelRequest(value: unknown): PanelRequest {
   if (display?.kind !== 'panel') {
     return INVALID_DISPLAY;
   }
-  const { title, visualization, queries, timeRange, options, fieldConfig = {}, look } = display;
+  const { title, visualization, queries, timeRange, options, fieldConfig = {}, look } = restoreBarAxes(display);
   const sources = new Set(queries.filter((query) => !isExpressionReference(query.datasource)).map(sourceOf));
   const { defaults, overrides } = fieldConfig;
   const card = CARD_SETTINGS[visualization];
