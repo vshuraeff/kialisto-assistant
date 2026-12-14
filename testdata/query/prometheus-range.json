@@ -1,0 +1,211 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-prometheus",
+            "type": "prometheus"
+          },
+          "expr": "sum by (handler) (rate(prometheus_http_requests_total[$__rate_interval]))",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code",
+          "interval": "20s"
+        }
+      ],
+      "from": "1796990810191",
+      "to": "1796994410191"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "timeseries-multi",
+                  "typeVersion": [0, 1],
+                  "custom": {
+                    "calculatedMinStep": 20000,
+                    "resultType": "matrix"
+                  },
+                  "executedQueryString": "Expr: sum by (handler) (rate(prometheus_http_requests_total[1m20s]))\nStep: 20s"
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 20000
+                    }
+                  },
+                  {
+                    "name": "Value",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64"
+                    },
+                    "labels": {
+                      "handler": "/"
+                    },
+                    "config": {
+                      "displayNameFromDS": "{handler=\"/\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [1796994340000, 1796994360000, 1796994380000, 1796994400000],
+                  [0, 0, 0, 0]
+                ]
+              }
+            },
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "timeseries-multi",
+                  "typeVersion": [0, 1],
+                  "custom": {
+                    "resultType": "matrix"
+                  }
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 20000
+                    }
+                  },
+                  {
+                    "name": "Value",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64"
+                    },
+                    "labels": {
+                      "handler": "/-/healthy"
+                    },
+                    "config": {
+                      "displayNameFromDS": "{handler=\"/-/healthy\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [1796994340000, 1796994360000, 1796994380000, 1796994400000],
+                  [0, 0, 0, 0]
+                ]
+              }
+            },
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "timeseries-multi",
+                  "typeVersion": [0, 1],
+                  "custom": {
+                    "resultType": "matrix"
+                  }
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 20000
+                    }
+                  },
+                  {
+                    "name": "Value",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64"
+                    },
+                    "labels": {
+                      "handler": "/-/quit"
+                    },
+                    "config": {
+                      "displayNameFromDS": "{handler=\"/-/quit\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [1796994340000, 1796994360000, 1796994380000, 1796994400000],
+                  [0, 0, 0, 0]
+                ]
+              }
+            },
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "timeseries-multi",
+                  "typeVersion": [0, 1],
+                  "custom": {
+                    "resultType": "matrix"
+                  }
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 20000
+                    }
+                  },
+                  {
+                    "name": "Value",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64"
+                    },
+                    "labels": {
+                      "handler": "/-/ready"
+                    },
+                    "config": {
+                      "displayNameFromDS": "{handler=\"/-/ready\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [1796994340000, 1796994360000, 1796994380000, 1796994400000],
+                  [0, 0.020207083333333334, 0.02854041666666667, 0.03333333333333333]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

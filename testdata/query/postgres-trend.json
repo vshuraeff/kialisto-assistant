@@ -1,0 +1,210 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-postgres-reader",
+            "type": "grafana-postgresql-datasource"
+          },
+          "rawSql": "WITH RECURSIVE wanted AS (\n  SELECT c.oid AS id, c.relowner AS owner, n.nspname AS schema_name, c.relname AS table_name\n  FROM pg_catalog.pg_class AS c JOIN pg_catalog.pg_namespace AS n ON n.oid OPERATOR(pg_catalog.=) c.relnamespace\n  WHERE c.relkind OPERATOR(pg_catalog.=) ANY (E'{r,p,m,v,f}'::pg_catalog.\"char\"[])\n  AND n.nspname OPERATOR(pg_catalog.<>) E'information_schema' AND pg_catalog.left(n.nspname, 3) OPERATOR(pg_catalog.<>) E'pg_'\n  AND pg_catalog.has_schema_privilege(n.oid, E'USAGE') AND (\n    pg_catalog.pg_has_role(c.relowner, E'USAGE')\n    OR pg_catalog.has_table_privilege(c.oid, E'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')\n    OR pg_catalog.has_any_column_privilege(c.oid, E'SELECT, INSERT, UPDATE, REFERENCES')\n  )\n  AND n.nspname OPERATOR(pg_catalog.=) E'public' AND c.relname OPERATOR(pg_catalog.=) E'orders'\n  ORDER BY n.nspname, c.relname\n  LIMIT 1\n), below(id, part) AS (\n  SELECT wanted.id, wanted.id FROM wanted\n  UNION SELECT below.id, i.inhrelid FROM below JOIN pg_catalog.pg_inherits AS i ON i.inhparent OPERATOR(pg_catalog.=) below.part\n), above(id, part) AS (\n  SELECT wanted.id, wanted.id FROM wanted\n  UNION SELECT above.id, i.inhparent FROM above JOIN pg_catalog.pg_inherits AS i ON i.inhrelid OPERATOR(pg_catalog.=) above.part\n), added(id) AS (\n  SELECT COALESCE(x.indrelid, k.conrelid, s.stxrelid, d.objid)\n  FROM pg_catalog.pg_depend AS d\n  LEFT JOIN pg_catalog.pg_index AS x\n    ON d.classid OPERATOR(pg_catalog.=) E'pg_catalog.pg_class'::pg_catalog.regclass AND x.indexrelid OPERATOR(pg_catalog.=) d.objid\n  LEFT JOIN pg_catalog.pg_constraint AS k\n    ON d.classid OPERATOR(pg_catalog.=) E'pg_catalog.pg_constraint'::pg_catalog.regclass AND k.oid OPERATOR(pg_catalog.=) d.objid\n  LEFT JOIN pg_catalog.pg_statistic_ext AS s\n    ON d.classid OPERATOR(pg_catalog.=) E'pg_catalog.pg_statistic_ext'::pg_catalog.regclass AND s.oid OPERATOR(pg_catalog.=) d.objid\n  WHERE d.refobjid OPERATOR(pg_catalog.>=) 16384 AND (\n    d.refclassid OPERATOR(pg_catalog.=) E'pg_catalog.pg_proc'::pg_catalog.regclass\n    OR d.refclassid OPERATOR(pg_catalog.=) E'pg_catalog.pg_operator'::pg_catalog.regclass\n  )\n), family(id, part, is_read) AS (\n  SELECT below.id, below.part, true FROM below\n  UNION ALL SELECT above.id, above.part, false FROM above\n), kinds(id, kind) AS (\n  SELECT family.id, CASE\n    WHEN pg_catalog.bool_and(\n      NOT p.oid OPERATOR(pg_catalog.=) ANY (SELECT added.id FROM added) AND (\n        NOT family.is_read\n        OR p.relkind OPERATOR(pg_catalog.=) ANY (E'{r,p,m}'::pg_catalog.\"char\"[]) AND NOT p.relrowsecurity AND p.relam OPERATOR(pg_catalog.<) 16384\n      )\n    ) THEN CASE WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'm') THEN E'materialized view' ELSE E'table' END\n    WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'v') THEN E'view'\n    WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'f' AND p.oid OPERATOR(pg_catalog.=) family.id) THEN E'foreign table'\n    WHEN pg_catalog.bool_or(p.relrowsecurity AND family.is_read) THEN E'table with row security'\n    WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'f' AND family.is_read) THEN E'table with foreign parts'\n    ELSE E'relation with own code'\n  END\n  FROM family JOIN pg_catalog.pg_class AS p ON p.oid OPERATOR(pg_catalog.=) family.part\n  GROUP BY family.id\n), columns AS (\n  SELECT a.attnum, a.attname, a.atttypid\n  FROM wanted JOIN pg_catalog.pg_attribute AS a ON a.attrelid OPERATOR(pg_catalog.=) wanted.id\n  WHERE a.attnum OPERATOR(pg_catalog.>) 0 AND NOT a.attisdropped AND (\n    pg_catalog.pg_has_role(wanted.owner, E'USAGE')\n    OR pg_catalog.has_column_privilege(a.attrelid, a.attnum, E'SELECT, INSERT, UPDATE, REFERENCES')\n  )\n), steps(attnum, type, is_column) AS (\n  SELECT columns.attnum, columns.atttypid, true FROM columns\n  UNION ALL\n  SELECT steps.attnum, CASE WHEN y.typtype OPERATOR(pg_catalog.=) E'd' THEN y.typbasetype ELSE e.oid END,\n    steps.is_column AND y.typtype OPERATOR(pg_catalog.=) E'd'\n  FROM steps\n  JOIN pg_catalog.pg_type AS y ON y.oid OPERATOR(pg_catalog.=) steps.type\n  LEFT JOIN pg_catalog.pg_type AS e ON e.oid OPERATOR(pg_catalog.=) y.typelem AND e.typarray OPERATOR(pg_catalog.=) y.oid\n  WHERE y.typtype OPERATOR(pg_catalog.=) E'd' OR e.oid IS NOT NULL\n), types(attnum, data_type, is_built_in) AS (\n  SELECT\n    steps.attnum,\n    pg_catalog.max(\n      CASE WHEN y.oid OPERATOR(pg_catalog.>=) 16384 AND e.oid IS NULL\n        THEN pg_catalog.concat(y.typnamespace::pg_catalog.regnamespace, E'.', y.typname)\n        ELSE pg_catalog.replace(pg_catalog.format_type(y.oid, NULL), E'pg_catalog.', E'')\n      END\n    ) FILTER (WHERE steps.is_column AND y.typtype OPERATOR(pg_catalog.<>) E'd'),\n    pg_catalog.bool_and(\n      (y.oid OPERATOR(pg_catalog.<) 16384 OR y.typtype OPERATOR(pg_catalog.=) ANY (E'{d,e}'::pg_catalog.\"char\"[]) OR e.oid IS NOT NULL)\n      AND NOT y.oid OPERATOR(pg_catalog.=) ANY (\n        SELECT x.castsource FROM pg_catalog.pg_cast AS x\n        WHERE x.casttarget OPERATOR(pg_catalog.=) E'pg_catalog.text'::pg_catalog.regtype AND x.castfunc OPERATOR(pg_catalog.>=) 16384\n      )\n    )\n  FROM steps\n  JOIN pg_catalog.pg_type AS y ON y.oid OPERATOR(pg_catalog.=) steps.type\n  LEFT JOIN pg_catalog.pg_type AS e ON e.oid OPERATOR(pg_catalog.=) y.typelem AND e.typarray OPERATOR(pg_catalog.=) y.oid\n  GROUP BY steps.attnum\n)\nSELECT wanted.schema_name, wanted.table_name, kinds.kind, columns.attname AS column_name, types.data_type, types.is_built_in\nFROM wanted JOIN kinds ON kinds.id OPERATOR(pg_catalog.=) wanted.id\nCROSS JOIN columns JOIN types ON types.attnum OPERATOR(pg_catalog.=) columns.attnum\nORDER BY columns.attnum",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "from": "1796998668007",
+      "to": "1797002268007"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "executedQueryString": "WITH RECURSIVE wanted AS (\n  SELECT c.oid AS id, c.relowner AS owner, n.nspname AS schema_name, c.relname AS table_name\n  FROM pg_catalog.pg_class AS c JOIN pg_catalog.pg_namespace AS n ON n.oid OPERATOR(pg_catalog.=) c.relnamespace\n  WHERE c.relkind OPERATOR(pg_catalog.=) ANY (E'{r,p,m,v,f}'::pg_catalog.\"char\"[])\n  AND n.nspname OPERATOR(pg_catalog.<>) E'information_schema' AND pg_catalog.left(n.nspname, 3) OPERATOR(pg_catalog.<>) E'pg_'\n  AND pg_catalog.has_schema_privilege(n.oid, E'USAGE') AND (\n    pg_catalog.pg_has_role(c.relowner, E'USAGE')\n    OR pg_catalog.has_table_privilege(c.oid, E'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')\n    OR pg_catalog.has_any_column_privilege(c.oid, E'SELECT, INSERT, UPDATE, REFERENCES')\n  )\n  AND n.nspname OPERATOR(pg_catalog.=) E'public' AND c.relname OPERATOR(pg_catalog.=) E'orders'\n  ORDER BY n.nspname, c.relname\n  LIMIT 1\n), below(id, part) AS (\n  SELECT wanted.id, wanted.id FROM wanted\n  UNION SELECT below.id, i.inhrelid FROM below JOIN pg_catalog.pg_inherits AS i ON i.inhparent OPERATOR(pg_catalog.=) below.part\n), above(id, part) AS (\n  SELECT wanted.id, wanted.id FROM wanted\n  UNION SELECT above.id, i.inhparent FROM above JOIN pg_catalog.pg_inherits AS i ON i.inhrelid OPERATOR(pg_catalog.=) above.part\n), added(id) AS (\n  SELECT COALESCE(x.indrelid, k.conrelid, s.stxrelid, d.objid)\n  FROM pg_catalog.pg_depend AS d\n  LEFT JOIN pg_catalog.pg_index AS x\n    ON d.classid OPERATOR(pg_catalog.=) E'pg_catalog.pg_class'::pg_catalog.regclass AND x.indexrelid OPERATOR(pg_catalog.=) d.objid\n  LEFT JOIN pg_catalog.pg_constraint AS k\n    ON d.classid OPERATOR(pg_catalog.=) E'pg_catalog.pg_constraint'::pg_catalog.regclass AND k.oid OPERATOR(pg_catalog.=) d.objid\n  LEFT JOIN pg_catalog.pg_statistic_ext AS s\n    ON d.classid OPERATOR(pg_catalog.=) E'pg_catalog.pg_statistic_ext'::pg_catalog.regclass AND s.oid OPERATOR(pg_catalog.=) d.objid\n  WHERE d.refobjid OPERATOR(pg_catalog.>=) 16384 AND (\n    d.refclassid OPERATOR(pg_catalog.=) E'pg_catalog.pg_proc'::pg_catalog.regclass\n    OR d.refclassid OPERATOR(pg_catalog.=) E'pg_catalog.pg_operator'::pg_catalog.regclass\n  )\n), family(id, part, is_read) AS (\n  SELECT below.id, below.part, true FROM below\n  UNION ALL SELECT above.id, above.part, false FROM above\n), kinds(id, kind) AS (\n  SELECT family.id, CASE\n    WHEN pg_catalog.bool_and(\n      NOT p.oid OPERATOR(pg_catalog.=) ANY (SELECT added.id FROM added) AND (\n        NOT family.is_read\n        OR p.relkind OPERATOR(pg_catalog.=) ANY (E'{r,p,m}'::pg_catalog.\"char\"[]) AND NOT p.relrowsecurity AND p.relam OPERATOR(pg_catalog.<) 16384\n      )\n    ) THEN CASE WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'm') THEN E'materialized view' ELSE E'table' END\n    WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'v') THEN E'view'\n    WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'f' AND p.oid OPERATOR(pg_catalog.=) family.id) THEN E'foreign table'\n    WHEN pg_catalog.bool_or(p.relrowsecurity AND family.is_read) THEN E'table with row security'\n    WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'f' AND family.is_read) THEN E'table with foreign parts'\n    ELSE E'relation with own code'\n  END\n  FROM family JOIN pg_catalog.pg_class AS p ON p.oid OPERATOR(pg_catalog.=) family.part\n  GROUP BY family.id\n), columns AS (\n  SELECT a.attnum, a.attname, a.atttypid\n  FROM wanted JOIN pg_catalog.pg_attribute AS a ON a.attrelid OPERATOR(pg_catalog.=) wanted.id\n  WHERE a.attnum OPERATOR(pg_catalog.>) 0 AND NOT a.attisdropped AND (\n    pg_catalog.pg_has_role(wanted.owner, E'USAGE')\n    OR pg_catalog.has_column_privilege(a.attrelid, a.attnum, E'SELECT, INSERT, UPDATE, REFERENCES')\n  )\n), steps(attnum, type, is_column) AS (\n  SELECT columns.attnum, columns.atttypid, true FROM columns\n  UNION ALL\n  SELECT steps.attnum, CASE WHEN y.typtype OPERATOR(pg_catalog.=) E'd' THEN y.typbasetype ELSE e.oid END,\n    steps.is_column AND y.typtype OPERATOR(pg_catalog.=) E'd'\n  FROM steps\n  JOIN pg_catalog.pg_type AS y ON y.oid OPERATOR(pg_catalog.=) steps.type\n  LEFT JOIN pg_catalog.pg_type AS e ON e.oid OPERATOR(pg_catalog.=) y.typelem AND e.typarray OPERATOR(pg_catalog.=) y.oid\n  WHERE y.typtype OPERATOR(pg_catalog.=) E'd' OR e.oid IS NOT NULL\n), types(attnum, data_type, is_built_in) AS (\n  SELECT\n    steps.attnum,\n    pg_catalog.max(\n      CASE WHEN y.oid OPERATOR(pg_catalog.>=) 16384 AND e.oid IS NULL\n        THEN pg_catalog.concat(y.typnamespace::pg_catalog.regnamespace, E'.', y.typname)\n        ELSE pg_catalog.replace(pg_catalog.format_type(y.oid, NULL), E'pg_catalog.', E'')\n      END\n    ) FILTER (WHERE steps.is_column AND y.typtype OPERATOR(pg_catalog.<>) E'd'),\n    pg_catalog.bool_and(\n      (y.oid OPERATOR(pg_catalog.<) 16384 OR y.typtype OPERATOR(pg_catalog.=) ANY (E'{d,e}'::pg_catalog.\"char\"[]) OR e.oid IS NOT NULL)\n      AND NOT y.oid OPERATOR(pg_catalog.=) ANY (\n        SELECT x.castsource FROM pg_catalog.pg_cast AS x\n        WHERE x.casttarget OPERATOR(pg_catalog.=) E'pg_catalog.text'::pg_catalog.regtype AND x.castfunc OPERATOR(pg_catalog.>=) 16384\n      )\n    )\n  FROM steps\n  JOIN pg_catalog.pg_type AS y ON y.oid OPERATOR(pg_catalog.=) steps.type\n  LEFT JOIN pg_catalog.pg_type AS e ON e.oid OPERATOR(pg_catalog.=) y.typelem AND e.typarray OPERATOR(pg_catalog.=) y.oid\n  GROUP BY steps.attnum\n)\nSELECT wanted.schema_name, wanted.table_name, kinds.kind, columns.attname AS column_name, types.data_type, types.is_built_in\nFROM wanted JOIN kinds ON kinds.id OPERATOR(pg_catalog.=) wanted.id\nCROSS JOIN columns JOIN types ON types.attnum OPERATOR(pg_catalog.=) columns.attnum\nORDER BY columns.attnum"
+                },
+                "fields": [
+                  {
+                    "name": "schema_name",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string",
+                      "nullable": true
+                    }
+                  },
+                  {
+                    "name": "table_name",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string",
+                      "nullable": true
+                    }
+                  },
+                  {
+                    "name": "kind",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string",
+                      "nullable": true
+                    }
+                  },
+                  {
+                    "name": "column_name",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string",
+                      "nullable": true
+                    }
+                  },
+                  {
+                    "name": "data_type",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string",
+                      "nullable": true
+                    }
+                  },
+                  {
+                    "name": "is_built_in",
+                    "type": "boolean",
+                    "typeInfo": {
+                      "frame": "bool",
+                      "nullable": true
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  ["public", "public", "public", "public", "public", "public", "public", "public", "public"],
+                  ["orders", "orders", "orders", "orders", "orders", "orders", "orders", "orders", "orders"],
+                  ["table", "table", "table", "table", "table", "table", "table", "table", "table"],
+                  ["id", "created_at", "local_time", "created_epoch", "region", "status", "amount", "paid", "note"],
+                  [
+                    "bigint",
+                    "timestamp with time zone",
+                    "timestamp without time zone",
+                    "bigint",
+                    "text",
+                    "text",
+                    "numeric",
+                    "boolean",
+                    "text"
+                  ],
+                  [true, true, true, true, true, true, true, true, true]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-postgres-reader",
+            "type": "grafana-postgresql-datasource"
+          },
+          "rawSql": "SELECT pg_catalog.to_timestamp(pg_catalog.floor(extract(epoch FROM t.\"created_at\") OPERATOR(pg_catalog./) 900) OPERATOR(pg_catalog.*) 900) AS time, pg_catalog.count(*) AS count\nFROM \"public\".\"orders\" AS t\nWHERE t.\"created_at\" OPERATOR(pg_catalog.>=) E'2026-12-11T14:17:48.007Z'::pg_catalog.timestamptz AND t.\"created_at\" OPERATOR(pg_catalog.<=) E'2026-12-11T15:17:48.007Z'::pg_catalog.timestamptz\nGROUP BY pg_catalog.to_timestamp(pg_catalog.floor(extract(epoch FROM t.\"created_at\") OPERATOR(pg_catalog./) 900) OPERATOR(pg_catalog.*) 900)\nORDER BY pg_catalog.to_timestamp(pg_catalog.floor(extract(epoch FROM t.\"created_at\") OPERATOR(pg_catalog./) 900) OPERATOR(pg_catalog.*) 900) ASC\nLIMIT 100",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "from": "1796998668007",
+      "to": "1797002268007"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "executedQueryString": "SELECT pg_catalog.to_timestamp(pg_catalog.floor(extract(epoch FROM t.\"created_at\") OPERATOR(pg_catalog./) 900) OPERATOR(pg_catalog.*) 900) AS time, pg_catalog.count(*) AS count\nFROM \"public\".\"orders\" AS t\nWHERE t.\"created_at\" OPERATOR(pg_catalog.>=) E'2026-12-11T14:17:48.007Z'::pg_catalog.timestamptz AND t.\"created_at\" OPERATOR(pg_catalog.<=) E'2026-12-11T15:17:48.007Z'::pg_catalog.timestamptz\nGROUP BY pg_catalog.to_timestamp(pg_catalog.floor(extract(epoch FROM t.\"created_at\") OPERATOR(pg_catalog./) 900) OPERATOR(pg_catalog.*) 900)\nORDER BY pg_catalog.to_timestamp(pg_catalog.floor(extract(epoch FROM t.\"created_at\") OPERATOR(pg_catalog./) 900) OPERATOR(pg_catalog.*) 900) ASC\nLIMIT 100"
+                },
+                "fields": [
+                  {
+                    "name": "time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time",
+                      "nullable": true
+                    }
+                  },
+                  {
+                    "name": "count",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "int64",
+                      "nullable": true
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [1796998500000, 1796999400000, 1797000300000, 1797001200000, 1797002100000],
+                  [17, 21, 21, 20, 4]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/datasources/uid/lab-postgres-reader",
+    "status": 200,
+    "answer": {
+      "id": 4,
+      "uid": "lab-postgres-reader",
+      "orgId": 1,
+      "name": "Postgres reader",
+      "type": "grafana-postgresql-datasource",
+      "typeLogoUrl": "public/plugins/grafana-postgresql-datasource/img/postgresql_logo.svg",
+      "access": "proxy",
+      "url": "postgres:5432",
+      "user": "lab_reader",
+      "database": "",
+      "basicAuth": false,
+      "basicAuthUser": "",
+      "withCredentials": false,
+      "isDefault": false,
+      "jsonData": {
+        "database": "lab",
+        "postgresVersion": 1700,
+        "sslmode": "disable"
+      },
+      "secureJsonFields": {},
+      "version": 1,
+      "readOnly": true,
+      "apiVersion": ""
+    }
+  }
+]

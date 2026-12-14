@@ -1,0 +1,19 @@
+{
+  "pluginVersion": "0.1.0",
+  "model": {
+    "ready": false,
+    "problem": {
+      "code": "not_configured",
+      "message": "Configure the model endpoint in the plugin settings."
+    },
+    "keySet": false,
+    "contextTokens": 32768
+  },
+  "storage": {
+    "ready": false,
+    "problem": {
+      "code": "storage_unavailable",
+      "message": "Conversation storage is unavailable."
+    }
+  }
+}

@@ -1,0 +1,53 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-prometheus",
+            "type": "prometheus"
+          },
+          "expr": "http_requests_total{job=\"api\"}",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code",
+          "interval": "20s"
+        }
+      ],
+      "from": "1796990810378",
+      "to": "1796994410378"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "custom": {
+                    "calculatedMinStep": 20000
+                  },
+                  "executedQueryString": "Expr: http_requests_total{job=\"api\"}\nStep: 20s"
+                },
+                "fields": []
+              },
+              "data": {
+                "values": []
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

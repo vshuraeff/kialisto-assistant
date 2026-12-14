@@ -1,0 +1,77 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-postgres-reader",
+            "type": "grafana-postgresql-datasource"
+          },
+          "rawSql": "SELECT r.region, r.orders, count(o.id) AS recent\nFROM orders_by_region r JOIN orders o USING (region)\nWHERE $__timeFilter(o.created_at)\nGROUP BY 1, 2 ORDER BY 1 LIMIT 10",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "from": "1796990811534",
+      "to": "1796994411534"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "executedQueryString": "SELECT r.region, r.orders, count(o.id) AS recent\nFROM orders_by_region r JOIN orders o USING (region)\nWHERE o.created_at BETWEEN '2026-12-11T12:06:51.534Z' AND '2026-12-11T13:06:51.534Z'\nGROUP BY 1, 2 ORDER BY 1 LIMIT 10"
+                },
+                "fields": [
+                  {
+                    "name": "region",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string",
+                      "nullable": true
+                    }
+                  },
+                  {
+                    "name": "orders",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "int64",
+                      "nullable": true
+                    }
+                  },
+                  {
+                    "name": "recent",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "int64",
+                      "nullable": true
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  ["east", "north", "south", "west"],
+                  [500, 500, 500, 500],
+                  [20, 21, 20, 21]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

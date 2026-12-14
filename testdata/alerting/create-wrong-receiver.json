@@ -1,0 +1,121 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/search?type=dash-folder&limit=100&query=Payments+alerts",
+    "status": 200,
+    "answer": [
+      {
+        "id": 1216277281906688,
+        "uid": "f-u11",
+        "orgId": 1,
+        "title": "Payments alerts",
+        "uri": "db/payments-alerts",
+        "url": "/dashboards/f/f-u11/payments-alerts",
+        "slug": "",
+        "type": "dash-folder",
+        "tags": [],
+        "isStarred": false,
+        "sortMeta": 0,
+        "isDeleted": false
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules?dryRun=All",
+    "body": {
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "kind": "AlertRule",
+      "metadata": {
+        "name": "8e8887acd1641216",
+        "annotations": {
+          "grafana.app/folder": "f-u11"
+        }
+      },
+      "spec": {
+        "title": "Scrape target up",
+        "trigger": {
+          "interval": "10s"
+        },
+        "for": "0s",
+        "labels": {
+          "severity": "warning"
+        },
+        "annotations": {
+          "summary": "A target answers"
+        },
+        "notificationSettings": {
+          "type": "SimplifiedRouting",
+          "receiver": "nobody"
+        },
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "expressions": {
+          "A": {
+            "datasourceUID": "lab-prometheus",
+            "relativeTimeRange": {
+              "from": "10m",
+              "to": "0s"
+            },
+            "model": {
+              "refId": "A",
+              "datasource": {
+                "uid": "lab-prometheus",
+                "type": "prometheus"
+              },
+              "editorMode": "code",
+              "expr": "up",
+              "range": true,
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200
+            }
+          },
+          "B": {
+            "model": {
+              "refId": "B",
+              "type": "reduce",
+              "expression": "A",
+              "reducer": "last",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200
+            }
+          },
+          "C": {
+            "source": true,
+            "model": {
+              "refId": "C",
+              "type": "threshold",
+              "expression": "B",
+              "conditions": [
+                {
+                  "evaluator": {
+                    "type": "gt",
+                    "params": [0.5]
+                  }
+                }
+              ],
+              "intervalMs": 1000,
+              "maxDataPoints": 43200
+            }
+          }
+        }
+      }
+    },
+    "status": 403,
+    "answer": {
+      "kind": "Status",
+      "apiVersion": "v1",
+      "metadata": {},
+      "status": "Failure",
+      "message": "alertrules.rules.alerting.grafana.app \"8e8887acd1641216\" is forbidden: notification settings validation error: receiver nobody does not exist",
+      "reason": "Forbidden",
+      "details": {
+        "name": "8e8887acd1641216",
+        "group": "rules.alerting.grafana.app",
+        "kind": "alertrules"
+      },
+      "code": 403
+    }
+  }
+]

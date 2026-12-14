@@ -1,0 +1,48 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-postgres-writer",
+            "type": "grafana-postgresql-datasource"
+          },
+          "rawSql": "INSERT INTO public.settings (key, value) VALUES ('probe-1796994417789', 'writer')",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "from": "1796990817906",
+      "to": "1796994417906"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "executedQueryString": "INSERT INTO public.settings (key, value) VALUES ('probe-1796994417789', 'writer')"
+                },
+                "fields": []
+              },
+              "data": {
+                "values": []
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

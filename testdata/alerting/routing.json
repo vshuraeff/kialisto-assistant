@@ -1,0 +1,97 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/alertmanager/grafana/config/api/v1/receivers",
+    "status": 200,
+    "answer": [
+      {
+        "active": true,
+        "integrations": [],
+        "name": "empty"
+      },
+      {
+        "active": true,
+        "integrations": [
+          {
+            "lastNotifyAttempt": "0001-01-01T00:00:00.000Z",
+            "lastNotifyAttemptDuration": "0s",
+            "name": "webhook",
+            "sendResolved": true
+          }
+        ],
+        "name": "ops hook"
+      },
+      {
+        "active": true,
+        "integrations": [
+          {
+            "lastNotifyAttempt": "2026-12-11T16:00:53.932Z",
+            "lastNotifyAttemptDuration": "0s",
+            "lastNotifyAttemptError": "SMTP not configured, check your grafana.ini config file's [smtp] section",
+            "name": "email",
+            "sendResolved": true
+          }
+        ],
+        "name": "ops mail"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/apis/notifications.alerting.grafana.app/v1beta1/namespaces/default/routingtrees",
+    "status": 200,
+    "answer": {
+      "kind": "RoutingTreeList",
+      "apiVersion": "notifications.alerting.grafana.app/v1beta1",
+      "metadata": {},
+      "items": [
+        {
+          "kind": "RoutingTree",
+          "apiVersion": "notifications.alerting.grafana.app/v1beta1",
+          "metadata": {
+            "name": "user-defined",
+            "namespace": "default",
+            "uid": "XJi7TjXbL1VA8UszZHeJXLwgX7nWpDKy9nPmyKfW4vMX",
+            "resourceVersion": "c59c834defbcb4dd",
+            "annotations": {
+              "grafana.com/provenance": "api"
+            }
+          },
+          "spec": {
+            "defaults": {
+              "receiver": "ops mail",
+              "group_by": ["grafana_folder", "alertname"]
+            },
+            "routes": [
+              {
+                "receiver": "ops hook",
+                "matchers": [
+                  {
+                    "type": "=",
+                    "label": "severity",
+                    "value": "critical"
+                  }
+                ],
+                "continue": true,
+                "routes": [
+                  {
+                    "receiver": "ops mail",
+                    "matchers": [
+                      {
+                        "type": "=~",
+                        "label": "team",
+                        "value": "pay|bill"
+                      }
+                    ],
+                    "continue": false,
+                    "group_by": ["team"]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

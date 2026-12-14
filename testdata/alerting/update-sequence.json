@@ -1,0 +1,189 @@
+[
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/u11-member",
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "u11-member",
+        "namespace": "default",
+        "uid": "5c328e0d-4769-4109-9bbe-7db262535e6a",
+        "resourceVersion": "1",
+        "generation": 1,
+        "labels": {
+          "grafana.app/folder": "f-u11"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:07:42Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:07:42Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Member of a sequence",
+        "trigger": {
+          "interval": "1m"
+        },
+        "labels": {
+          "team": "pay"
+        },
+        "annotations": {
+          "summary": "A target answers"
+        },
+        "for": "1m30s",
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "notificationSettings": {
+          "type": "SimplifiedRouting",
+          "receiver": "ops hook"
+        },
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-prometheus",
+            "model": {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "up",
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "range": true,
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [2],
+                    "type": "lt"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/rulesequences?limit=500",
+    "status": 200,
+    "answer": {
+      "kind": "RuleSequenceList",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "resourceVersion": "1797005263562993"
+      },
+      "items": [
+        {
+          "kind": "RuleSequence",
+          "apiVersion": "rules.alerting.grafana.app/v1beta1",
+          "metadata": {
+            "name": "u11-seq",
+            "namespace": "default",
+            "uid": "af66f523-176d-4630-82e9-d09b89106c5a",
+            "resourceVersion": "1797005263562992",
+            "generation": 1,
+            "creationTimestamp": "2026-12-11T16:07:43Z",
+            "labels": {
+              "grafana.app/folder": "f-u11"
+            },
+            "annotations": {
+              "grafana.app/createdBy": "user:dg6ysxsyqhwcgd",
+              "grafana.app/folder": "f-u11",
+              "grafana.app/updatedBy": "user:dg6ysxsyqhwcgd"
+            },
+            "finalizers": ["alerting.rules-rulesequences-finalizer"],
+            "managedFields": [
+              {
+                "manager": "curl",
+                "operation": "Update",
+                "apiVersion": "rules.alerting.grafana.app/v1beta1",
+                "time": "2026-12-11T16:07:43Z",
+                "fieldsType": "FieldsV1",
+                "fieldsV1": {
+                  "f:metadata": {
+                    "f:annotations": {
+                      ".": {},
+                      "f:grafana.app/folder": {}
+                    }
+                  },
+                  "f:spec": {
+                    "f:alertRules": {},
+                    "f:recordingRules": {},
+                    "f:trigger": {
+                      "f:interval": {}
+                    }
+                  }
+                }
+              },
+              {
+                "manager": "grafana",
+                "operation": "Update",
+                "apiVersion": "rules.alerting.grafana.app/v1beta1",
+                "time": "2026-12-11T16:07:43Z",
+                "fieldsType": "FieldsV1",
+                "fieldsV1": {
+                  "f:metadata": {
+                    "f:finalizers": {
+                      ".": {},
+                      "v:\"alerting.rules-rulesequences-finalizer\"": {}
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "spec": {
+            "trigger": {
+              "interval": "1m"
+            },
+            "recordingRules": [
+              {
+                "name": "u11-rec"
+              }
+            ],
+            "alertRules": [
+              {
+                "name": "u11-member"
+              }
+            ]
+          },
+          "status": {}
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,9 @@
+# LAB_ONLINE=1, see README.md: grafana also joins the network with a route out, so that it reaches the hosted model
+# providers. the route out has the higher gateway priority, because docker takes the gateway, and the published port,
+# from that network, and the default network of the lab is internal. front-door does not start then
+services:
+  grafana:
+    networks:
+      default: {}
+      outside:
+        gw_priority: 1

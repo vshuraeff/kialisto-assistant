@@ -1,0 +1,322 @@
+{
+  "chat": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You help with Grafana."
+      },
+      {
+        "role": "user",
+        "content": "How many requests per second do we serve?"
+      },
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_1",
+            "type": "function",
+            "function": {
+              "name": "query_prometheus",
+              "arguments": "{\"expr\":\"sum(rate(http_requests_total[5m]))\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_1",
+        "content": "1 series, last value 42.5 req/s"
+      }
+    ],
+    "model": "example-model",
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "query_prometheus",
+          "description": "Run a PromQL query",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "expr": {
+                "type": "string",
+                "description": "PromQL expression"
+              }
+            },
+            "required": ["expr"],
+            "additionalProperties": false
+          }
+        }
+      }
+    ],
+    "tool_choice": "auto",
+    "temperature": 0,
+    "max_tokens": 2048
+  },
+  "chat_minimal": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "Hello"
+      }
+    ]
+  },
+  "chat_provider": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "How many requests per second do we serve?"
+      },
+      {
+        "role": "assistant",
+        "content": "Checking.",
+        "tool_calls": [
+          {
+            "id": "toolu_1",
+            "type": "function",
+            "function": {
+              "name": "query_prometheus",
+              "arguments": "{\"expr\":\"sum(rate(http_requests_total[5m]))\"}"
+            }
+          }
+        ],
+        "providerState": "{\"provider\":\"anthropic\",\"model\":\"claude-fixture\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"I need the request rate.\",\"signature\":\"sig-fixture\"},{\"type\":\"text\",\"text\":\"Checking.\"},{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"query_prometheus\",\"input\":{\"expr\":\"sum(rate(http_requests_total[5m]))\"}}]}"
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "toolu_1",
+        "content": "1 series, last value 42.5 req/s"
+      }
+    ],
+    "provider": "anthropic",
+    "model": "claude-fixture"
+  },
+  "rule_create": {
+    "scope": "user",
+    "name": "Units",
+    "content": "Give latency in milliseconds.",
+    "enabled": true
+  },
+  "rule_update": {
+    "version": 1,
+    "name": "Units",
+    "content": "Give latency in milliseconds.",
+    "enabled": true
+  },
+  "skill_create": {
+    "scope": "org",
+    "name": "slow-requests",
+    "description": "How to find the cause of slow requests",
+    "content": "Compare latency per route.",
+    "enabled": true
+  },
+  "skill_update": {
+    "version": 3,
+    "name": "slow-requests",
+    "description": "How to find the cause of slow requests",
+    "content": "Compare latency per route.",
+    "enabled": false
+  },
+  "quickstart_create": {
+    "scope": "org",
+    "title": "What is firing?",
+    "description": "",
+    "prompt": "List the firing alerts.",
+    "mode": "investigation"
+  },
+  "quickstart_update": {
+    "version": 1,
+    "title": "What is firing?",
+    "description": "Alerts",
+    "prompt": "List the firing alerts.",
+    "mode": "chat"
+  },
+  "conversation_create": {
+    "scope": "user",
+    "title": "New conversation",
+    "mode": "chat",
+    "entries": []
+  },
+  "conversation_update": {
+    "version": 3,
+    "title": "Request rate",
+    "mode": "chat",
+    "entries": [
+      {
+        "id": "e1",
+        "createdAt": "2026-12-11T09:00:00Z",
+        "message": {
+          "role": "user",
+          "content": "How many requests per second do we serve?"
+        }
+      },
+      {
+        "id": "e2",
+        "createdAt": "2026-12-11T09:00:05Z",
+        "message": {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "query_prometheus",
+                "arguments": "{\"expr\":\"sum(rate(http_requests_total[5m]))\"}"
+              }
+            }
+          ]
+        },
+        "reasoning": "I need the request rate."
+      },
+      {
+        "id": "e3",
+        "createdAt": "2026-12-11T09:00:06Z",
+        "message": {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "1 series, last value 42.5 req/s"
+        },
+        "display": {
+          "kind": "panel",
+          "title": "Request rate",
+          "visualization": "timeseries",
+          "queries": [
+            {
+              "refId": "A",
+              "datasource": {
+                "uid": "prom-lab",
+                "type": "prometheus"
+              },
+              "expr": "sum(rate(http_requests_total[5m]))"
+            }
+          ],
+          "timeRange": {
+            "from": "now-1h",
+            "to": "now"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          }
+        }
+      },
+      {
+        "id": "e5",
+        "createdAt": "2026-12-11T09:00:07Z",
+        "message": {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_2",
+              "type": "function",
+              "function": {
+                "name": "investigation_propose",
+                "arguments": "{\"text\":\"Traffic increased\"}"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "e6",
+        "createdAt": "2026-12-11T09:00:08Z",
+        "message": {
+          "role": "tool",
+          "tool_call_id": "call_2",
+          "content": "Investigation update accepted.\nHypothesis 2 is open."
+        },
+        "userDecision": "rejected"
+      },
+      {
+        "id": "e4",
+        "createdAt": "2026-12-11T09:00:09Z",
+        "message": {
+          "role": "assistant",
+          "content": "About 42.5 requests per second.",
+          "providerState": "{\"provider\":\"anthropic\",\"model\":\"claude-fixture\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"Read the result.\",\"signature\":\"sig-fixture\"},{\"type\":\"text\",\"text\":\"About 42.5 requests per second.\"}]}"
+        },
+        "display": {
+          "kind": "link",
+          "title": "Open in Explore",
+          "path": "/explore?left=A"
+        },
+        "provider": "anthropic",
+        "model": "claude-fixture"
+      }
+    ]
+  },
+  "conversation_clear": {
+    "version": 4,
+    "title": "Request rate",
+    "mode": "chat",
+    "entries": []
+  },
+  "mcp_server_create": {
+    "scope": "org",
+    "name": "Runbooks",
+    "url": "http://runbooks.example:8080/mcp",
+    "enabled": true,
+    "headers": [
+      {
+        "name": "Authorization",
+        "value": "Bearer example"
+      }
+    ],
+    "autoApprovedTools": []
+  },
+  "mcp_server_update": {
+    "version": 2,
+    "name": "Runbooks",
+    "url": "http://runbooks.example:8080/mcp",
+    "enabled": true,
+    "headers": [
+      {
+        "name": "Authorization"
+      },
+      {
+        "name": "X-Team",
+        "value": "platform"
+      }
+    ],
+    "autoApprovedTools": ["restart_service"]
+  },
+  "mcp_server_clear": {
+    "version": 3,
+    "name": "Runbooks",
+    "url": "http://runbooks.example:8080/mcp",
+    "enabled": true,
+    "headers": [],
+    "autoApprovedTools": []
+  },
+  "mcp_call": {
+    "actor": "6c1f0a7be0d94c0d8c9b2f4d3f6f0b7a5f5be3c1c2a94a7e8d1b6e0f9a3c5d72",
+    "serverId": "mcp-1",
+    "serverVersion": 2,
+    "tool": "restart_service",
+    "arguments": {
+      "service": "checkout"
+    },
+    "approved": true
+  },
+  "provider_test": {
+    "provider": "custom",
+    "key": "fixture-typed-key",
+    "endpoint": "https://models.example/v1",
+    "caPEM": "",
+    "model": "example-model",
+    "models": ["example-model", "example-batch-model"]
+  },
+  "provider_test_stored": {
+    "provider": "openai"
+  },
+  "provider_test_without_key": {
+    "provider": "custom",
+    "endpoint": "https://models.example/v1",
+    "withoutStoredKey": true
+  }
+}

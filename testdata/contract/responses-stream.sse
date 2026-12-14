@@ -1,0 +1,15 @@
+data: {"id":"resp_tools","model":"gpt-6-luna","choices":[{"index":0,"delta":{"reasoning_content":"Choosing a tool."},"finish_reason":null}]}
+
+data: {"id":"resp_tools","model":"gpt-6-luna","choices":[{"index":0,"delta":{"content":"Checking."},"finish_reason":null}]}
+
+data: {"id":"resp_tools","model":"gpt-6-luna","choices":[{"index":0,"delta":{"content":"\n\nLooking up latency."},"finish_reason":null}]}
+
+data: {"id":"resp_tools","model":"gpt-6-luna","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_fixture","function":{"name":"lookup","arguments":"{\"query\":\"latency\"}"}}]},"finish_reason":null}]}
+
+data: {"id":"resp_tools","model":"gpt-6-luna","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":21,"completion_tokens":9,"total_tokens":30}}
+
+data: {"providerState":"{\"provider\":\"openai\",\"model\":\"gpt-6-luna\",\"context\":\"fixture-context\",\"content\":[{\"type\":\"reasoning\",\"id\":\"rs_fixture\",\"encrypted_content\":\"Z0FBQUFBX1Qt_YQ==\",\"summary\":[]},{\"type\":\"message\",\"id\":\"msg_fixture\",\"text\":\"Checking.\",\"phase\":\"commentary\"},{\"type\":\"message\",\"id\":\"msg_extra\",\"text\":\"Looking up latency.\",\"phase\":\"commentary\"},{\"type\":\"function_call\",\"id\":\"fc_fixture\",\"call_id\":\"call_fixture\",\"name\":\"lookup\",\"arguments\":\"{\\\"query\\\":\\\"latency\\\"}\"}]}"}
+
+data: [DONE]

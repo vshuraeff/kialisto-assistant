@@ -1,0 +1,59 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/alertmanager/grafana/api/v2/silences",
+    "status": 200,
+    "answer": [
+      {
+        "comment": "changed again",
+        "createdBy": "u11-editor",
+        "endsAt": "2026-12-11T21:02:38.738Z",
+        "id": "45bdf5a6-7afc-49d0-94a4-00e2a47eef09",
+        "matchers": [
+          {
+            "isEqual": true,
+            "isRegex": false,
+            "name": "__alert_rule_uid__",
+            "value": "046153d53c5bfd38"
+          },
+          {
+            "isEqual": true,
+            "isRegex": true,
+            "name": "job",
+            "value": "prometheus|loki"
+          },
+          {
+            "isEqual": false,
+            "isRegex": false,
+            "name": "instance",
+            "value": ""
+          }
+        ],
+        "startsAt": "2026-12-11T16:02:21.006Z",
+        "status": {
+          "state": "active"
+        },
+        "updatedAt": "2026-12-11T16:02:41.190Z"
+      },
+      {
+        "comment": "Later",
+        "createdBy": "u11-editor",
+        "endsAt": "2026-12-11T19:02:41.696Z",
+        "id": "e4453c45-e586-4b8b-8ddf-3a4c816c248e",
+        "matchers": [
+          {
+            "isEqual": true,
+            "isRegex": false,
+            "name": "team",
+            "value": "pay"
+          }
+        ],
+        "startsAt": "2026-12-11T18:02:42.874Z",
+        "status": {
+          "state": "pending"
+        },
+        "updatedAt": "2026-12-11T16:02:43.237Z"
+      }
+    ]
+  }
+]

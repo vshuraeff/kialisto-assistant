@@ -1,0 +1,427 @@
+{
+  "error": {
+    "error": {
+      "code": "invalid_request",
+      "message": "must be a valid header name and must be unique",
+      "field": "headers[0].name"
+    }
+  },
+  "status_ready": {
+    "pluginVersion": "0.1.0",
+    "model": {
+      "ready": true,
+      "keySet": true,
+      "defaultModel": "example-model",
+      "contextTokens": 32768
+    },
+    "storage": {
+      "ready": true
+    }
+  },
+  "status_not_configured": {
+    "pluginVersion": "0.1.0",
+    "model": {
+      "ready": false,
+      "problem": {
+        "code": "not_configured",
+        "message": "Set the model endpoint in the plugin settings"
+      },
+      "keySet": false,
+      "contextTokens": 8192
+    },
+    "storage": {
+      "ready": false,
+      "problem": {
+        "code": "storage_unavailable",
+        "message": "The data directory is not writable"
+      }
+    }
+  },
+  "models": {
+    "items": [
+      {
+        "id": "example-model",
+        "displayName": "Example Model",
+        "contextTokens": 262144,
+        "created": 1765497600,
+        "chat": true,
+        "tools": true,
+        "reasoning": false,
+        "images": true,
+        "wire": "chat_completions"
+      },
+      {
+        "id": "example-model-small",
+        "chat": true,
+        "wire": "responses"
+      },
+      {
+        "id": "example-embedding",
+        "chat": false,
+        "incompatible": true,
+        "tools": false,
+        "wire": "chat_completions"
+      }
+    ],
+    "truncated": true
+  },
+  "providers": {
+    "defaultProvider": "anthropic",
+    "providers": [
+      {
+        "id": "anthropic",
+        "label": "Claude API (Anthropic)",
+        "ready": true,
+        "keySet": true,
+        "defaultModel": "claude-fixture",
+        "contextTokens": 200000
+      },
+      {
+        "id": "ollama-local",
+        "label": "Ollama (local)",
+        "ready": true,
+        "keySet": false,
+        "contextTokens": 32768
+      },
+      {
+        "id": "custom",
+        "label": "Custom OpenAI-compatible",
+        "ready": false,
+        "problem": {
+          "code": "not_configured",
+          "message": "Configure the model endpoint in the plugin settings."
+        },
+        "keySet": false,
+        "contextTokens": 32768
+      },
+      {
+        "id": "openrouter",
+        "label": "OpenRouter",
+        "ready": false,
+        "problem": {
+          "code": "model_not_allowed",
+          "message": "Select a model advertised by the configured endpoint.",
+          "field": "model"
+        },
+        "keySet": true,
+        "contextTokens": 32768,
+        "otherModels": true
+      }
+    ]
+  },
+  "rules": {
+    "items": [
+      {
+        "id": "rule-1",
+        "scope": "user",
+        "version": 1,
+        "createdAt": "2026-12-11T09:00:00Z",
+        "updatedAt": "2026-12-11T09:30:00Z",
+        "name": "Units",
+        "content": "Give latency in milliseconds.",
+        "enabled": true
+      },
+      {
+        "id": "rule-2",
+        "scope": "org",
+        "version": 7,
+        "createdAt": "2026-12-11T09:00:00Z",
+        "updatedAt": "2026-12-11T09:30:00Z",
+        "name": "Language",
+        "content": "Answer in the language of the question.",
+        "enabled": false
+      }
+    ]
+  },
+  "skills": {
+    "items": [
+      {
+        "id": "skill-1",
+        "scope": "org",
+        "version": 3,
+        "createdAt": "2026-12-11T09:00:00Z",
+        "updatedAt": "2026-12-11T09:30:00Z",
+        "name": "slow-requests",
+        "description": "How to find the cause of slow requests",
+        "content": "1. Compare latency per route.\n2. Look for a deploy near the change.",
+        "enabled": true
+      }
+    ]
+  },
+  "quickstarts": {
+    "items": [
+      {
+        "id": "quick-1",
+        "scope": "org",
+        "version": 1,
+        "createdAt": "2026-12-11T09:00:00Z",
+        "updatedAt": "2026-12-11T09:30:00Z",
+        "title": "What is firing?",
+        "description": "",
+        "prompt": "List the firing alerts and what they have in common.",
+        "mode": "investigation"
+      }
+    ]
+  },
+  "conversations": {
+    "items": [
+      {
+        "id": "conv-1",
+        "scope": "user",
+        "version": 4,
+        "createdAt": "2026-12-11T09:00:00Z",
+        "updatedAt": "2026-12-11T09:30:00Z",
+        "title": "Request rate",
+        "mode": "chat"
+      }
+    ]
+  },
+  "conversations_empty": {
+    "items": []
+  },
+  "conversation": {
+    "id": "conv-1",
+    "scope": "user",
+    "version": 4,
+    "createdAt": "2026-12-11T09:00:00Z",
+    "updatedAt": "2026-12-11T09:30:00Z",
+    "title": "Request rate",
+    "mode": "chat",
+    "entries": [
+      {
+        "id": "e1",
+        "createdAt": "2026-12-11T09:00:00Z",
+        "message": {
+          "role": "user",
+          "content": "How many requests per second do we serve?"
+        }
+      },
+      {
+        "id": "e2",
+        "createdAt": "2026-12-11T09:00:05Z",
+        "message": {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "query_prometheus",
+                "arguments": "{\"expr\":\"sum(rate(http_requests_total[5m]))\"}"
+              }
+            }
+          ]
+        },
+        "reasoning": "I need the request rate."
+      },
+      {
+        "id": "e3",
+        "createdAt": "2026-12-11T09:00:06Z",
+        "message": {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "1 series, last value 42.5 req/s"
+        },
+        "display": {
+          "kind": "panel",
+          "title": "Request rate",
+          "visualization": "timeseries",
+          "queries": [
+            {
+              "refId": "A",
+              "datasource": {
+                "uid": "prom-lab",
+                "type": "prometheus"
+              },
+              "expr": "sum(rate(http_requests_total[5m]))"
+            }
+          ],
+          "timeRange": {
+            "from": "now-1h",
+            "to": "now"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          }
+        }
+      },
+      {
+        "id": "e5",
+        "createdAt": "2026-12-11T09:00:07Z",
+        "message": {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_2",
+              "type": "function",
+              "function": {
+                "name": "investigation_propose",
+                "arguments": "{\"text\":\"Traffic increased\"}"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "e6",
+        "createdAt": "2026-12-11T09:00:08Z",
+        "message": {
+          "role": "tool",
+          "tool_call_id": "call_2",
+          "content": "Investigation update accepted.\nHypothesis 2 is open."
+        },
+        "userDecision": "rejected"
+      },
+      {
+        "id": "e4",
+        "createdAt": "2026-12-11T09:00:09Z",
+        "message": {
+          "role": "assistant",
+          "content": "About 42.5 requests per second.",
+          "providerState": "{\"provider\":\"anthropic\",\"model\":\"claude-fixture\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"Read the result.\",\"signature\":\"sig-fixture\"},{\"type\":\"text\",\"text\":\"About 42.5 requests per second.\"}]}"
+        },
+        "display": {
+          "kind": "link",
+          "title": "Open in Explore",
+          "path": "/explore?left=A"
+        },
+        "provider": "anthropic",
+        "model": "claude-fixture"
+      }
+    ]
+  },
+  "mcp_servers": {
+    "items": [
+      {
+        "id": "mcp-1",
+        "scope": "org",
+        "version": 2,
+        "createdAt": "2026-12-11T09:00:00Z",
+        "updatedAt": "2026-12-11T09:30:00Z",
+        "name": "Runbooks",
+        "url": "http://runbooks.example:8080/mcp",
+        "enabled": true,
+        "headers": [
+          {
+            "name": "Authorization",
+            "isSet": true
+          },
+          {
+            "name": "X-Team",
+            "isSet": false
+          }
+        ],
+        "autoApprovedTools": ["restart_service"]
+      },
+      {
+        "id": "mcp-2",
+        "scope": "user",
+        "version": 1,
+        "createdAt": "2026-12-11T09:00:00Z",
+        "updatedAt": "2026-12-11T09:30:00Z",
+        "name": "Notes",
+        "url": "https://notes.example/mcp",
+        "enabled": true,
+        "headers": [],
+        "autoApprovedTools": []
+      }
+    ]
+  },
+  "mcp_tools": {
+    "actor": "6c1f0a7be0d94c0d8c9b2f4d3f6f0b7a5f5be3c1c2a94a7e8d1b6e0f9a3c5d72",
+    "items": [
+      {
+        "serverId": "mcp-1",
+        "serverVersion": 2,
+        "name": "search",
+        "description": "Search the runbooks",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        "readOnlyHint": true,
+        "requiresApproval": true
+      },
+      {
+        "serverId": "mcp-1",
+        "serverVersion": 2,
+        "name": "restart_service",
+        "description": "",
+        "parameters": {
+          "type": "object"
+        },
+        "readOnlyHint": false,
+        "requiresApproval": false
+      }
+    ],
+    "failures": [
+      {
+        "serverId": "mcp-2",
+        "error": {
+          "code": "upstream_timeout",
+          "message": "The MCP server did not answer in time"
+        }
+      }
+    ]
+  },
+  "mcp_tools_unverified": {
+    "actor": "",
+    "items": [
+      {
+        "serverId": "mcp-1",
+        "serverVersion": 2,
+        "name": "search",
+        "description": "Search the runbooks",
+        "parameters": {
+          "type": "object"
+        },
+        "readOnlyHint": true,
+        "requiresApproval": true
+      }
+    ],
+    "failures": []
+  },
+  "mcp_call": {
+    "text": "2 runbooks found",
+    "truncated": false,
+    "isError": false
+  },
+  "provider_test": {
+    "models": [
+      {
+        "id": "example-model",
+        "displayName": "Example Model",
+        "contextTokens": 262144,
+        "created": 1765497600,
+        "chat": true,
+        "reasoning": true,
+        "images": false,
+        "wire": "messages"
+      },
+      {
+        "id": "example-embedding",
+        "chat": false
+      }
+    ],
+    "testedModel": "example-model",
+    "reply": "OK",
+    "latencyMs": 840,
+    "incompatibleModels": ["example-batch-model"]
+  },
+  "provider_test_failed": {
+    "models": [],
+    "modelsProblem": {
+      "code": "upstream_unreachable",
+      "message": "The model hostname could not be resolved."
+    }
+  }
+}

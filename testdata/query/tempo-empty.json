@@ -1,0 +1,125 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-tempo",
+            "type": "tempo"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=\"zzz\"}",
+          "limit": 20,
+          "spss": 3,
+          "tableType": "traces"
+        }
+      ],
+      "from": "1796990810833",
+      "to": "1796994410833"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "name": "Traces",
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "preferredVisualisationType": "table",
+                  "uniqueRowIdFields": [0]
+                },
+                "fields": [
+                  {
+                    "name": "traceID",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    },
+                    "config": {
+                      "displayNameFromDS": "Trace ID",
+                      "links": [
+                        {
+                          "title": "Trace: ${__value.raw}",
+                          "internal": {
+                            "query": {
+                              "query": "${__value.raw}",
+                              "queryType": "traceql"
+                            },
+                            "datasourceUid": "lab-tempo",
+                            "datasourceName": "Tempo"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "startTime",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "displayNameFromDS": "Start time"
+                    }
+                  },
+                  {
+                    "name": "traceService",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    },
+                    "config": {
+                      "displayNameFromDS": "Service"
+                    }
+                  },
+                  {
+                    "name": "traceName",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    },
+                    "config": {
+                      "displayNameFromDS": "Name"
+                    }
+                  },
+                  {
+                    "name": "traceDuration",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "config": {
+                      "displayNameFromDS": "Duration",
+                      "unit": "ms",
+                      "noValue": "<1 ms"
+                    }
+                  },
+                  {
+                    "name": "nested",
+                    "type": "other",
+                    "typeInfo": {
+                      "frame": "json.RawMessage"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[], [], [], [], [], []]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

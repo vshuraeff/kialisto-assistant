@@ -1,0 +1,50 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-postgres-reader",
+            "type": "grafana-postgresql-datasource"
+          },
+          "rawSql": "SELECT nope FROM orders LIMIT 1",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "from": "1796990811575",
+      "to": "1796994411575"
+    },
+    "status": 400,
+    "answer": {
+      "results": {
+        "A": {
+          "error": "db query error: ERROR: column \"nope\" does not exist (SQLSTATE 42703)",
+          "errorSource": "downstream",
+          "status": 500,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "executedQueryString": "SELECT nope FROM orders LIMIT 1"
+                },
+                "fields": []
+              },
+              "data": {
+                "values": []
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

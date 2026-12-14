@@ -1,0 +1,96 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/dashboards/uid/lab",
+    "status": 200,
+    "answer": {
+      "meta": {
+        "type": "db",
+        "canSave": true,
+        "canEdit": true,
+        "canAdmin": false,
+        "canStar": true,
+        "canDelete": true,
+        "slug": "lab-dashboard",
+        "url": "/d/lab/lab-dashboard",
+        "expires": "0001-01-01T00:00:00Z",
+        "created": "2026-12-11T15:59:53Z",
+        "updated": "2026-12-11T15:59:53Z",
+        "updatedBy": "Anonymous",
+        "createdBy": "Anonymous",
+        "version": 1,
+        "hasAcl": false,
+        "isFolder": false,
+        "apiVersion": "v0alpha1",
+        "folderId": 0,
+        "folderUid": "",
+        "folderTitle": "General",
+        "folderUrl": "",
+        "provisioned": false,
+        "provisionedExternalId": "lab.json",
+        "annotationsPermissions": {
+          "dashboard": {
+            "canAdd": true,
+            "canEdit": true,
+            "canDelete": true
+          }
+        }
+      },
+      "dashboard": {
+        "id": 1216081696272384,
+        "panels": [
+          {
+            "datasource": {
+              "type": "grafana-testdata-datasource",
+              "uid": "lab-testdata"
+            },
+            "gridPos": {
+              "h": 10,
+              "w": 12,
+              "x": 0,
+              "y": 0
+            },
+            "id": 1,
+            "targets": [
+              {
+                "refId": "A",
+                "scenarioId": "random_walk"
+              }
+            ],
+            "title": "Left panel",
+            "type": "timeseries"
+          },
+          {
+            "datasource": {
+              "type": "grafana-testdata-datasource",
+              "uid": "lab-testdata"
+            },
+            "gridPos": {
+              "h": 10,
+              "w": 12,
+              "x": 12,
+              "y": 0
+            },
+            "id": 2,
+            "targets": [
+              {
+                "refId": "A",
+                "scenarioId": "random_walk"
+              }
+            ],
+            "title": "Right panel",
+            "type": "timeseries"
+          }
+        ],
+        "schemaVersion": 41,
+        "time": {
+          "from": "now-1h",
+          "to": "now"
+        },
+        "title": "Lab dashboard",
+        "uid": "lab",
+        "version": 1
+      }
+    }
+  }
+]

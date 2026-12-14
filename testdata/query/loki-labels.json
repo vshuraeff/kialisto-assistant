@@ -1,0 +1,11 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/datasources/uid/lab-loki/resources/labels?start=1796990809110000000&end=1796994409110000000",
+    "status": 200,
+    "answer": {
+      "status": "success",
+      "data": ["env", "level", "service_name"]
+    }
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-postgres-reader",
+            "type": "grafana-postgresql-datasource"
+          },
+          "rawSql": "INSERT INTO public.settings (key, value) VALUES ('probe', 'reader')",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "from": "1796990811609",
+      "to": "1796994411609"
+    },
+    "status": 400,
+    "answer": {
+      "results": {
+        "A": {
+          "error": "db query error: ERROR: cannot execute INSERT in a read-only transaction (SQLSTATE 25006)",
+          "errorSource": "downstream",
+          "status": 500,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "executedQueryString": "INSERT INTO public.settings (key, value) VALUES ('probe', 'reader')"
+                },
+                "fields": []
+              },
+              "data": {
+                "values": []
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

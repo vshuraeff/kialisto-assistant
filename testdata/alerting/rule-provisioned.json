@@ -1,0 +1,206 @@
+[
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/lab-plain",
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "lab-plain",
+        "namespace": "default",
+        "uid": "bee6c314-e5ed-4f70-898d-0cca51b45618",
+        "resourceVersion": "2",
+        "generation": 2,
+        "labels": {
+          "grafana.app/folder": "ag6ysvfphrd34e",
+          "grafana.com/group": "lab",
+          "grafana.com/group-index": "0"
+        },
+        "annotations": {
+          "grafana.app/folder": "ag6ysvfphrd34e",
+          "grafana.app/managedBy": "classic-file-provisioning",
+          "grafana.app/updatedBy": "service",
+          "grafana.app/updatedTimestamp": "2026-12-11T15:59:53Z",
+          "grafana.com/provenance": "file",
+          "grafana.com/updateTimestamp": "2026-12-11T15:59:53Z",
+          "grafana.com/updatedBy": "service"
+        }
+      },
+      "spec": {
+        "title": "Lab rule",
+        "trigger": {
+          "interval": "10s"
+        },
+        "labels": {
+          "lab": "true"
+        },
+        "noDataState": "NoData",
+        "execErrState": "Alerting",
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-testdata",
+            "model": {
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "A",
+              "scenarioId": "csv_metric_values",
+              "stringInput": "1,2,3"
+            }
+          },
+          "B": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [0],
+                    "type": "gt"
+                  },
+                  "operator": {
+                    "type": "and"
+                  },
+                  "query": {
+                    "params": ["A"]
+                  },
+                  "reducer": {
+                    "type": "last"
+                  }
+                }
+              ],
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "B",
+              "type": "classic_conditions"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/folders/ag6ysvfphrd34e",
+    "status": 200,
+    "answer": {
+      "id": 1216081462435840,
+      "uid": "ag6ysvfphrd34e",
+      "orgId": 1,
+      "title": "Lab",
+      "url": "/dashboards/f/ag6ysvfphrd34e/lab",
+      "hasAcl": false,
+      "canSave": false,
+      "canEdit": false,
+      "canAdmin": false,
+      "canDelete": false,
+      "createdBy": "Anonymous",
+      "created": "2026-12-11T15:59:53Z",
+      "updatedBy": "Anonymous",
+      "updated": "2026-12-11T15:59:53Z",
+      "version": 1
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/prometheus/grafana/api/v1/rules?limit_alerts=50&rule_limit=1&rule_uid=lab-plain",
+    "status": 200,
+    "answer": {
+      "status": "success",
+      "data": {
+        "groups": [
+          {
+            "name": "lab",
+            "file": "Lab",
+            "folderUid": "ag6ysvfphrd34e",
+            "rules": [
+              {
+                "state": "firing",
+                "name": "Lab rule",
+                "query": "[{\"refId\":\"A\",\"queryType\":\"\",\"relativeTimeRange\":{\"from\":600,\"to\":0},\"datasourceUid\":\"lab-testdata\",\"model\":{\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"A\",\"scenarioId\":\"csv_metric_values\",\"stringInput\":\"1,2,3\"}},{\"refId\":\"B\",\"queryType\":\"\",\"relativeTimeRange\":{\"from\":0,\"to\":0},\"datasourceUid\":\"__expr__\",\"model\":{\"conditions\":[{\"evaluator\":{\"params\":[0],\"type\":\"gt\"},\"operator\":{\"type\":\"and\"},\"query\":{\"params\":[\"A\"]},\"reducer\":{\"type\":\"last\"}}],\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"B\",\"type\":\"classic_conditions\"}}]",
+                "queriedDatasourceUIDs": ["lab-testdata"],
+                "activeAt": "2026-12-11T16:00:00Z",
+                "alerts": [
+                  {
+                    "labels": {
+                      "alertname": "Lab rule",
+                      "grafana_folder": "Lab",
+                      "lab": "true"
+                    },
+                    "annotations": {},
+                    "state": "Alerting",
+                    "activeAt": "2026-12-11T16:00:00Z",
+                    "value": "3e+00"
+                  }
+                ],
+                "totals": {
+                  "alerting": 1
+                },
+                "totalsFiltered": {
+                  "alerting": 1
+                },
+                "uid": "lab-plain",
+                "folderUid": "ag6ysvfphrd34e",
+                "labels": {
+                  "lab": "true"
+                },
+                "health": "ok",
+                "type": "alerting",
+                "lastEvaluation": "2026-12-11T16:01:10Z",
+                "evaluationTime": 0.000567684,
+                "isPaused": false,
+                "provenance": "file"
+              }
+            ],
+            "totals": {
+              "firing": 1
+            },
+            "interval": 10,
+            "lastEvaluation": "2026-12-11T16:01:10Z",
+            "evaluationTime": 0.000567684
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/alertmanager/grafana/api/v2/alerts?filter=__alert_rule_uid__%3D%7E%22lab-plain%22",
+    "status": 200,
+    "answer": [
+      {
+        "annotations": {
+          "__alert_rule_namespace_uid__": "ag6ysvfphrd34e",
+          "__orgId__": "1",
+          "__value_string__": "[ var='B0' metric='A-series' labels={__name__=A-series} type='classic_conditions' value=3 ]",
+          "__values__": "{\"B0\":3}"
+        },
+        "endsAt": "2026-12-11T16:03:00.000Z",
+        "fingerprint": "bbddac8502d3fe7e",
+        "receivers": [
+          {
+            "name": "ops mail"
+          }
+        ],
+        "startsAt": "2026-12-11T16:00:00.000Z",
+        "status": {
+          "inhibitedBy": [],
+          "silencedBy": [],
+          "state": "active"
+        },
+        "updatedAt": "2026-12-11T16:01:05.005Z",
+        "generatorURL": "<address of the rule>",
+        "labels": {
+          "__alert_rule_uid__": "lab-plain",
+          "alertname": "Lab rule",
+          "grafana_folder": "Lab",
+          "lab": "true"
+        }
+      }
+    ]
+  }
+]

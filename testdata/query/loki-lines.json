@@ -1,0 +1,304 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-loki",
+            "type": "loki"
+          },
+          "expr": "{service_name=~\".+\"}",
+          "queryType": "range",
+          "direction": "backward",
+          "maxLines": 40,
+          "editorMode": "code",
+          "step": "20s"
+        }
+      ],
+      "from": "1796990810412",
+      "to": "1796994410412"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "custom": {
+                    "frameType": "LabeledTimeValues"
+                  },
+                  "stats": [
+                    {
+                      "displayName": "Summary: bytes processed per second",
+                      "unit": "Bps",
+                      "value": 1695682
+                    },
+                    {
+                      "displayName": "Summary: lines processed per second",
+                      "value": 21613
+                    },
+                    {
+                      "displayName": "Summary: total bytes processed",
+                      "unit": "decbytes",
+                      "value": 23144
+                    },
+                    {
+                      "displayName": "Summary: total lines processed",
+                      "value": 295
+                    },
+                    {
+                      "displayName": "Summary: exec time",
+                      "unit": "s",
+                      "value": 0.013649
+                    },
+                    {
+                      "displayName": "Ingester: total reached",
+                      "value": 2
+                    },
+                    {
+                      "displayName": "Ingester: total chunks matched",
+                      "value": 8
+                    },
+                    {
+                      "displayName": "Ingester: total batches",
+                      "value": 3
+                    },
+                    {
+                      "displayName": "Ingester: total lines sent",
+                      "value": 68
+                    },
+                    {
+                      "displayName": "Ingester: head chunk bytes",
+                      "unit": "decbytes",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: head chunk lines",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: decompressed bytes",
+                      "unit": "decbytes",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: decompressed lines",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: compressed bytes",
+                      "unit": "decbytes",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: total duplicates",
+                      "value": 0
+                    }
+                  ],
+                  "executedQueryString": "Expr: {service_name=~\".+\"}"
+                },
+                "fields": [
+                  {
+                    "name": "labels",
+                    "type": "other",
+                    "typeInfo": {
+                      "frame": "json.RawMessage"
+                    }
+                  },
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    }
+                  },
+                  {
+                    "name": "Line",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "tsNs",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "labelTypes",
+                    "type": "other",
+                    "typeInfo": {
+                      "frame": "json.RawMessage"
+                    },
+                    "config": {
+                      "custom": {
+                        "hidden": true
+                      }
+                    }
+                  },
+                  {
+                    "name": "id",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [
+                    {
+                      "detected_level": "error",
+                      "env": "lab",
+                      "level": "error",
+                      "service_name": "checkout"
+                    },
+                    {
+                      "detected_level": "error",
+                      "env": "lab",
+                      "level": "error",
+                      "service_name": "checkout"
+                    },
+                    {
+                      "detected_level": "error",
+                      "env": "lab",
+                      "level": "error",
+                      "service_name": "checkout"
+                    },
+                    {
+                      "detected_level": "error",
+                      "env": "lab",
+                      "level": "error",
+                      "service_name": "checkout"
+                    },
+                    {
+                      "detected_level": "info",
+                      "env": "lab",
+                      "level": "info",
+                      "service_name": "checkout"
+                    },
+                    {
+                      "detected_level": "info",
+                      "env": "lab",
+                      "level": "info",
+                      "service_name": "checkout"
+                    },
+                    {
+                      "detected_level": "info",
+                      "env": "lab",
+                      "level": "info",
+                      "service_name": "checkout"
+                    },
+                    {
+                      "detected_level": "info",
+                      "env": "lab",
+                      "level": "info",
+                      "service_name": "checkout"
+                    }
+                  ],
+                  [
+                    1796994326000, 1796994206000, 1796994086000, 1796993966000, 1796994302000, 1796994266000,
+                    1796994230000, 1796994194000
+                  ],
+                  [
+                    "{\"level\":\"error\",\"msg\":\"payment declined\",\"order_id\":299,\"duration_ms\":193}",
+                    "{\"level\":\"error\",\"msg\":\"payment declined\",\"order_id\":289,\"duration_ms\":123}",
+                    "{\"level\":\"error\",\"msg\":\"payment declined\",\"order_id\":279,\"duration_ms\":53}",
+                    "{\"level\":\"error\",\"msg\":\"payment declined\",\"order_id\":269,\"duration_ms\":463}",
+                    "{\"level\":\"info\",\"msg\":\"order accepted\",\"order_id\":297,\"duration_ms\":179}",
+                    "{\"level\":\"info\",\"msg\":\"order accepted\",\"order_id\":294,\"duration_ms\":158}",
+                    "{\"level\":\"info\",\"msg\":\"order accepted\",\"order_id\":291,\"duration_ms\":137}",
+                    "{\"level\":\"info\",\"msg\":\"order accepted\",\"order_id\":288,\"duration_ms\":116}"
+                  ],
+                  [
+                    "1796994326000000000",
+                    "1796994206000000000",
+                    "1796994086000000000",
+                    "1796993966000000000",
+                    "1796994302000000000",
+                    "1796994266000000000",
+                    "1796994230000000000",
+                    "1796994194000000000"
+                  ],
+                  [
+                    {
+                      "detected_level": "S",
+                      "env": "I",
+                      "level": "I",
+                      "service_name": "I"
+                    },
+                    {
+                      "detected_level": "S",
+                      "env": "I",
+                      "level": "I",
+                      "service_name": "I"
+                    },
+                    {
+                      "detected_level": "S",
+                      "env": "I",
+                      "level": "I",
+                      "service_name": "I"
+                    },
+                    {
+                      "detected_level": "S",
+                      "env": "I",
+                      "level": "I",
+                      "service_name": "I"
+                    },
+                    {
+                      "detected_level": "S",
+                      "env": "I",
+                      "level": "I",
+                      "service_name": "I"
+                    },
+                    {
+                      "detected_level": "S",
+                      "env": "I",
+                      "level": "I",
+                      "service_name": "I"
+                    },
+                    {
+                      "detected_level": "S",
+                      "env": "I",
+                      "level": "I",
+                      "service_name": "I"
+                    },
+                    {
+                      "detected_level": "S",
+                      "env": "I",
+                      "level": "I",
+                      "service_name": "I"
+                    }
+                  ],
+                  [
+                    "1796994326000000000_d6a69731",
+                    "1796994206000000000_9d6f8d0f",
+                    "1796994086000000000_8b9a5f3a",
+                    "1796993966000000000_19397f1c",
+                    "1796994302000000000_b040b0b6",
+                    "1796994266000000000_95895762",
+                    "1796994230000000000_575ec6f2",
+                    "1796994194000000000_113cece7"
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,105 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/dashboards/uid/u11-v2",
+    "status": 403,
+    "answer": {
+      "accessErrorId": "ACE7169902042",
+      "message": "You'll need additional permissions to perform this action. Permissions needed: dashboards:read",
+      "title": "Access denied"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboards/uid/u11-v2b",
+    "status": 200,
+    "answer": {
+      "meta": {
+        "type": "db",
+        "canSave": true,
+        "canEdit": true,
+        "canAdmin": true,
+        "canStar": true,
+        "canDelete": true,
+        "slug": "new-format",
+        "url": "/d/u11-v2b/new-format",
+        "expires": "0001-01-01T00:00:00Z",
+        "created": "2026-12-11T16:05:52Z",
+        "updated": "2026-12-11T16:05:52Z",
+        "updatedBy": "admin",
+        "createdBy": "admin",
+        "version": 1,
+        "hasAcl": false,
+        "isFolder": false,
+        "apiVersion": "v0alpha1",
+        "folderId": 1216277281906688,
+        "folderUid": "f-u11",
+        "folderTitle": "Payments alerts",
+        "folderUrl": "/dashboards/f/f-u11/payments-alerts",
+        "provisioned": false,
+        "provisionedExternalId": "",
+        "annotationsPermissions": {
+          "dashboard": {
+            "canAdd": true,
+            "canEdit": true,
+            "canDelete": true
+          }
+        }
+      },
+      "dashboard": {
+        "annotations": {
+          "list": []
+        },
+        "editable": true,
+        "fiscalYearStartMonth": 0,
+        "graphTooltip": 0,
+        "id": 1217587384197120,
+        "panels": [
+          {
+            "gridPos": {
+              "h": 8,
+              "w": 12,
+              "x": 0,
+              "y": 0
+            },
+            "id": 3,
+            "options": {},
+            "pluginVersion": "",
+            "targets": [],
+            "title": "P3",
+            "type": "timeseries"
+          }
+        ],
+        "preload": false,
+        "refresh": "",
+        "schemaVersion": 42,
+        "templating": {
+          "list": [
+            {
+              "allowCustomValue": true,
+              "current": {
+                "text": "a",
+                "value": "a"
+              },
+              "hide": 0,
+              "includeAll": false,
+              "multi": false,
+              "name": "zone",
+              "options": [],
+              "query": "a,b",
+              "skipUrlSync": false,
+              "type": "custom"
+            }
+          ]
+        },
+        "time": {
+          "from": "now-1h",
+          "to": "now"
+        },
+        "title": "New format",
+        "uid": "u11-v2b",
+        "version": 1
+      }
+    }
+  }
+]

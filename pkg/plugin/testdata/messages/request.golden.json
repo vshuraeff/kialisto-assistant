@@ -1,0 +1,219 @@
+{
+  "model": "claude-fixture",
+  "max_tokens": 64000,
+  "system": [
+    {
+      "type": "text",
+      "text": "You help with Grafana."
+    },
+    {
+      "type": "text",
+      "text": "Mode: dashboard.",
+      "cache_control": {
+        "type": "ephemeral"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": "Show the error rate."
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_1a",
+          "name": "query",
+          "input": {
+            "expr": "up"
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_1b",
+          "name": "query",
+          "input": {}
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_1a",
+          "content": "1"
+        },
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_1b"
+        },
+        {
+          "type": "text",
+          "text": "And from SQL?"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "",
+          "signature": "sig-1"
+        },
+        {
+          "type": "redacted_thinking",
+          "data": "opaque"
+        },
+        {
+          "type": "text",
+          "text": "Checking."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_2",
+          "name": "run_sql",
+          "input": {
+            "sql": "select 1"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_2",
+          "content": "1 row"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Checking."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_2",
+          "name": "run_sql",
+          "input": {
+            "sql": "select 1"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_2",
+          "content": "1 row"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Checking."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_2",
+          "name": "run_sql",
+          "input": {
+            "sql": "select 1"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_2",
+          "content": "1 row"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Checking."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_2",
+          "name": "run_sql",
+          "input": {
+            "sql": "select 1"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_2",
+          "content": "1 row"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Edited answer."
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": "Thanks."
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "query",
+      "description": "Runs PromQL.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "expr": {
+            "type": "string"
+          }
+        }
+      },
+      "eager_input_streaming": true
+    }
+  ],
+  "tool_choice": {
+    "type": "auto"
+  },
+  "stream": true
+}

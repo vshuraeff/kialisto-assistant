@@ -1,0 +1,131 @@
+[
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/046153d53c5bfd38",
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "046153d53c5bfd38",
+        "namespace": "default",
+        "uid": "7201c077-f673-4875-afd3-dab2ad8ab911",
+        "resourceVersion": "4",
+        "generation": 4,
+        "labels": {
+          "grafana.app/folder": "f-u11"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:02:17Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:02:17Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Somebody else 2",
+        "trigger": {
+          "interval": "20s"
+        },
+        "labels": {
+          "team": "pay"
+        },
+        "annotations": {
+          "summary": "A target answers"
+        },
+        "for": "1m30s",
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "notificationSettings": {
+          "type": "SimplifiedRouting",
+          "receiver": "ops hook"
+        },
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-prometheus",
+            "model": {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "up",
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "range": true,
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [2],
+                    "type": "lt"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/rulesequences?limit=500",
+    "status": 200,
+    "answer": {
+      "kind": "RuleSequenceList",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "resourceVersion": "1"
+      },
+      "items": []
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/046153d53c5bfd38",
+    "status": 403,
+    "answer": {
+      "kind": "Status",
+      "apiVersion": "v1",
+      "metadata": {},
+      "status": "Failure",
+      "message": "alertrules.rules.alerting.grafana.app \"046153d53c5bfd38\" is forbidden: User \"u11-viewer\" cannot delete resource \"alertrules\" in API group \"rules.alerting.grafana.app\" in the namespace \"default\"",
+      "reason": "Forbidden",
+      "details": {
+        "name": "046153d53c5bfd38",
+        "group": "rules.alerting.grafana.app",
+        "kind": "alertrules"
+      },
+      "code": 403
+    }
+  }
+]

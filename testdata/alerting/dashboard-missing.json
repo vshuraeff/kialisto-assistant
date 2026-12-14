@@ -1,0 +1,11 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/dashboards/uid/nope",
+    "status": 404,
+    "answer": {
+      "message": "Dashboard not found",
+      "title": "Not found"
+    }
+  }
+]

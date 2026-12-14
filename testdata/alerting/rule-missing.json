@@ -1,0 +1,21 @@
+[
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/nope",
+    "status": 404,
+    "answer": {
+      "kind": "Status",
+      "apiVersion": "v1",
+      "metadata": {},
+      "status": "Failure",
+      "message": "alertrules.rules.alerting.grafana.app \"nope\" not found",
+      "reason": "NotFound",
+      "details": {
+        "name": "nope",
+        "group": "rules.alerting.grafana.app",
+        "kind": "alertrules"
+      },
+      "code": 404
+    }
+  }
+]

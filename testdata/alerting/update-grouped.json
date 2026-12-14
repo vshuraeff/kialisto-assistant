@@ -1,0 +1,448 @@
+[
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/fg6ysxyq02l8gc",
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "fg6ysxyq02l8gc",
+        "namespace": "default",
+        "uid": "c67721de-fe08-4da4-af33-fc757808a221",
+        "resourceVersion": "1",
+        "generation": 1,
+        "labels": {
+          "grafana.app/folder": "f-u11",
+          "grafana.com/group": "g1",
+          "grafana.com/group-index": "1"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:00:41Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:00:41Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Grouped one",
+        "trigger": {
+          "interval": "1m"
+        },
+        "labels": {
+          "team": "pay"
+        },
+        "annotations": {
+          "summary": "s"
+        },
+        "for": "1m0s",
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-prometheus",
+            "model": {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "expr": "up",
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "range": true,
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [0],
+                    "type": "gt"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/rulesequences?limit=500",
+    "status": 200,
+    "answer": {
+      "kind": "RuleSequenceList",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "resourceVersion": "1"
+      },
+      "items": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/folders/f-u11",
+    "status": 200,
+    "answer": {
+      "id": 1216277281906688,
+      "uid": "f-u11",
+      "orgId": 1,
+      "title": "Payments alerts",
+      "url": "/dashboards/f/f-u11/payments-alerts",
+      "hasAcl": false,
+      "canSave": true,
+      "canEdit": true,
+      "canAdmin": true,
+      "canDelete": true,
+      "createdBy": "u11-editor",
+      "created": "2026-12-11T16:00:40Z",
+      "updatedBy": "u11-editor",
+      "updated": "2026-12-11T16:00:40Z",
+      "version": 1
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/fg6ysxyq02l8gc?dryRun=All",
+    "body": {
+      "metadata": {
+        "uid": "c67721de-fe08-4da4-af33-fc757808a221",
+        "resourceVersion": "1"
+      },
+      "spec": {
+        "title": "Grouped one, renamed",
+        "paused": true
+      }
+    },
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "fg6ysxyq02l8gc",
+        "namespace": "default",
+        "uid": "c67721de-fe08-4da4-af33-fc757808a221",
+        "resourceVersion": "1",
+        "generation": 1,
+        "labels": {
+          "grafana.app/folder": "f-u11",
+          "grafana.com/group": "g1",
+          "grafana.com/group-index": "1"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:01:58Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:01:58Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Grouped one, renamed",
+        "paused": true,
+        "trigger": {
+          "interval": "1m"
+        },
+        "labels": {
+          "team": "pay"
+        },
+        "annotations": {
+          "summary": "s"
+        },
+        "for": "1m0s",
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-prometheus",
+            "model": {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "expr": "up",
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "range": true,
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [0],
+                    "type": "gt"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/rulesequences?limit=500",
+    "status": 200,
+    "answer": {
+      "kind": "RuleSequenceList",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "resourceVersion": "1"
+      },
+      "items": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/fg6ysxyq02l8gc",
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "fg6ysxyq02l8gc",
+        "namespace": "default",
+        "uid": "c67721de-fe08-4da4-af33-fc757808a221",
+        "resourceVersion": "1",
+        "generation": 1,
+        "labels": {
+          "grafana.app/folder": "f-u11",
+          "grafana.com/group": "g1",
+          "grafana.com/group-index": "1"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:00:41Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:00:41Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Grouped one",
+        "trigger": {
+          "interval": "1m"
+        },
+        "labels": {
+          "team": "pay"
+        },
+        "annotations": {
+          "summary": "s"
+        },
+        "for": "1m0s",
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-prometheus",
+            "model": {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "expr": "up",
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "range": true,
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [0],
+                    "type": "gt"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  },
+  {
+    "method": "PATCH",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/fg6ysxyq02l8gc",
+    "body": {
+      "metadata": {
+        "uid": "c67721de-fe08-4da4-af33-fc757808a221",
+        "resourceVersion": "1"
+      },
+      "spec": {
+        "title": "Grouped one, renamed",
+        "paused": true
+      }
+    },
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "fg6ysxyq02l8gc",
+        "namespace": "default",
+        "uid": "c67721de-fe08-4da4-af33-fc757808a221",
+        "resourceVersion": "2",
+        "generation": 2,
+        "labels": {
+          "grafana.app/folder": "f-u11",
+          "grafana.com/group": "g1",
+          "grafana.com/group-index": "1"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:01:58Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:01:58Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Grouped one, renamed",
+        "paused": true,
+        "trigger": {
+          "interval": "1m"
+        },
+        "labels": {
+          "team": "pay"
+        },
+        "annotations": {
+          "summary": "s"
+        },
+        "for": "1m0s",
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-prometheus",
+            "model": {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "expr": "up",
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "range": true,
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [0],
+                    "type": "gt"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  }
+]

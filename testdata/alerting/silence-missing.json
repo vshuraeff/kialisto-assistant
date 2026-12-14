@@ -1,0 +1,12 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/alertmanager/grafana/api/v2/silence/00000000-0000-4000-8000-000000000000",
+    "status": 404,
+    "answer": {
+      "statusCode": 404,
+      "messageId": "alerting.notifications.silences.notFound",
+      "message": "[alerting.notifications.silences.notFound] silence 00000000-0000-4000-8000-000000000000 not found"
+    }
+  }
+]

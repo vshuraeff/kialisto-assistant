@@ -1,0 +1,179 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-postgres-reader",
+            "type": "grafana-postgresql-datasource"
+          },
+          "rawSql": "WITH RECURSIVE wanted AS (\n  SELECT c.oid AS id, c.relowner AS owner, n.nspname AS schema_name, c.relname AS table_name\n  FROM pg_catalog.pg_class AS c JOIN pg_catalog.pg_namespace AS n ON n.oid OPERATOR(pg_catalog.=) c.relnamespace\n  WHERE c.relkind OPERATOR(pg_catalog.=) ANY (E'{r,p,m,v,f}'::pg_catalog.\"char\"[])\n  AND n.nspname OPERATOR(pg_catalog.<>) E'information_schema' AND pg_catalog.left(n.nspname, 3) OPERATOR(pg_catalog.<>) E'pg_'\n  AND pg_catalog.has_schema_privilege(n.oid, E'USAGE') AND (\n    pg_catalog.pg_has_role(c.relowner, E'USAGE')\n    OR pg_catalog.has_table_privilege(c.oid, E'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')\n    OR pg_catalog.has_any_column_privilege(c.oid, E'SELECT, INSERT, UPDATE, REFERENCES')\n  )\n  AND pg_catalog.strpos(pg_catalog.lower(c.relname), pg_catalog.lower(E'')) OPERATOR(pg_catalog.>) 0\n  ORDER BY n.nspname, c.relname\n  LIMIT 500\n), below(id, part) AS (\n  SELECT wanted.id, wanted.id FROM wanted\n  UNION SELECT below.id, i.inhrelid FROM below JOIN pg_catalog.pg_inherits AS i ON i.inhparent OPERATOR(pg_catalog.=) below.part\n), above(id, part) AS (\n  SELECT wanted.id, wanted.id FROM wanted\n  UNION SELECT above.id, i.inhparent FROM above JOIN pg_catalog.pg_inherits AS i ON i.inhrelid OPERATOR(pg_catalog.=) above.part\n), added(id) AS (\n  SELECT COALESCE(x.indrelid, k.conrelid, s.stxrelid, d.objid)\n  FROM pg_catalog.pg_depend AS d\n  LEFT JOIN pg_catalog.pg_index AS x\n    ON d.classid OPERATOR(pg_catalog.=) E'pg_catalog.pg_class'::pg_catalog.regclass AND x.indexrelid OPERATOR(pg_catalog.=) d.objid\n  LEFT JOIN pg_catalog.pg_constraint AS k\n    ON d.classid OPERATOR(pg_catalog.=) E'pg_catalog.pg_constraint'::pg_catalog.regclass AND k.oid OPERATOR(pg_catalog.=) d.objid\n  LEFT JOIN pg_catalog.pg_statistic_ext AS s\n    ON d.classid OPERATOR(pg_catalog.=) E'pg_catalog.pg_statistic_ext'::pg_catalog.regclass AND s.oid OPERATOR(pg_catalog.=) d.objid\n  WHERE d.refobjid OPERATOR(pg_catalog.>=) 16384 AND (\n    d.refclassid OPERATOR(pg_catalog.=) E'pg_catalog.pg_proc'::pg_catalog.regclass\n    OR d.refclassid OPERATOR(pg_catalog.=) E'pg_catalog.pg_operator'::pg_catalog.regclass\n  )\n), family(id, part, is_read) AS (\n  SELECT below.id, below.part, true FROM below\n  UNION ALL SELECT above.id, above.part, false FROM above\n), kinds(id, kind) AS (\n  SELECT family.id, CASE\n    WHEN pg_catalog.bool_and(\n      NOT p.oid OPERATOR(pg_catalog.=) ANY (SELECT added.id FROM added) AND (\n        NOT family.is_read\n        OR p.relkind OPERATOR(pg_catalog.=) ANY (E'{r,p,m}'::pg_catalog.\"char\"[]) AND NOT p.relrowsecurity AND p.relam OPERATOR(pg_catalog.<) 16384\n      )\n    ) THEN CASE WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'm') THEN E'materialized view' ELSE E'table' END\n    WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'v') THEN E'view'\n    WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'f' AND p.oid OPERATOR(pg_catalog.=) family.id) THEN E'foreign table'\n    WHEN pg_catalog.bool_or(p.relrowsecurity AND family.is_read) THEN E'table with row security'\n    WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'f' AND family.is_read) THEN E'table with foreign parts'\n    ELSE E'relation with own code'\n  END\n  FROM family JOIN pg_catalog.pg_class AS p ON p.oid OPERATOR(pg_catalog.=) family.part\n  GROUP BY family.id\n)\nSELECT wanted.schema_name, wanted.table_name, kinds.kind\nFROM wanted JOIN kinds ON kinds.id OPERATOR(pg_catalog.=) wanted.id\nORDER BY wanted.schema_name, wanted.table_name",
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table"
+        }
+      ],
+      "from": "1796998667798",
+      "to": "1797002267798"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "executedQueryString": "WITH RECURSIVE wanted AS (\n  SELECT c.oid AS id, c.relowner AS owner, n.nspname AS schema_name, c.relname AS table_name\n  FROM pg_catalog.pg_class AS c JOIN pg_catalog.pg_namespace AS n ON n.oid OPERATOR(pg_catalog.=) c.relnamespace\n  WHERE c.relkind OPERATOR(pg_catalog.=) ANY (E'{r,p,m,v,f}'::pg_catalog.\"char\"[])\n  AND n.nspname OPERATOR(pg_catalog.<>) E'information_schema' AND pg_catalog.left(n.nspname, 3) OPERATOR(pg_catalog.<>) E'pg_'\n  AND pg_catalog.has_schema_privilege(n.oid, E'USAGE') AND (\n    pg_catalog.pg_has_role(c.relowner, E'USAGE')\n    OR pg_catalog.has_table_privilege(c.oid, E'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')\n    OR pg_catalog.has_any_column_privilege(c.oid, E'SELECT, INSERT, UPDATE, REFERENCES')\n  )\n  AND pg_catalog.strpos(pg_catalog.lower(c.relname), pg_catalog.lower(E'')) OPERATOR(pg_catalog.>) 0\n  ORDER BY n.nspname, c.relname\n  LIMIT 500\n), below(id, part) AS (\n  SELECT wanted.id, wanted.id FROM wanted\n  UNION SELECT below.id, i.inhrelid FROM below JOIN pg_catalog.pg_inherits AS i ON i.inhparent OPERATOR(pg_catalog.=) below.part\n), above(id, part) AS (\n  SELECT wanted.id, wanted.id FROM wanted\n  UNION SELECT above.id, i.inhparent FROM above JOIN pg_catalog.pg_inherits AS i ON i.inhrelid OPERATOR(pg_catalog.=) above.part\n), added(id) AS (\n  SELECT COALESCE(x.indrelid, k.conrelid, s.stxrelid, d.objid)\n  FROM pg_catalog.pg_depend AS d\n  LEFT JOIN pg_catalog.pg_index AS x\n    ON d.classid OPERATOR(pg_catalog.=) E'pg_catalog.pg_class'::pg_catalog.regclass AND x.indexrelid OPERATOR(pg_catalog.=) d.objid\n  LEFT JOIN pg_catalog.pg_constraint AS k\n    ON d.classid OPERATOR(pg_catalog.=) E'pg_catalog.pg_constraint'::pg_catalog.regclass AND k.oid OPERATOR(pg_catalog.=) d.objid\n  LEFT JOIN pg_catalog.pg_statistic_ext AS s\n    ON d.classid OPERATOR(pg_catalog.=) E'pg_catalog.pg_statistic_ext'::pg_catalog.regclass AND s.oid OPERATOR(pg_catalog.=) d.objid\n  WHERE d.refobjid OPERATOR(pg_catalog.>=) 16384 AND (\n    d.refclassid OPERATOR(pg_catalog.=) E'pg_catalog.pg_proc'::pg_catalog.regclass\n    OR d.refclassid OPERATOR(pg_catalog.=) E'pg_catalog.pg_operator'::pg_catalog.regclass\n  )\n), family(id, part, is_read) AS (\n  SELECT below.id, below.part, true FROM below\n  UNION ALL SELECT above.id, above.part, false FROM above\n), kinds(id, kind) AS (\n  SELECT family.id, CASE\n    WHEN pg_catalog.bool_and(\n      NOT p.oid OPERATOR(pg_catalog.=) ANY (SELECT added.id FROM added) AND (\n        NOT family.is_read\n        OR p.relkind OPERATOR(pg_catalog.=) ANY (E'{r,p,m}'::pg_catalog.\"char\"[]) AND NOT p.relrowsecurity AND p.relam OPERATOR(pg_catalog.<) 16384\n      )\n    ) THEN CASE WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'm') THEN E'materialized view' ELSE E'table' END\n    WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'v') THEN E'view'\n    WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'f' AND p.oid OPERATOR(pg_catalog.=) family.id) THEN E'foreign table'\n    WHEN pg_catalog.bool_or(p.relrowsecurity AND family.is_read) THEN E'table with row security'\n    WHEN pg_catalog.bool_or(p.relkind OPERATOR(pg_catalog.=) E'f' AND family.is_read) THEN E'table with foreign parts'\n    ELSE E'relation with own code'\n  END\n  FROM family JOIN pg_catalog.pg_class AS p ON p.oid OPERATOR(pg_catalog.=) family.part\n  GROUP BY family.id\n)\nSELECT wanted.schema_name, wanted.table_name, kinds.kind\nFROM wanted JOIN kinds ON kinds.id OPERATOR(pg_catalog.=) wanted.id\nORDER BY wanted.schema_name, wanted.table_name"
+                },
+                "fields": [
+                  {
+                    "name": "schema_name",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string",
+                      "nullable": true
+                    }
+                  },
+                  {
+                    "name": "table_name",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string",
+                      "nullable": true
+                    }
+                  },
+                  {
+                    "name": "kind",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string",
+                      "nullable": true
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "kinds",
+                    "public",
+                    "public",
+                    "public",
+                    "public",
+                    "public",
+                    "reporting"
+                  ],
+                  [
+                    "access_method",
+                    "checked",
+                    "checked_child",
+                    "checked_parent",
+                    "foreign_child",
+                    "foreign_child_far",
+                    "foreign_child_local",
+                    "foreign_partition",
+                    "foreign_partition_far",
+                    "foreign_table",
+                    "index_expression",
+                    "index_operator",
+                    "index_predicate",
+                    "partition_key",
+                    "partition_key_rest",
+                    "partitioned",
+                    "partitioned_new",
+                    "partitioned_old",
+                    "partitioned_old_rest",
+                    "plain_index",
+                    "row_security",
+                    "secured_partition",
+                    "secured_partition_rest",
+                    "statistics",
+                    "stored",
+                    "stored_index",
+                    "types",
+                    "Order Items",
+                    "hostile",
+                    "orders",
+                    "orders_by_region",
+                    "settings",
+                    "daily"
+                  ],
+                  [
+                    "relation with own code",
+                    "relation with own code",
+                    "relation with own code",
+                    "relation with own code",
+                    "table with foreign parts",
+                    "foreign table",
+                    "table with foreign parts",
+                    "table with foreign parts",
+                    "foreign table",
+                    "foreign table",
+                    "relation with own code",
+                    "relation with own code",
+                    "relation with own code",
+                    "relation with own code",
+                    "relation with own code",
+                    "table",
+                    "table",
+                    "table",
+                    "table",
+                    "table",
+                    "table with row security",
+                    "table with row security",
+                    "table with row security",
+                    "relation with own code",
+                    "materialized view",
+                    "relation with own code",
+                    "table",
+                    "table",
+                    "table",
+                    "table",
+                    "view",
+                    "table",
+                    "table"
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-tempo",
+            "type": "tempo"
+          },
+          "queryType": "traceql",
+          "query": "service=api",
+          "limit": 20,
+          "spss": 3,
+          "tableType": "traces"
+        }
+      ],
+      "from": "1796990810805",
+      "to": "1796994410805"
+    },
+    "status": 400,
+    "answer": {
+      "results": {
+        "A": {
+          "error": "failed to execute search query Status: 400 Bad Request Body: invalid TraceQL query: parse error at line 1, col 1: syntax error: unexpected IDENTIFIER",
+          "errorSource": "downstream",
+          "status": 500,
+          "frames": []
+        }
+      }
+    }
+  }
+]

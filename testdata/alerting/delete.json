@@ -1,0 +1,311 @@
+[
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/de9b9f5d1a1b04d4",
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "de9b9f5d1a1b04d4",
+        "namespace": "default",
+        "uid": "b899cdd1-80a6-45f3-b356-88d16dfaab71",
+        "resourceVersion": "1",
+        "generation": 1,
+        "labels": {
+          "grafana.app/folder": "f-u11"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:01:37Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:01:37Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Orders by region",
+        "trigger": {
+          "interval": "1m"
+        },
+        "for": "5m0s",
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-postgres-reader",
+            "model": {
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "lab-postgres-reader"
+              },
+              "editorMode": "code",
+              "format": "table",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "rawQuery": true,
+              "rawSql": "SELECT region, count(*) AS orders\nFROM public.orders\nGROUP BY 1",
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "max",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [100],
+                    "type": "gte"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/rulesequences?limit=500",
+    "status": 200,
+    "answer": {
+      "kind": "RuleSequenceList",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "resourceVersion": "1"
+      },
+      "items": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/folders/f-u11",
+    "status": 200,
+    "answer": {
+      "id": 1216277281906688,
+      "uid": "f-u11",
+      "orgId": 1,
+      "title": "Payments alerts",
+      "url": "/dashboards/f/f-u11/payments-alerts",
+      "hasAcl": false,
+      "canSave": true,
+      "canEdit": true,
+      "canAdmin": true,
+      "canDelete": true,
+      "createdBy": "u11-editor",
+      "created": "2026-12-11T16:00:40Z",
+      "updatedBy": "u11-editor",
+      "updated": "2026-12-11T16:00:40Z",
+      "version": 1
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/rulesequences?limit=500",
+    "status": 200,
+    "answer": {
+      "kind": "RuleSequenceList",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "resourceVersion": "1"
+      },
+      "items": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/de9b9f5d1a1b04d4",
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "de9b9f5d1a1b04d4",
+        "namespace": "default",
+        "uid": "b899cdd1-80a6-45f3-b356-88d16dfaab71",
+        "resourceVersion": "1",
+        "generation": 1,
+        "labels": {
+          "grafana.app/folder": "f-u11"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:01:37Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:01:37Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Orders by region",
+        "trigger": {
+          "interval": "1m"
+        },
+        "for": "5m0s",
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-postgres-reader",
+            "model": {
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "lab-postgres-reader"
+              },
+              "editorMode": "code",
+              "format": "table",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "rawQuery": true,
+              "rawSql": "SELECT region, count(*) AS orders\nFROM public.orders\nGROUP BY 1",
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "max",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [100],
+                    "type": "gte"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/de9b9f5d1a1b04d4",
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "de9b9f5d1a1b04d4",
+        "namespace": "default",
+        "uid": "b899cdd1-80a6-45f3-b356-88d16dfaab71",
+        "resourceVersion": "1",
+        "generation": 1,
+        "labels": {
+          "grafana.app/folder": "f-u11"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:01:37Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:01:37Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Orders by region",
+        "trigger": {
+          "interval": "1m"
+        },
+        "for": "5m0s",
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-postgres-reader",
+            "model": {
+              "datasource": {
+                "type": "grafana-postgresql-datasource",
+                "uid": "lab-postgres-reader"
+              },
+              "editorMode": "code",
+              "format": "table",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "rawQuery": true,
+              "rawSql": "SELECT region, count(*) AS orders\nFROM public.orders\nGROUP BY 1",
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "max",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [100],
+                    "type": "gte"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  }
+]

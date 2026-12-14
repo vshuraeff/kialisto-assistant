@@ -1,0 +1,7 @@
+apiVersion: 1
+
+datasources:
+  - name: TestData
+    uid: lab-testdata
+    type: grafana-testdata-datasource
+    isDefault: true

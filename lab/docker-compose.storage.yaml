@@ -1,0 +1,50 @@
+# Synthetic fixtures for the isolated storage lab only. No published database port.
+services:
+  grafana:
+    depends_on:
+      assistant-db:
+        condition: service_healthy
+    configs:
+      - source: storage-ini
+        target: /etc/grafana/grafana.ini
+      - source: storage-login
+        target: /run/assistant-login
+      - source: storage-key
+        target: /run/assistant-key
+  assistant-db:
+    image: postgres:17.12
+    cpus: 1
+    mem_limit: 1g
+    command: ['postgres', '-c', 'shared_buffers=32MB', '-c', 'max_connections=30']
+    environment:
+      POSTGRES_DB: assistant
+      POSTGRES_USER: assistant
+      POSTGRES_PASSWORD_FILE: /run/assistant-login
+    configs:
+      - source: storage-login
+        target: /run/assistant-login
+    volumes:
+      - assistant-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'assistant', '-d', 'assistant']
+      start_period: 1m
+      start_interval: 3s
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+configs:
+  storage-ini:
+    content: |
+      [plugin.${PLUGIN_ID}]
+      postgres = {"host":"assistant-db","port":5432,"database":"assistant","user":"assistant"}
+      postgres_password_file = /run/assistant-login
+      postgres_plaintext = assistant-db:5432
+      mcp_key_file = /run/assistant-key
+  storage-login:
+    content: 'storage-lab-only'
+  storage-key:
+    content: '0123456789abcdef0123456789abcdef'
+
+volumes:
+  assistant-data: {}

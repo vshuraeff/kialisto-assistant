@@ -1,0 +1,85 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "app",
+  "name": "Kialisto",
+  "id": "vshuraeff-kialisto-app",
+  "preload": true,
+  "backend": true,
+  "executable": "gpx_kialisto",
+  "info": {
+    "keywords": [
+      "ai",
+      "assistant",
+      "llm",
+      "incident triage",
+      "root cause analysis",
+      "metrics",
+      "logs",
+      "traces",
+      "queries",
+      "dashboards",
+      "alerts",
+      "openai-compatible",
+      "self-hosted"
+    ],
+    "description": "AI-driven incident investigation engine for self-managed Grafana that lets you use plain language to query metrics, logs and traces, build dashboards and manage alerts.",
+    "author": {
+      "name": "Valentin Shuraeff",
+      "url": "https://github.com/vshuraeff"
+    },
+    "links": [
+      { "name": "Repository", "url": "https://github.com/vshuraeff/kialisto-assistant" },
+      { "name": "Issues", "url": "https://github.com/vshuraeff/kialisto-assistant/issues" },
+      { "name": "License", "url": "https://github.com/vshuraeff/kialisto-assistant/blob/master/LICENSE" }
+    ],
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "screenshots": [],
+    "version": "%VERSION%",
+    "updated": "%TODAY%"
+  },
+  "includes": [
+    {
+      "type": "page",
+      "name": "Workspace",
+      "path": "/a/%PLUGIN_ID%",
+      "role": "Viewer",
+      "addToNav": true,
+      "defaultNav": true
+    },
+    {
+      "type": "page",
+      "name": "Usage",
+      "path": "/a/%PLUGIN_ID%/usage",
+      "role": "Viewer",
+      "addToNav": true
+    },
+    {
+      "type": "page",
+      "name": "Settings",
+      "path": "/plugins/%PLUGIN_ID%?page=model",
+      "role": "Admin",
+      "addToNav": true
+    }
+  ],
+  "extensions": {
+    "addedLinks": [
+      {
+        "title": "Open assistant",
+        "description": "Open the assistant panel",
+        "targets": [
+          "grafana/commandpalette/action",
+          "grafana/dashboard/panel/menu",
+          "grafana/dashboard/sidebar/v1",
+          "grafana/explore/toolbar/action"
+        ]
+      }
+    ]
+  },
+  "dependencies": {
+    "grafanaDependency": ">=13.4.0",
+    "plugins": []
+  }
+}

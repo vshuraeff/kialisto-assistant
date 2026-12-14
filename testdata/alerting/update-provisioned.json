@@ -1,0 +1,86 @@
+[
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/lab-plain",
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "lab-plain",
+        "namespace": "default",
+        "uid": "bee6c314-e5ed-4f70-898d-0cca51b45618",
+        "resourceVersion": "2",
+        "generation": 2,
+        "labels": {
+          "grafana.app/folder": "ag6ysvfphrd34e",
+          "grafana.com/group": "lab",
+          "grafana.com/group-index": "0"
+        },
+        "annotations": {
+          "grafana.app/folder": "ag6ysvfphrd34e",
+          "grafana.app/managedBy": "classic-file-provisioning",
+          "grafana.app/updatedBy": "service",
+          "grafana.app/updatedTimestamp": "2026-12-11T15:59:53Z",
+          "grafana.com/provenance": "file",
+          "grafana.com/updateTimestamp": "2026-12-11T15:59:53Z",
+          "grafana.com/updatedBy": "service"
+        }
+      },
+      "spec": {
+        "title": "Lab rule",
+        "trigger": {
+          "interval": "10s"
+        },
+        "labels": {
+          "lab": "true"
+        },
+        "noDataState": "NoData",
+        "execErrState": "Alerting",
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-testdata",
+            "model": {
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "A",
+              "scenarioId": "csv_metric_values",
+              "stringInput": "1,2,3"
+            }
+          },
+          "B": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [0],
+                    "type": "gt"
+                  },
+                  "operator": {
+                    "type": "and"
+                  },
+                  "query": {
+                    "params": ["A"]
+                  },
+                  "reducer": {
+                    "type": "last"
+                  }
+                }
+              ],
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "B",
+              "type": "classic_conditions"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  }
+]

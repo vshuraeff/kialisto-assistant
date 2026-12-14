@@ -1,0 +1,38 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-loki",
+            "type": "loki"
+          },
+          "expr": "error",
+          "queryType": "range",
+          "direction": "backward",
+          "maxLines": 100,
+          "editorMode": "code",
+          "step": "20s"
+        }
+      ],
+      "from": "1796990810571",
+      "to": "1796994410571"
+    },
+    "status": 400,
+    "answer": {
+      "results": {
+        "A": {
+          "error": "parse error at line 1, col 1: syntax error: unexpected IDENTIFIER",
+          "errorSource": "downstream",
+          "status": 400,
+          "frames": []
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/datasources/uid/lab-loki/resources/series?start=1796990810164000000&end=1796994410164000000&match%5B%5D=checkout",
+    "status": 400,
+    "answer": {
+      "message": "parse error at line 1, col 1: syntax error: unexpected IDENTIFIER"
+    }
+  }
+]

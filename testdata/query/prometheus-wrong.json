@@ -1,0 +1,55 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-prometheus",
+            "type": "prometheus"
+          },
+          "expr": "rate(up",
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code",
+          "interval": "20s"
+        }
+      ],
+      "from": "1796990810352",
+      "to": "1796994410352"
+    },
+    "status": 400,
+    "answer": {
+      "results": {
+        "A": {
+          "error": "bad_data: invalid parameter \"query\": 1:8: parse error: unclosed left parenthesis",
+          "errorSource": "downstream",
+          "status": 400,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "custom": {
+                    "calculatedMinStep": 20000
+                  },
+                  "executedQueryString": "Expr: rate(up\nStep: 20s"
+                },
+                "fields": []
+              },
+              "data": {
+                "values": []
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,53 @@
+{
+  "uid": "lab",
+  "title": "Lab dashboard",
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Left panel",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "lab-testdata"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "random_walk"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Right panel",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "lab-testdata"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "random_walk"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+# optional data stack: LAB_DATA=1 bun run lab up -d --wait
+# every service lives only on the compose network; only grafana publishes a port
+# limits of the five services together: 1 cpu and 1600m, on top of grafana
+services:
+  # Loki and Tempo run as non-root users. Fresh Docker volumes can be owned by root.
+  data-init:
+    image: curlimages/curl:8.24.0
+    user: '0'
+    network_mode: none
+    entrypoint: ['sh', '-ec']
+    command:
+      - |
+        chown 10001:10001 /loki /var/tempo
+        chown 65534:65534 /prometheus
+    volumes:
+      - loki-data:/loki
+      - tempo-data:/var/tempo
+      - prometheus-data:/prometheus
+
+  grafana:
+    volumes:
+      # hides provisioning/datasources of the base file, so testdata.yaml is repeated there
+      - ./data/datasources:/etc/grafana/provisioning/datasources:ro
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    cpus: 0.25
+    mem_limit: 512m
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=35d
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+    volumes:
+      - prometheus-data:/prometheus
+      - ./data/prometheus/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:9090/-/ready']
+      start_period: 1m
+      start_interval: 3s
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  # loki and tempo images have no shell or client, so they have no health check;
+  # the seed waits for their /ready and turns healthy only when its data is pushed
+  loki:
+    image: grafana/loki:3.7.11
+    cpus: 0.25
+    mem_limit: 384m
+    command: ['-config.file=/etc/loki/loki.yaml']
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+    volumes:
+      - loki-data:/loki
+      - ./data/loki/loki.yaml:/etc/loki/loki.yaml:ro
+
+  tempo:
+    image: grafana/tempo:2.10.11
+    cpus: 0.25
+    mem_limit: 384m
+    command: ['-config.file=/etc/tempo/tempo.yaml']
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+    volumes:
+      - tempo-data:/var/tempo
+      - ./data/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+
+  postgres:
+    image: postgres:17.12
+    cpus: 0.15
+    mem_limit: 256m
+    environment:
+      POSTGRES_DB: lab
+      # trust on the compose network, which is not published
+      POSTGRES_HOST_AUTH_METHOD: trust
+    command: ['postgres', '-c', 'shared_buffers=32MB', '-c', 'max_connections=30']
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./data/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # tcp, because the temporary server of the init scripts listens on the socket only
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'lab']
+      start_period: 1m
+      start_interval: 2s
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  seed:
+    image: curlimages/curl:8.24.0
+    cpus: 0.1
+    mem_limit: 64m
+    restart: 'no'
+    entrypoint: ['sh', '/seed/seed.sh']
+    depends_on:
+      - loki
+      - tempo
+    volumes:
+      - ./data/seed:/seed:ro
+    healthcheck:
+      test: ['CMD', 'test', '-f', '/tmp/seeded']
+      start_period: 3m
+      start_interval: 2s
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  postgres-data: {}
+  prometheus-data: {}
+  loki-data: {}
+  tempo-data: {}

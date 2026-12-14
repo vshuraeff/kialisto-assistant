@@ -1,0 +1,250 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/prometheus/grafana/api/v1/rules?limit_alerts=5&rule_limit=100",
+    "status": 200,
+    "answer": {
+      "status": "success",
+      "data": {
+        "groups": [
+          {
+            "name": "lab",
+            "file": "Lab",
+            "folderUid": "ag6ysvfphrd34e",
+            "rules": [
+              {
+                "state": "firing",
+                "name": "Lab rule",
+                "query": "[{\"refId\":\"A\",\"queryType\":\"\",\"relativeTimeRange\":{\"from\":600,\"to\":0},\"datasourceUid\":\"lab-testdata\",\"model\":{\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"A\",\"scenarioId\":\"csv_metric_values\",\"stringInput\":\"1,2,3\"}},{\"refId\":\"B\",\"queryType\":\"\",\"relativeTimeRange\":{\"from\":0,\"to\":0},\"datasourceUid\":\"__expr__\",\"model\":{\"conditions\":[{\"evaluator\":{\"params\":[0],\"type\":\"gt\"},\"operator\":{\"type\":\"and\"},\"query\":{\"params\":[\"A\"]},\"reducer\":{\"type\":\"last\"}}],\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"B\",\"type\":\"classic_conditions\"}}]",
+                "queriedDatasourceUIDs": ["lab-testdata"],
+                "activeAt": "2026-12-11T16:00:00Z",
+                "alerts": [
+                  {
+                    "labels": {
+                      "alertname": "Lab rule",
+                      "grafana_folder": "Lab",
+                      "lab": "true"
+                    },
+                    "annotations": {},
+                    "state": "Alerting",
+                    "activeAt": "2026-12-11T16:00:00Z",
+                    "value": "3e+00"
+                  }
+                ],
+                "totals": {
+                  "alerting": 1
+                },
+                "totalsFiltered": {
+                  "alerting": 1
+                },
+                "uid": "lab-plain",
+                "folderUid": "ag6ysvfphrd34e",
+                "labels": {
+                  "lab": "true"
+                },
+                "health": "ok",
+                "type": "alerting",
+                "lastEvaluation": "2026-12-11T16:01:10Z",
+                "evaluationTime": 0.000567684,
+                "isPaused": false,
+                "provenance": "file"
+              },
+              {
+                "state": "firing",
+                "name": "Lab rule owned by the probe plugin",
+                "query": "[{\"refId\":\"A\",\"queryType\":\"\",\"relativeTimeRange\":{\"from\":600,\"to\":0},\"datasourceUid\":\"lab-testdata\",\"model\":{\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"A\",\"scenarioId\":\"csv_metric_values\",\"stringInput\":\"1,2,3\"}},{\"refId\":\"B\",\"queryType\":\"\",\"relativeTimeRange\":{\"from\":0,\"to\":0},\"datasourceUid\":\"__expr__\",\"model\":{\"conditions\":[{\"evaluator\":{\"params\":[0],\"type\":\"gt\"},\"operator\":{\"type\":\"and\"},\"query\":{\"params\":[\"A\"]},\"reducer\":{\"type\":\"last\"}}],\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"B\",\"type\":\"classic_conditions\"}}]",
+                "queriedDatasourceUIDs": ["lab-testdata"],
+                "activeAt": "2026-12-11T16:00:00Z",
+                "alerts": [
+                  {
+                    "labels": {
+                      "__grafana_origin": "plugin/shassist-extension-probe-app",
+                      "alertname": "Lab rule owned by the probe plugin",
+                      "grafana_folder": "Lab",
+                      "lab": "true"
+                    },
+                    "annotations": {},
+                    "state": "Alerting",
+                    "activeAt": "2026-12-11T16:00:00Z",
+                    "value": "3e+00"
+                  }
+                ],
+                "totals": {
+                  "alerting": 1
+                },
+                "totalsFiltered": {
+                  "alerting": 1
+                },
+                "uid": "lab-owned",
+                "folderUid": "ag6ysvfphrd34e",
+                "labels": {
+                  "__grafana_origin": "plugin/shassist-extension-probe-app",
+                  "lab": "true"
+                },
+                "health": "ok",
+                "type": "alerting",
+                "lastEvaluation": "2026-12-11T16:01:10Z",
+                "evaluationTime": 0.000407517,
+                "isPaused": false,
+                "provenance": "file"
+              }
+            ],
+            "totals": {
+              "firing": 2
+            },
+            "interval": 10,
+            "lastEvaluation": "2026-12-11T16:01:10Z",
+            "evaluationTime": 0.000407517
+          },
+          {
+            "name": "api",
+            "file": "Payments alerts",
+            "folderUid": "f-u11",
+            "rules": [
+              {
+                "state": "inactive",
+                "name": "From the API",
+                "query": "up",
+                "queriedDatasourceUIDs": ["lab-prometheus"],
+                "duration": 60,
+                "uid": "cg6ysy35tkpogf",
+                "folderUid": "f-u11",
+                "health": "ok",
+                "type": "alerting",
+                "lastEvaluation": "0001-01-01T00:00:00Z",
+                "evaluationTime": 0,
+                "isPaused": false,
+                "provenance": "api"
+              }
+            ],
+            "totals": {
+              "inactive": 1
+            },
+            "interval": 60,
+            "lastEvaluation": "0001-01-01T00:00:00Z",
+            "evaluationTime": 0
+          },
+          {
+            "name": "g1",
+            "file": "Payments alerts",
+            "folderUid": "f-u11",
+            "rules": [
+              {
+                "state": "inactive",
+                "name": "Grouped one",
+                "query": "up",
+                "queriedDatasourceUIDs": ["lab-prometheus"],
+                "duration": 60,
+                "annotations": {
+                  "summary": "s"
+                },
+                "uid": "fg6ysxyq02l8gc",
+                "folderUid": "f-u11",
+                "labels": {
+                  "team": "pay"
+                },
+                "health": "ok",
+                "type": "alerting",
+                "lastEvaluation": "0001-01-01T00:00:00Z",
+                "evaluationTime": 0,
+                "isPaused": false
+              },
+              {
+                "state": "inactive",
+                "name": "Grouped two",
+                "query": "up",
+                "queriedDatasourceUIDs": ["lab-prometheus"],
+                "duration": 60,
+                "annotations": {
+                  "summary": "s"
+                },
+                "uid": "dg6ysxyq02l8hd",
+                "folderUid": "f-u11",
+                "labels": {
+                  "team": "pay"
+                },
+                "health": "ok",
+                "type": "alerting",
+                "lastEvaluation": "0001-01-01T00:00:00Z",
+                "evaluationTime": 0,
+                "isPaused": false
+              }
+            ],
+            "totals": {
+              "inactive": 2
+            },
+            "interval": 60,
+            "lastEvaluation": "0001-01-01T00:00:00Z",
+            "evaluationTime": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/alertmanager/grafana/api/v2/alerts?filter=__alert_rule_uid__%3D%7E%22lab-plain%7Clab-owned%22",
+    "status": 200,
+    "answer": [
+      {
+        "annotations": {
+          "__alert_rule_namespace_uid__": "ag6ysvfphrd34e",
+          "__orgId__": "1",
+          "__value_string__": "[ var='B0' metric='A-series' labels={__name__=A-series} type='classic_conditions' value=3 ]",
+          "__values__": "{\"B0\":3}"
+        },
+        "endsAt": "2026-12-11T16:03:00.000Z",
+        "fingerprint": "7709c75a930402d9",
+        "receivers": [
+          {
+            "name": "ops mail"
+          }
+        ],
+        "startsAt": "2026-12-11T16:00:00.000Z",
+        "status": {
+          "inhibitedBy": [],
+          "silencedBy": [],
+          "state": "active"
+        },
+        "updatedAt": "2026-12-11T16:01:00.005Z",
+        "generatorURL": "<address of the rule>",
+        "labels": {
+          "__alert_rule_uid__": "lab-owned",
+          "__grafana_origin": "plugin/shassist-extension-probe-app",
+          "alertname": "Lab rule owned by the probe plugin",
+          "grafana_folder": "Lab",
+          "lab": "true"
+        }
+      },
+      {
+        "annotations": {
+          "__alert_rule_namespace_uid__": "ag6ysvfphrd34e",
+          "__orgId__": "1",
+          "__value_string__": "[ var='B0' metric='A-series' labels={__name__=A-series} type='classic_conditions' value=3 ]",
+          "__values__": "{\"B0\":3}"
+        },
+        "endsAt": "2026-12-11T16:03:00.000Z",
+        "fingerprint": "bbddac8502d3fe7e",
+        "receivers": [
+          {
+            "name": "ops mail"
+          }
+        ],
+        "startsAt": "2026-12-11T16:00:00.000Z",
+        "status": {
+          "inhibitedBy": [],
+          "silencedBy": [],
+          "state": "active"
+        },
+        "updatedAt": "2026-12-11T16:01:05.005Z",
+        "generatorURL": "<address of the rule>",
+        "labels": {
+          "__alert_rule_uid__": "lab-plain",
+          "alertname": "Lab rule",
+          "grafana_folder": "Lab",
+          "lab": "true"
+        }
+      }
+    ]
+  }
+]

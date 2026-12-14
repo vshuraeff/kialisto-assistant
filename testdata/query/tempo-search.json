@@ -1,0 +1,499 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-tempo",
+            "type": "tempo"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=\"api\"}",
+          "limit": 5,
+          "spss": 3,
+          "tableType": "traces"
+        }
+      ],
+      "from": "1796990810681",
+      "to": "1796994410681"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "name": "Traces",
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "preferredVisualisationType": "table",
+                  "uniqueRowIdFields": [0]
+                },
+                "fields": [
+                  {
+                    "name": "traceID",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    },
+                    "config": {
+                      "displayNameFromDS": "Trace ID",
+                      "links": [
+                        {
+                          "title": "Trace: ${__value.raw}",
+                          "internal": {
+                            "query": {
+                              "query": "${__value.raw}",
+                              "queryType": "traceql"
+                            },
+                            "datasourceUid": "lab-tempo",
+                            "datasourceName": "Tempo"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "startTime",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "displayNameFromDS": "Start time"
+                    }
+                  },
+                  {
+                    "name": "traceService",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    },
+                    "config": {
+                      "displayNameFromDS": "Service"
+                    }
+                  },
+                  {
+                    "name": "traceName",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    },
+                    "config": {
+                      "displayNameFromDS": "Name"
+                    }
+                  },
+                  {
+                    "name": "traceDuration",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "config": {
+                      "displayNameFromDS": "Duration",
+                      "unit": "ms",
+                      "noValue": "<1 ms"
+                    }
+                  },
+                  {
+                    "name": "nested",
+                    "type": "other",
+                    "typeInfo": {
+                      "frame": "json.RawMessage"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  ["6b1bf5220000000000000005", "6b1bf5220000000000000004", "6b1bf5220000000000000003"],
+                  [1796994258000, 1796994253000, 1796994248000],
+                  ["web", "web", "web"],
+                  ["GET /orders", "GET /orders", "GET /orders"],
+                  [90, 90, 90],
+                  [
+                    [
+                      {
+                        "schema": {
+                          "name": "Spans",
+                          "meta": {
+                            "typeVersion": [0, 0],
+                            "preferredVisualisationType": "table"
+                          },
+                          "fields": [
+                            {
+                              "name": "traceIdHidden",
+                              "type": "string",
+                              "typeInfo": {
+                                "frame": "string"
+                              },
+                              "config": {
+                                "custom": {
+                                  "hideFrom": {
+                                    "viz": true
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "name": "spanID",
+                              "type": "string",
+                              "typeInfo": {
+                                "frame": "string"
+                              },
+                              "config": {
+                                "displayNameFromDS": "Span ID",
+                                "unit": "string",
+                                "links": [
+                                  {
+                                    "title": "Span: ${__value.raw}",
+                                    "internal": {
+                                      "query": {
+                                        "query": "${__data.fields.traceIdHidden}",
+                                        "queryType": "traceql"
+                                      },
+                                      "datasourceUid": "lab-tempo",
+                                      "datasourceName": "Tempo",
+                                      "panelsState": {
+                                        "trace": {
+                                          "spanId": "${__value.raw}"
+                                        }
+                                      }
+                                    }
+                                  }
+                                ],
+                                "custom": {
+                                  "width": 200
+                                }
+                              }
+                            },
+                            {
+                              "name": "time",
+                              "type": "time",
+                              "typeInfo": {
+                                "frame": "time.Time"
+                              },
+                              "config": {
+                                "displayNameFromDS": "Start time",
+                                "custom": {
+                                  "width": 200
+                                }
+                              }
+                            },
+                            {
+                              "name": "name",
+                              "type": "string",
+                              "typeInfo": {
+                                "frame": "string"
+                              },
+                              "config": {
+                                "displayNameFromDS": "Name",
+                                "custom": {
+                                  "hideFrom": {
+                                    "viz": true
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "name": "service.name",
+                              "type": "string",
+                              "typeInfo": {
+                                "frame": "string",
+                                "nullable": true
+                              },
+                              "config": {
+                                "displayNameFromDS": "service.name"
+                              }
+                            },
+                            {
+                              "name": "duration",
+                              "type": "number",
+                              "typeInfo": {
+                                "frame": "float64"
+                              },
+                              "config": {
+                                "displayNameFromDS": "Duration",
+                                "unit": "ns",
+                                "custom": {
+                                  "width": 120
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "data": {
+                          "values": [
+                            ["6b1bf5220000000000000005"],
+                            ["0000000000000012"],
+                            [1796994258005],
+                            [""],
+                            ["api"],
+                            [75000000]
+                          ]
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "schema": {
+                          "name": "Spans",
+                          "meta": {
+                            "typeVersion": [0, 0],
+                            "preferredVisualisationType": "table"
+                          },
+                          "fields": [
+                            {
+                              "name": "traceIdHidden",
+                              "type": "string",
+                              "typeInfo": {
+                                "frame": "string"
+                              },
+                              "config": {
+                                "custom": {
+                                  "hideFrom": {
+                                    "viz": true
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "name": "spanID",
+                              "type": "string",
+                              "typeInfo": {
+                                "frame": "string"
+                              },
+                              "config": {
+                                "displayNameFromDS": "Span ID",
+                                "unit": "string",
+                                "links": [
+                                  {
+                                    "title": "Span: ${__value.raw}",
+                                    "internal": {
+                                      "query": {
+                                        "query": "${__data.fields.traceIdHidden}",
+                                        "queryType": "traceql"
+                                      },
+                                      "datasourceUid": "lab-tempo",
+                                      "datasourceName": "Tempo",
+                                      "panelsState": {
+                                        "trace": {
+                                          "spanId": "${__value.raw}"
+                                        }
+                                      }
+                                    }
+                                  }
+                                ],
+                                "custom": {
+                                  "width": 200
+                                }
+                              }
+                            },
+                            {
+                              "name": "time",
+                              "type": "time",
+                              "typeInfo": {
+                                "frame": "time.Time"
+                              },
+                              "config": {
+                                "displayNameFromDS": "Start time",
+                                "custom": {
+                                  "width": 200
+                                }
+                              }
+                            },
+                            {
+                              "name": "name",
+                              "type": "string",
+                              "typeInfo": {
+                                "frame": "string"
+                              },
+                              "config": {
+                                "displayNameFromDS": "Name",
+                                "custom": {
+                                  "hideFrom": {
+                                    "viz": true
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "name": "service.name",
+                              "type": "string",
+                              "typeInfo": {
+                                "frame": "string",
+                                "nullable": true
+                              },
+                              "config": {
+                                "displayNameFromDS": "service.name"
+                              }
+                            },
+                            {
+                              "name": "duration",
+                              "type": "number",
+                              "typeInfo": {
+                                "frame": "float64"
+                              },
+                              "config": {
+                                "displayNameFromDS": "Duration",
+                                "unit": "ns",
+                                "custom": {
+                                  "width": 120
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "data": {
+                          "values": [
+                            ["6b1bf5220000000000000004"],
+                            ["000000000000000e"],
+                            [1796994253005],
+                            [""],
+                            ["api"],
+                            [75000000]
+                          ]
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "schema": {
+                          "name": "Spans",
+                          "meta": {
+                            "typeVersion": [0, 0],
+                            "preferredVisualisationType": "table"
+                          },
+                          "fields": [
+                            {
+                              "name": "traceIdHidden",
+                              "type": "string",
+                              "typeInfo": {
+                                "frame": "string"
+                              },
+                              "config": {
+                                "custom": {
+                                  "hideFrom": {
+                                    "viz": true
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "name": "spanID",
+                              "type": "string",
+                              "typeInfo": {
+                                "frame": "string"
+                              },
+                              "config": {
+                                "displayNameFromDS": "Span ID",
+                                "unit": "string",
+                                "links": [
+                                  {
+                                    "title": "Span: ${__value.raw}",
+                                    "internal": {
+                                      "query": {
+                                        "query": "${__data.fields.traceIdHidden}",
+                                        "queryType": "traceql"
+                                      },
+                                      "datasourceUid": "lab-tempo",
+                                      "datasourceName": "Tempo",
+                                      "panelsState": {
+                                        "trace": {
+                                          "spanId": "${__value.raw}"
+                                        }
+                                      }
+                                    }
+                                  }
+                                ],
+                                "custom": {
+                                  "width": 200
+                                }
+                              }
+                            },
+                            {
+                              "name": "time",
+                              "type": "time",
+                              "typeInfo": {
+                                "frame": "time.Time"
+                              },
+                              "config": {
+                                "displayNameFromDS": "Start time",
+                                "custom": {
+                                  "width": 200
+                                }
+                              }
+                            },
+                            {
+                              "name": "name",
+                              "type": "string",
+                              "typeInfo": {
+                                "frame": "string"
+                              },
+                              "config": {
+                                "displayNameFromDS": "Name",
+                                "custom": {
+                                  "hideFrom": {
+                                    "viz": true
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "name": "service.name",
+                              "type": "string",
+                              "typeInfo": {
+                                "frame": "string",
+                                "nullable": true
+                              },
+                              "config": {
+                                "displayNameFromDS": "service.name"
+                              }
+                            },
+                            {
+                              "name": "duration",
+                              "type": "number",
+                              "typeInfo": {
+                                "frame": "float64"
+                              },
+                              "config": {
+                                "displayNameFromDS": "Duration",
+                                "unit": "ns",
+                                "custom": {
+                                  "width": 120
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "data": {
+                          "values": [
+                            ["6b1bf5220000000000000003"],
+                            ["000000000000000a"],
+                            [1796994248005],
+                            [""],
+                            ["api"],
+                            [75000000]
+                          ]
+                        }
+                      }
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,27 @@
+{
+  "errorCodes": {
+    "invalid_request": 400,
+    "identity_missing": 403,
+    "identity_changed": 403,
+    "forbidden": 403,
+    "not_found": 404,
+    "version_conflict": 409,
+    "already_exists": 409,
+    "payload_too_large": 413,
+    "too_many_requests": 429,
+    "approval_required": 403,
+    "model_not_allowed": 403,
+    "model_incompatible": 403,
+    "destination_denied": 403,
+    "not_configured": 503,
+    "storage_unavailable": 503,
+    "upstream_unreachable": 502,
+    "upstream_timeout": 504,
+    "upstream_auth_failed": 502,
+    "upstream_error": 502,
+    "internal": 500
+  },
+  "scopes": ["user", "org"],
+  "assistantModes": ["chat", "dashboard", "investigation", "learn"],
+  "providerTest": { "maxModels": 1000, "maxModelIdLength": 512, "maxBodyBytes": 3140536 }
+}

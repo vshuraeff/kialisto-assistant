@@ -1,0 +1,7 @@
+apiVersion: 1
+
+providers:
+  - name: lab
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/lab-dashboards

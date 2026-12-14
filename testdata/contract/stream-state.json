@@ -1,0 +1,144 @@
+{
+  "frames": [
+    {
+      "name": "the state of a turn with thinking",
+      "providerState": "{\"provider\":\"anthropic\",\"model\":\"claude-fixture\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"Check the \\\"errors\\\" panel.\\nThen <the> rate & ratio.\",\"signature\":\"sig-1\"},{\"type\":\"text\",\"text\":\"About 2%.\"}]}",
+      "wire": "data: {\"providerState\":\"{\\\"provider\\\":\\\"anthropic\\\",\\\"model\\\":\\\"claude-fixture\\\",\\\"content\\\":[{\\\"type\\\":\\\"thinking\\\",\\\"thinking\\\":\\\"Check the \\\\\\\"errors\\\\\\\" panel.\\\\nThen <the> rate & ratio.\\\",\\\"signature\\\":\\\"sig-1\\\"},{\\\"type\\\":\\\"text\\\",\\\"text\\\":\\\"About 2%.\\\"}]}\"}\n\n"
+    },
+    {
+      "name": "an empty object",
+      "providerState": "{}",
+      "wire": "data: {\"providerState\":\"{}\"}\n\n"
+    }
+  ],
+  "limit": {
+    "before": "{\"provider\":\"anthropic\",\"model\":\"claude-fixture\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"",
+    "repeat": "x",
+    "times": 1048368,
+    "after": "\",\"signature\":\"sig-fixture\"},{\"type\":\"text\",\"text\":\"Done.\"}]}"
+  },
+  "stream": {
+    "chunks": [
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"About 2%.\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":3,\"total_tokens\":8}}\n\n",
+      "data: {\"providerState\":\"{\\\"provider\\\":\\\"anthropic\\\",\\\"model\\\":\\\"claude-fixture\\\",\\\"content\\\":[{\\\"type\\\":\\\"thinking\\\",\\\"thinking\\\":\\\"Check the \\\\\\\"errors\\\\\\\" panel.\\\\nThen <the> rate & ratio.\\\",\\\"signature\\\":\\\"sig-1\\\"},{\\\"type\\\":\\\"text\\\",\\\"text\\\":\\\"About 2%.\\\"}]}\"}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "About 2%."
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 5,
+            "completion_tokens": 3,
+            "total_tokens": 8
+          }
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [],
+          "providerState": "{\"provider\":\"anthropic\",\"model\":\"claude-fixture\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"Check the \\\"errors\\\" panel.\\nThen <the> rate & ratio.\",\"signature\":\"sig-1\"},{\"type\":\"text\",\"text\":\"About 2%.\"}]}"
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "upstreamEvents": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "About 2%."
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 5,
+            "completion_tokens": 3,
+            "total_tokens": 8
+          }
+        }
+      },
+      {
+        "type": "malformed",
+        "reason": "invalid_shape"
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "About 2%.",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 5,
+        "completion_tokens": 3,
+        "total_tokens": 8
+      },
+      "providerState": "{\"provider\":\"anthropic\",\"model\":\"claude-fixture\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"Check the \\\"errors\\\" panel.\\nThen <the> rate & ratio.\",\"signature\":\"sig-1\"},{\"type\":\"text\",\"text\":\"About 2%.\"}]}"
+    }
+  },
+  "upstream": {
+    "chunks": [
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"About 2%.\"},\"finish_reason\":null}],\"providerState\":\"forged\"}\n\n"
+    ],
+    "upstreamEvents": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "About 2%."
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,179 @@
+import { beforeEach, describe, expect, it, vi, mock } from 'bun:test';
+
+import { config } from '@grafana/runtime';
+
+import type { ProviderList } from '../contracts';
+import {
+  choose,
+  chosenContextTokens,
+  getModelChoice,
+  learnContextLimit,
+  listedModelName,
+  modelContext,
+  readProviders,
+} from './modelChoice';
+
+const mockGet = vi.fn();
+mock.module('@grafana/runtime', () => ({
+  getBackendSrv: () => ({ get: mockGet }),
+}));
+
+const offer: ProviderList = {
+  defaultProvider: 'custom',
+  providers: [{ id: 'custom', label: 'Custom OpenAI-compatible', ready: true, keySet: false }],
+};
+
+beforeEach(() => {
+  Object.assign(config.bootData.user, { isSignedIn: true, id: 7, orgId: 1, login: 'reader', orgRole: 'Viewer' });
+});
+
+it('uses a catalog name only from an own model array', () => {
+  const model = { id: 'gpt-5', displayName: 'Catalog name' };
+  const catalog = { constructor: [model] };
+  const inherited = {};
+  Object.setPrototypeOf(inherited, catalog);
+  const malformed = Object.defineProperty({}, 'constructor', { value: {} });
+  expect(listedModelName(catalog, 'constructor', model.id)).toBe(model.displayName);
+  expect(listedModelName(inherited, 'constructor', model.id)).toBe('GPT 5');
+  expect(listedModelName(malformed, 'constructor', model.id)).toBe('GPT 5');
+});
+
+describe('context size', () => {
+  const openai = { id: 'openai', label: 'OpenAI', ready: true, keySet: true, contextTokens: 32768 };
+  const id = 'gpt-6.2-sol';
+  it.each([id, 'gpt-6.2-astra', 'gpt-6.3-astra', 'gpt-6.2-sol-2026-10-31'])(
+    'uses the published input limit for %s',
+    (name) => {
+      expect(modelContext(openai, name)).toEqual({ tokens: 922000, source: 'OpenAI publishes this input limit.' });
+    }
+  );
+  it.each(['unknown', 'gpt-6.2-sol-mini', 'gpt-6.2-sol-2026-02-31', 'vendor/gpt-6.2-sol'])(
+    'uses a safe default for %s',
+    (name) => {
+      expect(modelContext(openai, name)).toEqual({
+        tokens: 32768,
+        source: 'The size is unknown, so a safe default is used.',
+      });
+    }
+  );
+  it('does not match custom providers by model name', () => {
+    expect(modelContext({ ...openai, id: 'custom', contextTokens: undefined }, id).tokens).toBe(32768);
+  });
+  it('bounds local reports and forgets them when the user changes', async () => {
+    mockGet.mockImplementation(async (path: string) =>
+      path.endsWith('/providers') ? offer : { items: [], truncated: true }
+    );
+    await readProviders();
+    for (let i = 0; i <= 64; i++) {
+      learnContextLimit({ provider: 'custom', model: String(i) }, 10000 + i);
+    }
+    choose({ provider: 'custom', model: '0' });
+    expect(chosenContextTokens()).toBe(32768);
+    choose({ provider: 'custom', model: '64' });
+    expect(chosenContextTokens()).toBe(10064);
+    Object.assign(config.bootData.user, { id: 8 });
+    await readProviders();
+    choose({ provider: 'custom', model: '64' });
+    expect(chosenContextTokens()).toBe(32768);
+  });
+
+  it('expires a reported size and restores the catalog', () => {
+    const row = { id, contextTokens: 50000, reportedTokens: 8192, contextExpiresAt: Date.now() + 1000 };
+    expect(modelContext(openai, id, row).tokens).toBe(8192);
+    expect(modelContext(openai, id, { ...row, reportedTokens: 65536 }).tokens).toBe(65536);
+    expect(modelContext(openai, id, { ...row, reportedTokens: 1 }).tokens).toBe(50000);
+    expect(modelContext(openai, id, { ...row, contextExpiresAt: Date.now() }).tokens).toBe(50000);
+    expect(modelContext(openai, id, row, { ...row, reportedTokens: 9000, contextExpiresAt: Date.now() }).tokens).toBe(
+      8192
+    );
+  });
+  it('rejects implausible reports and expires local limits after one hour', async () => {
+    mockGet.mockImplementation(async (path: string) =>
+      path.endsWith('/providers') ? offer : { items: [], truncated: true }
+    );
+    await readProviders();
+    const choice = { provider: 'custom', model: 'example' };
+    choose(choice);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    try {
+      learnContextLimit(choice, 1);
+      expect(chosenContextTokens()).toBe(32768);
+      // This much system prompt and tool metadata alone would not fit.
+      learnContextLimit(choice, 8192, 8193);
+      expect(chosenContextTokens()).toBe(32768);
+      learnContextLimit(choice, 10000, 10000001);
+      expect(chosenContextTokens()).toBe(10000);
+      learnContextLimit(choice, 9000, 9000.5);
+      expect(chosenContextTokens()).toBe(9000);
+      learnContextLimit(choice, 8192, 8192);
+      expect(chosenContextTokens()).toBe(8192);
+      learnContextLimit(choice, 1);
+      expect(chosenContextTokens()).toBe(8192);
+      clock.mockReturnValue(3601000);
+      expect(chosenContextTokens()).toBe(32768);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+  it('prefers the catalog to the table', () => {
+    expect(modelContext(openai, id, { id, contextTokens: 170000 })).toEqual({
+      tokens: 170000,
+      source: 'This size comes from the provider’s model list.',
+    });
+  });
+  it('respects even an explicit cap equal to the fallback', () => {
+    const admin = { ...openai, contextConfigured: true };
+    expect(modelContext(admin, 'unknown')).toEqual({ tokens: 32768, source: 'The administrator set this size.' });
+    for (const model of [
+      undefined,
+      { id, contextTokens: 170000 },
+      { id, reportedTokens: 65536, contextExpiresAt: Date.now() + 1000 },
+    ]) {
+      expect(modelContext(admin, id, model)).toEqual({ tokens: 32768, source: 'The administrator set this size.' });
+    }
+  });
+  it('uses the listed window when it is below the administrator cap', () => {
+    const provider = { ...openai, id: 'openrouter', contextConfigured: true, contextTokens: 200000 };
+    expect(modelContext(provider, id, { id, contextTokens: 32768 })).toEqual({
+      tokens: 32768,
+      source: 'This size comes from the provider’s model list.',
+    });
+  });
+  it('uses the safe fallback when the administrator cap is higher and the model size is unknown', () => {
+    expect(modelContext({ ...openai, contextConfigured: true, contextTokens: 200000 }, 'unknown')).toEqual({
+      tokens: 32768,
+      source: 'The size is unknown, so a safe default is used.',
+    });
+  });
+  it('uses the published input window when it is below the administrator cap', () => {
+    expect(modelContext({ ...openai, contextConfigured: true, contextTokens: 1000000 }, id)).toEqual({
+      tokens: 922000,
+      source: 'OpenAI publishes this input limit.',
+    });
+  });
+});
+
+describe('reading the providers', () => {
+  it('asks the backend to read the model lists past its cache only after a failed read', async () => {
+    const providerReads: unknown[] = [];
+    let fail = true;
+    mockGet.mockImplementation(async (path: string, params?: unknown) => {
+      if (path.endsWith('/providers')) {
+        providerReads.push(params);
+        if (fail) {
+          throw { status: 503, data: {} };
+        }
+        return offer;
+      }
+      return { items: [] };
+    });
+    await readProviders();
+    expect(getModelChoice().problem).toBeDefined();
+    fail = false;
+    // the reload of the picker after the failure
+    await readProviders();
+    expect(getModelChoice().offer).toEqual(offer);
+    await readProviders();
+    expect(providerReads).toEqual([undefined, { reload: 'true' }, undefined]);
+  });
+});

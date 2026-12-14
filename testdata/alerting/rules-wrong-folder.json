@@ -1,0 +1,52 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/folders/Nope",
+    "status": 404,
+    "answer": {
+      "message": "Resource not found",
+      "title": "Not found"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/search?type=dash-folder&limit=100&query=Nope",
+    "status": 200,
+    "answer": []
+  },
+  {
+    "method": "GET",
+    "path": "/api/search?type=dash-folder&limit=100",
+    "status": 200,
+    "answer": [
+      {
+        "id": 1216081462435840,
+        "uid": "ag6ysvfphrd34e",
+        "orgId": 1,
+        "title": "Lab",
+        "uri": "db/lab",
+        "url": "/dashboards/f/ag6ysvfphrd34e/lab",
+        "slug": "",
+        "type": "dash-folder",
+        "tags": [],
+        "isStarred": false,
+        "sortMeta": 0,
+        "isDeleted": false
+      },
+      {
+        "id": 1216277281906688,
+        "uid": "f-u11",
+        "orgId": 1,
+        "title": "Payments alerts",
+        "uri": "db/payments-alerts",
+        "url": "/dashboards/f/f-u11/payments-alerts",
+        "slug": "",
+        "type": "dash-folder",
+        "tags": [],
+        "isStarred": false,
+        "sortMeta": 0,
+        "isDeleted": false
+      }
+    ]
+  }
+]

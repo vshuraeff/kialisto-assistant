@@ -1,0 +1,12 @@
+{
+  "inputBefore": "data: {\"choices\":[{\"delta\":{\"content\":\"prefix\\\"\\t\\u0001\u2028<>&",
+  "inputAfter": "\",\"tool_calls\":[{\"function\":{\"name\":\"find\",\"arguments\":{\"term\":\"<>&\",\"depth\":2}}}]}}]}",
+  "wireBefore": "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"prefix\\\"\\t\\u0001\\u2028<>&",
+  "wireAfter": "\",\"tool_calls\":[{\"function\":{\"name\":\"find\",\"arguments\":\"{\\\"term\\\":\\\"<>&\\\",\\\"depth\\\":2}\"}}]},\"finish_reason\":null}]}",
+  "repeat": "é",
+  "times": 524193,
+  "pad": "x",
+  "contentPrefix": "prefix\"\t\u0001\u2028<>&",
+  "toolArguments": "{\"term\":\"<>&\",\"depth\":2}",
+  "terminal": "data: {\"error\":{\"code\":\"payload_too_large\",\"message\":\"the encoded stream event is larger than 1048576 bytes\"}}\n\n"
+}

@@ -1,0 +1,1117 @@
+[
+  {
+    "name": "model approval is not a hypothesis decision",
+    "type": "conversation_update",
+    "body": {
+      "version": 3,
+      "title": "Request rate",
+      "mode": "investigation",
+      "entries": [
+        {
+          "id": "e1",
+          "createdAt": "2026-12-11T09:00:00Z",
+          "message": {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "A tool result"
+          },
+          "userDecision": "approved"
+        }
+      ]
+    },
+    "field": "entries[0].userDecision",
+    "code": "invalid_request"
+  },
+  {
+    "name": "client sends the owner",
+    "type": "rule_create",
+    "body": {
+      "scope": "user",
+      "name": "Units",
+      "content": "Give latency in milliseconds.",
+      "enabled": true,
+      "owner": "user-2"
+    },
+    "code": "invalid_request"
+  },
+  {
+    "name": "client sends the org",
+    "type": "conversation_update",
+    "body": {
+      "version": 3,
+      "title": "Request rate",
+      "mode": "chat",
+      "entries": [
+        {
+          "id": "e1",
+          "createdAt": "2026-12-11T09:00:00Z",
+          "message": {
+            "role": "user",
+            "content": "How many requests per second do we serve?"
+          }
+        },
+        {
+          "id": "e2",
+          "createdAt": "2026-12-11T09:00:05Z",
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "query_prometheus",
+                  "arguments": "{\"expr\":\"sum(rate(http_requests_total[5m]))\"}"
+                }
+              }
+            ]
+          },
+          "reasoning": "I need the request rate."
+        },
+        {
+          "id": "e3",
+          "createdAt": "2026-12-11T09:00:06Z",
+          "message": {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": "1 series, last value 42.5 req/s"
+          },
+          "display": {
+            "kind": "panel",
+            "title": "Request rate",
+            "visualization": "timeseries",
+            "queries": [
+              {
+                "refId": "A",
+                "datasource": {
+                  "uid": "prom-lab",
+                  "type": "prometheus"
+                },
+                "expr": "sum(rate(http_requests_total[5m]))"
+              }
+            ],
+            "timeRange": {
+              "from": "now-1h",
+              "to": "now"
+            },
+            "fieldConfig": {
+              "defaults": {
+                "unit": "reqps"
+              },
+              "overrides": []
+            }
+          }
+        },
+        {
+          "id": "e4",
+          "createdAt": "2026-12-11T09:00:09Z",
+          "message": {
+            "role": "assistant",
+            "content": "About 42.5 requests per second."
+          },
+          "display": {
+            "kind": "link",
+            "title": "Open in Explore",
+            "path": "/explore?left=A"
+          }
+        }
+      ],
+      "orgId": 2
+    },
+    "code": "invalid_request"
+  },
+  {
+    "name": "client sends the record id",
+    "type": "skill_update",
+    "body": {
+      "version": 3,
+      "name": "slow-requests",
+      "description": "How to find the cause of slow requests",
+      "content": "Compare latency per route.",
+      "enabled": false,
+      "id": "skill-9"
+    },
+    "code": "invalid_request"
+  },
+  {
+    "name": "scope is changed by an update",
+    "type": "rule_update",
+    "body": {
+      "version": 1,
+      "name": "Units",
+      "content": "Give latency in milliseconds.",
+      "enabled": true,
+      "scope": "org"
+    },
+    "code": "invalid_request"
+  },
+  {
+    "name": "unknown scope",
+    "type": "rule_create",
+    "body": {
+      "scope": "global",
+      "name": "Units",
+      "content": "Give latency in milliseconds.",
+      "enabled": true
+    },
+    "code": "invalid_request",
+    "field": "scope"
+  },
+  {
+    "name": "update without a version",
+    "type": "rule_update",
+    "body": {
+      "version": 0,
+      "name": "Units",
+      "content": "Give latency in milliseconds.",
+      "enabled": true
+    },
+    "code": "invalid_request",
+    "field": "version"
+  },
+  {
+    "name": "wrong type",
+    "type": "rule_create",
+    "body": {
+      "scope": "user",
+      "name": 5,
+      "content": "Give latency in milliseconds.",
+      "enabled": true
+    },
+    "code": "invalid_request",
+    "field": "name"
+  },
+  {
+    "name": "empty name",
+    "type": "rule_create",
+    "body": {
+      "scope": "user",
+      "name": "",
+      "content": "Give latency in milliseconds.",
+      "enabled": true
+    },
+    "code": "invalid_request",
+    "field": "name"
+  },
+  {
+    "name": "name is too long",
+    "type": "rule_create",
+    "body": {
+      "scope": "user",
+      "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+      "content": "Give latency in milliseconds.",
+      "enabled": true
+    },
+    "code": "invalid_request",
+    "field": "name"
+  },
+  {
+    "name": "skill name is not a slash command",
+    "type": "skill_create",
+    "body": {
+      "scope": "org",
+      "name": "Slow requests",
+      "description": "How to find the cause of slow requests",
+      "content": "Compare latency per route.",
+      "enabled": true
+    },
+    "code": "invalid_request",
+    "field": "name"
+  },
+  {
+    "name": "unknown mode",
+    "type": "quickstart_create",
+    "body": {
+      "scope": "org",
+      "title": "What is firing?",
+      "description": "",
+      "prompt": "List the firing alerts.",
+      "mode": "autopilot"
+    },
+    "code": "invalid_request",
+    "field": "mode"
+  },
+  {
+    "name": "two entries with one id",
+    "type": "conversation_create",
+    "body": {
+      "scope": "user",
+      "title": "New conversation",
+      "mode": "chat",
+      "entries": [
+        {
+          "id": "e1",
+          "createdAt": "2026-12-11T09:00:00Z",
+          "message": {
+            "role": "user",
+            "content": "How many requests per second do we serve?"
+          }
+        },
+        {
+          "id": "e1",
+          "createdAt": "2026-12-11T09:00:00Z",
+          "message": {
+            "role": "user",
+            "content": "How many requests per second do we serve?"
+          }
+        }
+      ]
+    },
+    "code": "invalid_request",
+    "field": "entries[1].id"
+  },
+  {
+    "name": "display is not an object",
+    "type": "conversation_create",
+    "body": {
+      "scope": "user",
+      "title": "New conversation",
+      "mode": "chat",
+      "entries": [
+        {
+          "id": "e1",
+          "createdAt": "2026-12-11T09:00:00Z",
+          "message": {
+            "role": "user",
+            "content": "How many requests per second do we serve?"
+          },
+          "display": "panel"
+        }
+      ]
+    },
+    "code": "invalid_request",
+    "field": "entries[0].display"
+  },
+  {
+    "name": "no messages",
+    "type": "chat_minimal",
+    "body": {
+      "messages": []
+    },
+    "code": "invalid_request",
+    "field": "messages"
+  },
+  {
+    "name": "unknown role",
+    "type": "chat_minimal",
+    "body": {
+      "messages": [
+        {
+          "role": "developer",
+          "content": "Hello"
+        }
+      ]
+    },
+    "code": "invalid_request",
+    "field": "messages[0].role"
+  },
+  {
+    "name": "user message without content",
+    "type": "chat_minimal",
+    "body": {
+      "messages": [
+        {
+          "role": "user",
+          "content": null
+        }
+      ]
+    },
+    "code": "invalid_request",
+    "field": "messages[0].content"
+  },
+  {
+    "name": "tool message without a call id",
+    "type": "chat_minimal",
+    "body": {
+      "messages": [
+        {
+          "role": "tool",
+          "content": "42"
+        }
+      ]
+    },
+    "code": "invalid_request",
+    "field": "messages[0].tool_call_id"
+  },
+  {
+    "name": "UI data in a chat message",
+    "type": "chat_minimal",
+    "body": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hello",
+          "display": {
+            "kind": "panel",
+            "title": "Request rate",
+            "visualization": "timeseries",
+            "queries": [
+              {
+                "refId": "A",
+                "datasource": {
+                  "uid": "prom-lab",
+                  "type": "prometheus"
+                },
+                "expr": "sum(rate(http_requests_total[5m]))"
+              }
+            ],
+            "timeRange": {
+              "from": "now-1h",
+              "to": "now"
+            },
+            "fieldConfig": {
+              "defaults": {
+                "unit": "reqps"
+              },
+              "overrides": []
+            }
+          }
+        }
+      ]
+    },
+    "code": "invalid_request"
+  },
+  {
+    "name": "tool name the model API refuses",
+    "type": "chat",
+    "body": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You help with Grafana."
+        },
+        {
+          "role": "user",
+          "content": "How many requests per second do we serve?"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "query_prometheus",
+                "arguments": "{\"expr\":\"sum(rate(http_requests_total[5m]))\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "1 series, last value 42.5 req/s"
+        }
+      ],
+      "model": "example-model",
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "query prometheus",
+            "description": "",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "expr": {
+                  "type": "string",
+                  "description": "PromQL expression"
+                }
+              },
+              "required": ["expr"],
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "tool_choice": "auto",
+      "temperature": 0,
+      "max_tokens": 2048
+    },
+    "code": "invalid_request",
+    "field": "tools[0].function.name"
+  },
+  {
+    "name": "tool parameters are not an object schema",
+    "type": "chat",
+    "body": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You help with Grafana."
+        },
+        {
+          "role": "user",
+          "content": "How many requests per second do we serve?"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "query_prometheus",
+                "arguments": "{\"expr\":\"sum(rate(http_requests_total[5m]))\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "1 series, last value 42.5 req/s"
+        }
+      ],
+      "model": "example-model",
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "query",
+            "description": "",
+            "parameters": {
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "tool_choice": "auto",
+      "temperature": 0,
+      "max_tokens": 2048
+    },
+    "code": "invalid_request",
+    "field": "tools[0].function.parameters"
+  },
+  {
+    "name": "unknown tool choice",
+    "type": "chat",
+    "body": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You help with Grafana."
+        },
+        {
+          "role": "user",
+          "content": "How many requests per second do we serve?"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "query_prometheus",
+                "arguments": "{\"expr\":\"sum(rate(http_requests_total[5m]))\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "1 series, last value 42.5 req/s"
+        }
+      ],
+      "model": "example-model",
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "query_prometheus",
+            "description": "Run a PromQL query",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "expr": {
+                  "type": "string",
+                  "description": "PromQL expression"
+                }
+              },
+              "required": ["expr"],
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "tool_choice": "always",
+      "temperature": 0,
+      "max_tokens": 2048
+    },
+    "code": "invalid_request",
+    "field": "tool_choice"
+  },
+  {
+    "name": "temperature out of range",
+    "type": "chat",
+    "body": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You help with Grafana."
+        },
+        {
+          "role": "user",
+          "content": "How many requests per second do we serve?"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "query_prometheus",
+                "arguments": "{\"expr\":\"sum(rate(http_requests_total[5m]))\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "1 series, last value 42.5 req/s"
+        }
+      ],
+      "model": "example-model",
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "query_prometheus",
+            "description": "Run a PromQL query",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "expr": {
+                  "type": "string",
+                  "description": "PromQL expression"
+                }
+              },
+              "required": ["expr"],
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "tool_choice": "auto",
+      "temperature": 3,
+      "max_tokens": 2048
+    },
+    "code": "invalid_request",
+    "field": "temperature"
+  },
+  {
+    "name": "client sends an endpoint",
+    "type": "chat_minimal",
+    "body": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hello"
+        }
+      ],
+      "endpoint": "http://other.example"
+    },
+    "code": "invalid_request"
+  },
+  {
+    "name": "credentials in the URL",
+    "type": "mcp_server_create",
+    "body": {
+      "scope": "org",
+      "name": "Runbooks",
+      "url": "http://user:pass@runbooks.example/mcp",
+      "enabled": true,
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer example"
+        }
+      ],
+      "autoApprovedTools": []
+    },
+    "code": "invalid_request",
+    "field": "url"
+  },
+  {
+    "name": "query in the URL",
+    "type": "mcp_server_create",
+    "body": {
+      "scope": "org",
+      "name": "Runbooks",
+      "url": "http://runbooks.example/mcp?key=1",
+      "enabled": true,
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer example"
+        }
+      ],
+      "autoApprovedTools": []
+    },
+    "code": "invalid_request",
+    "field": "url"
+  },
+  {
+    "name": "URL is not http",
+    "type": "mcp_server_create",
+    "body": {
+      "scope": "org",
+      "name": "Runbooks",
+      "url": "file:///etc/hosts",
+      "enabled": true,
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer example"
+        }
+      ],
+      "autoApprovedTools": []
+    },
+    "code": "invalid_request",
+    "field": "url"
+  },
+  {
+    "name": "line break in a header value",
+    "type": "mcp_server_create",
+    "body": {
+      "scope": "org",
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "a\r\nX-Other: b"
+        }
+      ],
+      "autoApprovedTools": []
+    },
+    "code": "invalid_request",
+    "field": "headers[0].value"
+  },
+  {
+    "name": "one header twice",
+    "type": "mcp_server_update",
+    "body": {
+      "version": 2,
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "headers": [
+        {
+          "name": "X-Team"
+        },
+        {
+          "name": "x-team"
+        }
+      ],
+      "autoApprovedTools": []
+    },
+    "code": "invalid_request",
+    "field": "headers[1].name"
+  },
+  {
+    "name": "arguments are not an object",
+    "type": "mcp_call",
+    "body": {
+      "actor": "6c1f0a7be0d94c0d8c9b2f4d3f6f0b7a5f5be3c1c2a94a7e8d1b6e0f9a3c5d72",
+      "serverId": "mcp-1",
+      "serverVersion": 2,
+      "tool": "restart_service",
+      "arguments": [1],
+      "approved": true
+    },
+    "code": "invalid_request",
+    "field": "arguments"
+  },
+  {
+    "name": "create without entries",
+    "type": "conversation_create",
+    "body": {
+      "scope": "user",
+      "title": "New conversation",
+      "mode": "chat"
+    },
+    "code": "invalid_request",
+    "field": "entries"
+  },
+  {
+    "name": "create with null as entries",
+    "type": "conversation_create",
+    "body": {
+      "scope": "user",
+      "title": "New conversation",
+      "mode": "chat",
+      "entries": null
+    },
+    "code": "invalid_request",
+    "field": "entries"
+  },
+  {
+    "name": "update without entries",
+    "type": "conversation_update",
+    "body": {
+      "version": 4,
+      "title": "Request rate",
+      "mode": "chat"
+    },
+    "code": "invalid_request",
+    "field": "entries"
+  },
+  {
+    "name": "update with null as entries",
+    "type": "conversation_update",
+    "body": {
+      "version": 4,
+      "title": "Request rate",
+      "mode": "chat",
+      "entries": null
+    },
+    "code": "invalid_request",
+    "field": "entries"
+  },
+  {
+    "name": "create without headers",
+    "type": "mcp_server_create",
+    "body": {
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "autoApprovedTools": [],
+      "scope": "org"
+    },
+    "code": "invalid_request",
+    "field": "headers"
+  },
+  {
+    "name": "create with null as headers",
+    "type": "mcp_server_create",
+    "body": {
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "headers": null,
+      "autoApprovedTools": [],
+      "scope": "org"
+    },
+    "code": "invalid_request",
+    "field": "headers"
+  },
+  {
+    "name": "create without auto-approved tools",
+    "type": "mcp_server_create",
+    "body": {
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "headers": [],
+      "scope": "org"
+    },
+    "code": "invalid_request",
+    "field": "autoApprovedTools"
+  },
+  {
+    "name": "create with null as auto-approved tools",
+    "type": "mcp_server_create",
+    "body": {
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "headers": [],
+      "autoApprovedTools": null,
+      "scope": "org"
+    },
+    "code": "invalid_request",
+    "field": "autoApprovedTools"
+  },
+  {
+    "name": "update without headers",
+    "type": "mcp_server_update",
+    "body": {
+      "version": 3,
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "autoApprovedTools": []
+    },
+    "code": "invalid_request",
+    "field": "headers"
+  },
+  {
+    "name": "update with null as headers",
+    "type": "mcp_server_update",
+    "body": {
+      "version": 3,
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "headers": null,
+      "autoApprovedTools": []
+    },
+    "code": "invalid_request",
+    "field": "headers"
+  },
+  {
+    "name": "update without auto-approved tools",
+    "type": "mcp_server_update",
+    "body": {
+      "version": 3,
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "headers": []
+    },
+    "code": "invalid_request",
+    "field": "autoApprovedTools"
+  },
+  {
+    "name": "update with null as auto-approved tools",
+    "type": "mcp_server_update",
+    "body": {
+      "version": 3,
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "headers": [],
+      "autoApprovedTools": null
+    },
+    "code": "invalid_request",
+    "field": "autoApprovedTools"
+  },
+  {
+    "name": "auto-approved tool without a name",
+    "type": "mcp_server_update",
+    "body": {
+      "version": 3,
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "headers": [],
+      "autoApprovedTools": ["search", ""]
+    },
+    "code": "invalid_request",
+    "field": "autoApprovedTools[1]"
+  },
+  {
+    "name": "one auto-approved tool twice",
+    "type": "mcp_server_update",
+    "body": {
+      "version": 3,
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "headers": [],
+      "autoApprovedTools": ["search", "search"]
+    },
+    "code": "invalid_request",
+    "field": "autoApprovedTools[1]"
+  },
+  {
+    "name": "rule update that does not tell if it is enabled",
+    "type": "rule_update",
+    "body": {
+      "version": 1,
+      "name": "Units",
+      "content": "Give latency in milliseconds."
+    },
+    "code": "invalid_request",
+    "field": "enabled"
+  },
+  {
+    "name": "skill update that does not tell if it is enabled",
+    "type": "skill_update",
+    "body": {
+      "version": 3,
+      "name": "slow-requests",
+      "description": "How to find the cause of slow requests",
+      "content": "Compare latency per route."
+    },
+    "code": "invalid_request",
+    "field": "enabled"
+  },
+  {
+    "name": "mcp server update that does not tell if it is enabled",
+    "type": "mcp_server_update",
+    "body": {
+      "version": 3,
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "headers": [],
+      "autoApprovedTools": []
+    },
+    "code": "invalid_request",
+    "field": "enabled"
+  },
+  {
+    "name": "null as enabled",
+    "type": "rule_update",
+    "body": {
+      "version": 1,
+      "name": "Units",
+      "content": "Give latency in milliseconds.",
+      "enabled": null
+    },
+    "code": "invalid_request",
+    "field": "enabled"
+  },
+  {
+    "name": "quickstart update without a description",
+    "type": "quickstart_update",
+    "body": {
+      "version": 1,
+      "title": "What is firing?",
+      "prompt": "List the firing alerts.",
+      "mode": "chat"
+    },
+    "code": "invalid_request",
+    "field": "description"
+  },
+  {
+    "name": "call without the discovered server version",
+    "type": "mcp_call",
+    "body": {
+      "actor": "6c1f0a7be0d94c0d8c9b2f4d3f6f0b7a5f5be3c1c2a94a7e8d1b6e0f9a3c5d72",
+      "serverId": "mcp-1",
+      "tool": "restart_service",
+      "arguments": {},
+      "approved": true
+    },
+    "code": "invalid_request",
+    "field": "serverVersion"
+  },
+  {
+    "name": "call with a zero server version",
+    "type": "mcp_call",
+    "body": {
+      "actor": "6c1f0a7be0d94c0d8c9b2f4d3f6f0b7a5f5be3c1c2a94a7e8d1b6e0f9a3c5d72",
+      "serverId": "mcp-1",
+      "serverVersion": 0,
+      "tool": "restart_service",
+      "arguments": {},
+      "approved": false
+    },
+    "code": "invalid_request",
+    "field": "serverVersion"
+  },
+  {
+    "name": "call with a fractional server version",
+    "type": "mcp_call",
+    "body": {
+      "actor": "6c1f0a7be0d94c0d8c9b2f4d3f6f0b7a5f5be3c1c2a94a7e8d1b6e0f9a3c5d72",
+      "serverId": "mcp-1",
+      "serverVersion": 1.5,
+      "tool": "restart_service",
+      "arguments": {},
+      "approved": true
+    },
+    "code": "invalid_request",
+    "field": "serverVersion"
+  },
+  {
+    "name": "call that does not tell if it is approved",
+    "type": "mcp_call",
+    "body": {
+      "actor": "6c1f0a7be0d94c0d8c9b2f4d3f6f0b7a5f5be3c1c2a94a7e8d1b6e0f9a3c5d72",
+      "serverId": "mcp-1",
+      "serverVersion": 2,
+      "tool": "restart_service",
+      "arguments": {
+        "service": "checkout"
+      }
+    },
+    "code": "invalid_request",
+    "field": "approved"
+  },
+  {
+    "name": "call that does not tell for whom the tool was listed",
+    "type": "mcp_call",
+    "body": {
+      "serverId": "mcp-1",
+      "serverVersion": 2,
+      "tool": "restart_service",
+      "arguments": {},
+      "approved": true
+    },
+    "code": "invalid_request",
+    "field": "actor"
+  },
+  {
+    "name": "call with an empty actor",
+    "type": "mcp_call",
+    "body": {
+      "actor": "",
+      "serverId": "mcp-1",
+      "serverVersion": 2,
+      "tool": "restart_service",
+      "arguments": {},
+      "approved": true
+    },
+    "code": "invalid_request",
+    "field": "actor"
+  },
+  {
+    "name": "null under a second spelling of entries",
+    "type": "conversation_update",
+    "body": {
+      "version": 4,
+      "title": "Request rate",
+      "mode": "chat",
+      "entries": [
+        {
+          "id": "e1",
+          "createdAt": "2026-12-11T09:00:00Z",
+          "message": {
+            "role": "user",
+            "content": "Hello"
+          }
+        }
+      ],
+      "Entries": null
+    },
+    "code": "invalid_request",
+    "field": "entries"
+  },
+  {
+    "name": "null under a second spelling of headers",
+    "type": "mcp_server_update",
+    "body": {
+      "version": 3,
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "headers": [
+        {
+          "name": "X-Team"
+        }
+      ],
+      "Headers": null,
+      "autoApprovedTools": []
+    },
+    "code": "invalid_request",
+    "field": "headers"
+  },
+  {
+    "name": "null under a second spelling of the auto-approved tools",
+    "type": "mcp_server_update",
+    "body": {
+      "version": 3,
+      "name": "Runbooks",
+      "url": "http://runbooks.example:8080/mcp",
+      "enabled": true,
+      "headers": [],
+      "autoApprovedTools": ["search"],
+      "AutoApprovedTools": null
+    },
+    "code": "invalid_request",
+    "field": "autoApprovedTools"
+  }
+]

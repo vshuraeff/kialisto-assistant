@@ -1,0 +1,53 @@
+{
+  "maxEventSize": 1048576,
+  "cases": [
+    {
+      "name": "characters of 2 bytes, as large as the limit",
+      "before": "data: {\"choices\":[{\"delta\":{\"content\":\"",
+      "repeat": "я",
+      "times": 524266,
+      "after": "\"}}]}",
+      "fits": true
+    },
+    {
+      "name": "characters of 2 bytes, one byte above the limit",
+      "before": "data: {\"choices\":[{\"delta\":{\"content\":\"x",
+      "repeat": "я",
+      "times": 524266,
+      "after": "\"}}]}",
+      "fits": false
+    },
+    {
+      "name": "characters of 3 bytes, as large as the limit",
+      "before": "data: {\"choices\":[{\"delta\":{\"content\":\"xx",
+      "repeat": "€",
+      "times": 349510,
+      "after": "\"}}]}",
+      "fits": true
+    },
+    {
+      "name": "characters of 3 bytes, one byte above the limit",
+      "before": "data: {\"choices\":[{\"delta\":{\"content\":\"xxx",
+      "repeat": "€",
+      "times": 349510,
+      "after": "\"}}]}",
+      "fits": false
+    },
+    {
+      "name": "characters of 4 bytes, as large as the limit",
+      "before": "data: {\"choices\":[{\"delta\":{\"content\":\"",
+      "repeat": "👋",
+      "times": 262133,
+      "after": "\"}}]}",
+      "fits": true
+    },
+    {
+      "name": "characters of 4 bytes, one byte above the limit",
+      "before": "data: {\"choices\":[{\"delta\":{\"content\":\"x",
+      "repeat": "👋",
+      "times": 262133,
+      "after": "\"}}]}",
+      "fits": false
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-prometheus",
+            "type": "prometheus"
+          },
+          "expr": "up",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code",
+          "interval": "20s"
+        }
+      ],
+      "from": "1796990810282",
+      "to": "1796994410282"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "numeric-multi",
+                  "typeVersion": [0, 1],
+                  "custom": {
+                    "calculatedMinStep": 20000,
+                    "resultType": "vector"
+                  },
+                  "executedQueryString": "Expr: up\nStep: 20s"
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 20000
+                    }
+                  },
+                  {
+                    "name": "up",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64"
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "tempo:3200",
+                      "job": "tempo"
+                    },
+                    "config": {
+                      "displayNameFromDS": "up{instance=\"tempo:3200\", job=\"tempo\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[1796994410282], [1]]
+              }
+            },
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "numeric-multi",
+                  "typeVersion": [0, 1],
+                  "custom": {
+                    "resultType": "vector"
+                  }
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 20000
+                    }
+                  },
+                  {
+                    "name": "up",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64"
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "localhost:9090",
+                      "job": "prometheus"
+                    },
+                    "config": {
+                      "displayNameFromDS": "up{instance=\"localhost:9090\", job=\"prometheus\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[1796994410282], [1]]
+              }
+            },
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "numeric-multi",
+                  "typeVersion": [0, 1],
+                  "custom": {
+                    "resultType": "vector"
+                  }
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 20000
+                    }
+                  },
+                  {
+                    "name": "up",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64"
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "loki:3100",
+                      "job": "loki"
+                    },
+                    "config": {
+                      "displayNameFromDS": "up{instance=\"loki:3100\", job=\"loki\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[1796994410282], [1]]
+              }
+            },
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "numeric-multi",
+                  "typeVersion": [0, 1],
+                  "custom": {
+                    "resultType": "vector"
+                  }
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 20000
+                    }
+                  },
+                  {
+                    "name": "up",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64"
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "grafana:3000",
+                      "job": "grafana"
+                    },
+                    "config": {
+                      "displayNameFromDS": "up{instance=\"grafana:3000\", job=\"grafana\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[1796994410282], [1]]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

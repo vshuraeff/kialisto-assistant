@@ -1,0 +1,933 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/search?type=dash-folder&limit=100&query=Payments+alerts",
+    "status": 200,
+    "answer": [
+      {
+        "id": 1216277281906688,
+        "uid": "f-u11",
+        "orgId": 1,
+        "title": "Payments alerts",
+        "uri": "db/payments-alerts",
+        "url": "/dashboards/f/f-u11/payments-alerts",
+        "slug": "",
+        "type": "dash-folder",
+        "tags": [],
+        "isStarred": false,
+        "sortMeta": 0,
+        "isDeleted": false
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules?dryRun=All",
+    "body": {
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "kind": "AlertRule",
+      "metadata": {
+        "name": "046153d53c5bfd38",
+        "annotations": {
+          "grafana.app/folder": "f-u11"
+        }
+      },
+      "spec": {
+        "title": "Scrape target up",
+        "trigger": {
+          "interval": "10s"
+        },
+        "for": "0s",
+        "labels": {
+          "severity": "warning"
+        },
+        "annotations": {
+          "summary": "A target answers"
+        },
+        "notificationSettings": {
+          "type": "SimplifiedRouting",
+          "receiver": "ops hook"
+        },
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "expressions": {
+          "A": {
+            "datasourceUID": "lab-prometheus",
+            "relativeTimeRange": {
+              "from": "10m",
+              "to": "0s"
+            },
+            "model": {
+              "refId": "A",
+              "datasource": {
+                "uid": "lab-prometheus",
+                "type": "prometheus"
+              },
+              "editorMode": "code",
+              "expr": "up",
+              "range": true,
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200
+            }
+          },
+          "B": {
+            "model": {
+              "refId": "B",
+              "type": "reduce",
+              "expression": "A",
+              "reducer": "last",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200
+            }
+          },
+          "C": {
+            "source": true,
+            "model": {
+              "refId": "C",
+              "type": "threshold",
+              "expression": "B",
+              "conditions": [
+                {
+                  "evaluator": {
+                    "type": "gt",
+                    "params": [0.5]
+                  }
+                }
+              ],
+              "intervalMs": 1000,
+              "maxDataPoints": 43200
+            }
+          }
+        }
+      }
+    },
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "046153d53c5bfd38",
+        "namespace": "default",
+        "uid": "4ddb74b9-9220-43b2-949e-e437efa42b5f",
+        "resourceVersion": "1",
+        "generation": 1,
+        "labels": {
+          "grafana.app/folder": "f-u11"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:01:32Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:01:32Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Scrape target up",
+        "trigger": {
+          "interval": "10s"
+        },
+        "labels": {
+          "severity": "warning"
+        },
+        "annotations": {
+          "summary": "A target answers"
+        },
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "notificationSettings": {
+          "type": "SimplifiedRouting",
+          "receiver": "ops hook"
+        },
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-prometheus",
+            "model": {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "up",
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "range": true,
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [0.5],
+                    "type": "gt"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/eval",
+    "body": {
+      "condition": "C",
+      "now": "2026-12-11T16:01:32.606Z",
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "datasourceUid": "lab-prometheus",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "lab-prometheus",
+              "type": "prometheus"
+            },
+            "editorMode": "code",
+            "expr": "up",
+            "range": true,
+            "instant": false,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200
+          }
+        },
+        {
+          "refId": "B",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          },
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "B",
+            "type": "reduce",
+            "expression": "A",
+            "reducer": "last",
+            "intervalMs": 1000,
+            "maxDataPoints": 43200
+          }
+        },
+        {
+          "refId": "C",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          },
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "B",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [0.5]
+                }
+              }
+            ],
+            "intervalMs": 1000,
+            "maxDataPoints": 43200
+          }
+        }
+      ]
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "timeseries-multi",
+                  "typeVersion": [0, 1]
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 1000
+                    }
+                  },
+                  {
+                    "name": "up",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "grafana:3000",
+                      "job": "grafana"
+                    },
+                    "config": {
+                      "displayNameFromDS": "up{instance=\"grafana:3000\", job=\"grafana\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [
+                    1797004805000, 1797004806000, 1797004807000, 1797004808000, 1797004809000, 1797004810000,
+                    1797004811000, 1797004812000, 1797004813000, 1797004814000, 1797004815000, 1797004816000,
+                    1797004817000, 1797004818000, 1797004819000, 1797004820000, 1797004821000, 1797004822000,
+                    1797004823000, 1797004824000, 1797004825000, 1797004826000, 1797004827000, 1797004828000,
+                    1797004829000, 1797004830000, 1797004831000, 1797004832000, 1797004833000, 1797004834000,
+                    1797004835000, 1797004836000, 1797004837000, 1797004838000, 1797004839000, 1797004840000,
+                    1797004841000, 1797004842000, 1797004843000, 1797004844000, 1797004845000, 1797004846000,
+                    1797004847000, 1797004848000, 1797004849000, 1797004850000, 1797004851000, 1797004852000,
+                    1797004853000, 1797004854000, 1797004855000, 1797004856000, 1797004857000, 1797004858000,
+                    1797004859000, 1797004860000, 1797004861000, 1797004862000, 1797004863000, 1797004864000,
+                    1797004865000, 1797004866000, 1797004867000, 1797004868000, 1797004869000, 1797004870000,
+                    1797004871000, 1797004872000, 1797004873000, 1797004874000, 1797004875000, 1797004876000,
+                    1797004877000, 1797004878000, 1797004879000, 1797004880000, 1797004881000, 1797004882000,
+                    1797004883000, 1797004884000, 1797004885000, 1797004886000, 1797004887000, 1797004888000,
+                    1797004889000, 1797004890000, 1797004891000, 1797004892000
+                  ],
+                  [
+                    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+                    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+                    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+                  ]
+                ]
+              }
+            },
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "timeseries-multi",
+                  "typeVersion": [0, 1]
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 1000
+                    }
+                  },
+                  {
+                    "name": "up",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "localhost:9090",
+                      "job": "prometheus"
+                    },
+                    "config": {
+                      "displayNameFromDS": "up{instance=\"localhost:9090\", job=\"prometheus\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [
+                    1797004807000, 1797004808000, 1797004809000, 1797004810000, 1797004811000, 1797004812000,
+                    1797004813000, 1797004814000, 1797004815000, 1797004816000, 1797004817000, 1797004818000,
+                    1797004819000, 1797004820000, 1797004821000, 1797004822000, 1797004823000, 1797004824000,
+                    1797004825000, 1797004826000, 1797004827000, 1797004828000, 1797004829000, 1797004830000,
+                    1797004831000, 1797004832000, 1797004833000, 1797004834000, 1797004835000, 1797004836000,
+                    1797004837000, 1797004838000, 1797004839000, 1797004840000, 1797004841000, 1797004842000,
+                    1797004843000, 1797004844000, 1797004845000, 1797004846000, 1797004847000, 1797004848000,
+                    1797004849000, 1797004850000, 1797004851000, 1797004852000, 1797004853000, 1797004854000,
+                    1797004855000, 1797004856000, 1797004857000, 1797004858000, 1797004859000, 1797004860000,
+                    1797004861000, 1797004862000, 1797004863000, 1797004864000, 1797004865000, 1797004866000,
+                    1797004867000, 1797004868000, 1797004869000, 1797004870000, 1797004871000, 1797004872000,
+                    1797004873000, 1797004874000, 1797004875000, 1797004876000, 1797004877000, 1797004878000,
+                    1797004879000, 1797004880000, 1797004881000, 1797004882000, 1797004883000, 1797004884000,
+                    1797004885000, 1797004886000, 1797004887000, 1797004888000, 1797004889000, 1797004890000,
+                    1797004891000, 1797004892000
+                  ],
+                  [
+                    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+                    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+                    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+                  ]
+                ]
+              }
+            },
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "timeseries-multi",
+                  "typeVersion": [0, 1]
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 1000
+                    }
+                  },
+                  {
+                    "name": "up",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "loki:3100",
+                      "job": "loki"
+                    },
+                    "config": {
+                      "displayNameFromDS": "up{instance=\"loki:3100\", job=\"loki\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [
+                    1797004802000, 1797004803000, 1797004804000, 1797004805000, 1797004806000, 1797004807000,
+                    1797004808000, 1797004809000, 1797004810000, 1797004811000, 1797004812000, 1797004813000,
+                    1797004814000, 1797004815000, 1797004816000, 1797004817000, 1797004818000, 1797004819000,
+                    1797004820000, 1797004821000, 1797004822000, 1797004823000, 1797004824000, 1797004825000,
+                    1797004826000, 1797004827000, 1797004828000, 1797004829000, 1797004830000, 1797004831000,
+                    1797004832000, 1797004833000, 1797004834000, 1797004835000, 1797004836000, 1797004837000,
+                    1797004838000, 1797004839000, 1797004840000, 1797004841000, 1797004842000, 1797004843000,
+                    1797004844000, 1797004845000, 1797004846000, 1797004847000, 1797004848000, 1797004849000,
+                    1797004850000, 1797004851000, 1797004852000, 1797004853000, 1797004854000, 1797004855000,
+                    1797004856000, 1797004857000, 1797004858000, 1797004859000, 1797004860000, 1797004861000,
+                    1797004862000, 1797004863000, 1797004864000, 1797004865000, 1797004866000, 1797004867000,
+                    1797004868000, 1797004869000, 1797004870000, 1797004871000, 1797004872000, 1797004873000,
+                    1797004874000, 1797004875000, 1797004876000, 1797004877000, 1797004878000, 1797004879000,
+                    1797004880000, 1797004881000, 1797004882000, 1797004883000, 1797004884000, 1797004885000,
+                    1797004886000, 1797004887000, 1797004888000, 1797004889000, 1797004890000, 1797004891000,
+                    1797004892000
+                  ],
+                  [
+                    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+                    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+                    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+                  ]
+                ]
+              }
+            },
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "timeseries-multi",
+                  "typeVersion": [0, 1]
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 1000
+                    }
+                  },
+                  {
+                    "name": "up",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "tempo:3200",
+                      "job": "tempo"
+                    },
+                    "config": {
+                      "displayNameFromDS": "up{instance=\"tempo:3200\", job=\"tempo\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [
+                    1797004803000, 1797004804000, 1797004805000, 1797004806000, 1797004807000, 1797004808000,
+                    1797004809000, 1797004810000, 1797004811000, 1797004812000, 1797004813000, 1797004814000,
+                    1797004815000, 1797004816000, 1797004817000, 1797004818000, 1797004819000, 1797004820000,
+                    1797004821000, 1797004822000, 1797004823000, 1797004824000, 1797004825000, 1797004826000,
+                    1797004827000, 1797004828000, 1797004829000, 1797004830000, 1797004831000, 1797004832000,
+                    1797004833000, 1797004834000, 1797004835000, 1797004836000, 1797004837000, 1797004838000,
+                    1797004839000, 1797004840000, 1797004841000, 1797004842000, 1797004843000, 1797004844000,
+                    1797004845000, 1797004846000, 1797004847000, 1797004848000, 1797004849000, 1797004850000,
+                    1797004851000, 1797004852000, 1797004853000, 1797004854000, 1797004855000, 1797004856000,
+                    1797004857000, 1797004858000, 1797004859000, 1797004860000, 1797004861000, 1797004862000,
+                    1797004863000, 1797004864000, 1797004865000, 1797004866000, 1797004867000, 1797004868000,
+                    1797004869000, 1797004870000, 1797004871000, 1797004872000, 1797004873000, 1797004874000,
+                    1797004875000, 1797004876000, 1797004877000, 1797004878000, 1797004879000, 1797004880000,
+                    1797004881000, 1797004882000, 1797004883000, 1797004884000, 1797004885000, 1797004886000,
+                    1797004887000, 1797004888000, 1797004889000, 1797004890000, 1797004891000, 1797004892000
+                  ],
+                  [
+                    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+                    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+                    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        "B": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "B",
+                "meta": {
+                  "type": "numeric-multi",
+                  "typeVersion": [0, 1]
+                },
+                "fields": [
+                  {
+                    "name": "B",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "grafana:3000",
+                      "job": "grafana"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[1]]
+              }
+            },
+            {
+              "schema": {
+                "refId": "B",
+                "meta": {
+                  "type": "numeric-multi",
+                  "typeVersion": [0, 1]
+                },
+                "fields": [
+                  {
+                    "name": "B",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "localhost:9090",
+                      "job": "prometheus"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[1]]
+              }
+            },
+            {
+              "schema": {
+                "refId": "B",
+                "meta": {
+                  "type": "numeric-multi",
+                  "typeVersion": [0, 1]
+                },
+                "fields": [
+                  {
+                    "name": "B",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "loki:3100",
+                      "job": "loki"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[1]]
+              }
+            },
+            {
+              "schema": {
+                "refId": "B",
+                "meta": {
+                  "type": "numeric-multi",
+                  "typeVersion": [0, 1]
+                },
+                "fields": [
+                  {
+                    "name": "B",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "tempo:3200",
+                      "job": "tempo"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[1]]
+              }
+            }
+          ]
+        },
+        "C": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "C",
+                "meta": {
+                  "type": "numeric-multi",
+                  "typeVersion": [0, 1]
+                },
+                "fields": [
+                  {
+                    "name": "C",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "grafana:3000",
+                      "job": "grafana"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[1]]
+              }
+            },
+            {
+              "schema": {
+                "refId": "C",
+                "meta": {
+                  "type": "numeric-multi",
+                  "typeVersion": [0, 1]
+                },
+                "fields": [
+                  {
+                    "name": "C",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "localhost:9090",
+                      "job": "prometheus"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[1]]
+              }
+            },
+            {
+              "schema": {
+                "refId": "C",
+                "meta": {
+                  "type": "numeric-multi",
+                  "typeVersion": [0, 1]
+                },
+                "fields": [
+                  {
+                    "name": "C",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "loki:3100",
+                      "job": "loki"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[1]]
+              }
+            },
+            {
+              "schema": {
+                "refId": "C",
+                "meta": {
+                  "type": "numeric-multi",
+                  "typeVersion": [0, 1]
+                },
+                "fields": [
+                  {
+                    "name": "C",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64",
+                      "nullable": true
+                    },
+                    "labels": {
+                      "__name__": "up",
+                      "instance": "tempo:3200",
+                      "job": "tempo"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[1]]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules",
+    "body": {
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "kind": "AlertRule",
+      "metadata": {
+        "name": "046153d53c5bfd38",
+        "annotations": {
+          "grafana.app/folder": "f-u11"
+        }
+      },
+      "spec": {
+        "title": "Scrape target up",
+        "trigger": {
+          "interval": "10s"
+        },
+        "for": "0s",
+        "labels": {
+          "severity": "warning"
+        },
+        "annotations": {
+          "summary": "A target answers"
+        },
+        "notificationSettings": {
+          "type": "SimplifiedRouting",
+          "receiver": "ops hook"
+        },
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "expressions": {
+          "A": {
+            "datasourceUID": "lab-prometheus",
+            "relativeTimeRange": {
+              "from": "10m",
+              "to": "0s"
+            },
+            "model": {
+              "refId": "A",
+              "datasource": {
+                "uid": "lab-prometheus",
+                "type": "prometheus"
+              },
+              "editorMode": "code",
+              "expr": "up",
+              "range": true,
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200
+            }
+          },
+          "B": {
+            "model": {
+              "refId": "B",
+              "type": "reduce",
+              "expression": "A",
+              "reducer": "last",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200
+            }
+          },
+          "C": {
+            "source": true,
+            "model": {
+              "refId": "C",
+              "type": "threshold",
+              "expression": "B",
+              "conditions": [
+                {
+                  "evaluator": {
+                    "type": "gt",
+                    "params": [0.5]
+                  }
+                }
+              ],
+              "intervalMs": 1000,
+              "maxDataPoints": 43200
+            }
+          }
+        }
+      }
+    },
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "046153d53c5bfd38",
+        "namespace": "default",
+        "uid": "7201c077-f673-4875-afd3-dab2ad8ab911",
+        "resourceVersion": "1",
+        "generation": 1,
+        "labels": {
+          "grafana.app/folder": "f-u11"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:01:33Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:01:33Z"
+        }
+      },
+      "spec": {
+        "title": "Scrape target up",
+        "trigger": {
+          "interval": "10s"
+        },
+        "labels": {
+          "severity": "warning"
+        },
+        "annotations": {
+          "summary": "A target answers"
+        },
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "notificationSettings": {
+          "type": "SimplifiedRouting",
+          "receiver": "ops hook"
+        },
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-prometheus",
+            "model": {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "up",
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "range": true,
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [0.5],
+                    "type": "gt"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  }
+]

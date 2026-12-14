@@ -1,0 +1,244 @@
+[
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/046153d53c5bfd38",
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "046153d53c5bfd38",
+        "namespace": "default",
+        "uid": "7201c077-f673-4875-afd3-dab2ad8ab911",
+        "resourceVersion": "3",
+        "generation": 3,
+        "labels": {
+          "grafana.app/folder": "f-u11"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:02:15Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:02:15Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Somebody else",
+        "trigger": {
+          "interval": "20s"
+        },
+        "labels": {
+          "team": "pay"
+        },
+        "annotations": {
+          "summary": "A target answers"
+        },
+        "for": "1m30s",
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "notificationSettings": {
+          "type": "SimplifiedRouting",
+          "receiver": "ops hook"
+        },
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-prometheus",
+            "model": {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "up",
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "range": true,
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [2],
+                    "type": "lt"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/rulesequences?limit=500",
+    "status": 200,
+    "answer": {
+      "kind": "RuleSequenceList",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "resourceVersion": "1"
+      },
+      "items": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/folders/f-u11",
+    "status": 200,
+    "answer": {
+      "id": 1216277281906688,
+      "uid": "f-u11",
+      "orgId": 1,
+      "title": "Payments alerts",
+      "url": "/dashboards/f/f-u11/payments-alerts",
+      "hasAcl": false,
+      "canSave": true,
+      "canEdit": true,
+      "canAdmin": true,
+      "canDelete": true,
+      "createdBy": "u11-editor",
+      "created": "2026-12-11T16:00:40Z",
+      "updatedBy": "u11-editor",
+      "updated": "2026-12-11T16:00:40Z",
+      "version": 1
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/rulesequences?limit=500",
+    "status": 200,
+    "answer": {
+      "kind": "RuleSequenceList",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "resourceVersion": "1"
+      },
+      "items": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/046153d53c5bfd38",
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "046153d53c5bfd38",
+        "namespace": "default",
+        "uid": "7201c077-f673-4875-afd3-dab2ad8ab911",
+        "resourceVersion": "4",
+        "generation": 4,
+        "labels": {
+          "grafana.app/folder": "f-u11"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:02:17Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:02:17Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Somebody else 2",
+        "trigger": {
+          "interval": "20s"
+        },
+        "labels": {
+          "team": "pay"
+        },
+        "annotations": {
+          "summary": "A target answers"
+        },
+        "for": "1m30s",
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "notificationSettings": {
+          "type": "SimplifiedRouting",
+          "receiver": "ops hook"
+        },
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-prometheus",
+            "model": {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "up",
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "range": true,
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [2],
+                    "type": "lt"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  }
+]

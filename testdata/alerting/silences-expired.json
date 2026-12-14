@@ -1,0 +1,109 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/alertmanager/grafana/api/v2/silences",
+    "status": 200,
+    "answer": [
+      {
+        "comment": "Planned work",
+        "createdBy": "u11-editor",
+        "endsAt": "2026-12-11T18:07:20.701Z",
+        "id": "b3873992-6de4-4b49-ba78-3fcec94a292d",
+        "matchers": [
+          {
+            "isEqual": true,
+            "isRegex": false,
+            "name": "__alert_rule_uid__",
+            "value": "046153d53c5bfd38"
+          },
+          {
+            "isEqual": true,
+            "isRegex": true,
+            "name": "job",
+            "value": "prometheus|loki"
+          }
+        ],
+        "startsAt": "2026-12-11T16:07:21.164Z",
+        "status": {
+          "state": "active"
+        },
+        "updatedAt": "2026-12-11T16:07:21.164Z"
+      },
+      {
+        "comment": "changed again",
+        "createdBy": "u11-editor",
+        "endsAt": "2026-12-11T21:02:38.738Z",
+        "id": "f16f938d-1ac2-42d7-8555-3ba17c9c3155",
+        "matchers": [
+          {
+            "isEqual": true,
+            "isRegex": false,
+            "name": "__alert_rule_uid__",
+            "value": "046153d53c5bfd38"
+          },
+          {
+            "isEqual": true,
+            "isRegex": false,
+            "name": "job",
+            "value": "loki"
+          }
+        ],
+        "startsAt": "2026-12-11T16:07:19.621Z",
+        "status": {
+          "state": "active"
+        },
+        "updatedAt": "2026-12-11T16:07:19.621Z"
+      },
+      {
+        "comment": "changed again",
+        "createdBy": "u11-editor",
+        "endsAt": "2026-12-11T16:07:19.624Z",
+        "id": "45bdf5a6-7afc-49d0-94a4-00e2a47eef09",
+        "matchers": [
+          {
+            "isEqual": true,
+            "isRegex": false,
+            "name": "__alert_rule_uid__",
+            "value": "046153d53c5bfd38"
+          },
+          {
+            "isEqual": true,
+            "isRegex": true,
+            "name": "job",
+            "value": "prometheus|loki"
+          },
+          {
+            "isEqual": false,
+            "isRegex": false,
+            "name": "instance",
+            "value": ""
+          }
+        ],
+        "startsAt": "2026-12-11T16:02:21.006Z",
+        "status": {
+          "state": "expired"
+        },
+        "updatedAt": "2026-12-11T16:07:19.624Z"
+      },
+      {
+        "comment": "Later",
+        "createdBy": "u11-editor",
+        "endsAt": "2026-12-11T16:02:46.519Z",
+        "id": "e4453c45-e586-4b8b-8ddf-3a4c816c248e",
+        "matchers": [
+          {
+            "isEqual": true,
+            "isRegex": false,
+            "name": "team",
+            "value": "pay"
+          }
+        ],
+        "startsAt": "2026-12-11T16:02:46.519Z",
+        "status": {
+          "state": "expired"
+        },
+        "updatedAt": "2026-12-11T16:02:46.519Z"
+      }
+    ]
+  }
+]

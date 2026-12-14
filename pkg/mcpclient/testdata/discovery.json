@@ -1,0 +1,82 @@
+{
+  "pages": [
+    {
+      "tools": [
+        {
+          "name": "describe_weather",
+          "description": "Describe the sample weather.",
+          "inputSchema": { "type": "object", "properties": { "city": { "type": "string" } }, "required": ["city"] },
+          "annotations": { "readOnlyHint": true }
+        },
+        { "name": "city_list", "inputSchema": null }
+      ],
+      "nextCursor": "sample-page"
+    },
+    {
+      "tools": [
+        { "name": "station_list", "annotations": [] },
+        { "name": "weather_summary", "inputSchema": ["object"], "annotations": { "readOnlyHint": "yes" } },
+        { "name": "station_count", "inputSchema": { "type": "integer" } },
+        {
+          "name": "station_labels",
+          "inputSchema": { "properties": { "region": { "type": "string" } }, "required": ["region"] }
+        }
+      ],
+      "nextCursor": ""
+    }
+  ],
+  "response": {
+    "actor": "sample-actor",
+    "items": [
+      {
+        "serverId": "sample-server",
+        "name": "describe_weather",
+        "description": "Describe the sample weather.",
+        "parameters": { "type": "object", "properties": { "city": { "type": "string" } }, "required": ["city"] },
+        "readOnlyHint": true,
+        "requiresApproval": true
+      },
+      {
+        "serverId": "sample-server",
+        "name": "city_list",
+        "description": "",
+        "parameters": { "type": "object", "additionalProperties": false },
+        "readOnlyHint": false,
+        "requiresApproval": false
+      },
+      {
+        "serverId": "sample-server",
+        "name": "station_list",
+        "description": "",
+        "parameters": { "type": "object", "additionalProperties": false },
+        "readOnlyHint": false,
+        "requiresApproval": true
+      },
+      {
+        "serverId": "sample-server",
+        "name": "weather_summary",
+        "description": "",
+        "parameters": { "type": "object", "additionalProperties": false },
+        "readOnlyHint": false,
+        "requiresApproval": true
+      },
+      {
+        "serverId": "sample-server",
+        "name": "station_count",
+        "description": "",
+        "parameters": { "type": "object", "additionalProperties": false },
+        "readOnlyHint": false,
+        "requiresApproval": true
+      },
+      {
+        "serverId": "sample-server",
+        "name": "station_labels",
+        "description": "",
+        "parameters": { "type": "object", "properties": { "region": { "type": "string" } }, "required": ["region"] },
+        "readOnlyHint": false,
+        "requiresApproval": true
+      }
+    ],
+    "failures": []
+  }
+}

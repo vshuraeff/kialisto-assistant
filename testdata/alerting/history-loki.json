@@ -1,0 +1,173 @@
+[
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/lab-plain",
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "lab-plain",
+        "namespace": "default",
+        "uid": "cf7d6146-671c-49fb-8927-121110a05bda",
+        "resourceVersion": "2",
+        "generation": 2,
+        "labels": {
+          "grafana.app/folder": "cg6ytnlsy6xa8a",
+          "grafana.com/group": "lab",
+          "grafana.com/group-index": "0"
+        },
+        "annotations": {
+          "grafana.app/folder": "cg6ytnlsy6xa8a",
+          "grafana.app/managedBy": "classic-file-provisioning",
+          "grafana.app/updatedBy": "service",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:08:40Z",
+          "grafana.com/provenance": "file",
+          "grafana.com/updateTimestamp": "2026-12-11T16:08:40Z",
+          "grafana.com/updatedBy": "service"
+        }
+      },
+      "spec": {
+        "title": "Lab rule",
+        "trigger": {
+          "interval": "10s"
+        },
+        "labels": {
+          "lab": "true"
+        },
+        "noDataState": "NoData",
+        "execErrState": "Alerting",
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-testdata",
+            "model": {
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "A",
+              "scenarioId": "csv_metric_values",
+              "stringInput": "1,2,3"
+            }
+          },
+          "B": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [0],
+                    "type": "gt"
+                  },
+                  "operator": {
+                    "type": "and"
+                  },
+                  "query": {
+                    "params": ["A"]
+                  },
+                  "reducer": {
+                    "type": "last"
+                  }
+                }
+              ],
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "B",
+              "type": "classic_conditions"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/rules/history?ruleUID=lab-plain&from=1797001762&to=1797005363&limit=1000",
+    "status": 200,
+    "answer": {
+      "schema": {
+        "name": "states",
+        "fields": [
+          {
+            "name": "time",
+            "type": "time",
+            "typeInfo": {
+              "frame": "time.Time"
+            },
+            "labels": {}
+          },
+          {
+            "name": "line",
+            "type": "other",
+            "typeInfo": {
+              "frame": "json.RawMessage"
+            },
+            "labels": {}
+          },
+          {
+            "name": "labels",
+            "type": "other",
+            "typeInfo": {
+              "frame": "json.RawMessage"
+            },
+            "labels": {}
+          }
+        ]
+      },
+      "data": {
+        "values": [
+          [1797005330000],
+          [
+            {
+              "schemaVersion": 1,
+              "previous": "Normal",
+              "current": "Alerting",
+              "values": {
+                "B0": 3
+              },
+              "condition": "B",
+              "dashboardUID": "",
+              "panelID": 0,
+              "fingerprint": "9cbe53a71fcf1fa2",
+              "ruleTitle": "Lab rule",
+              "ruleID": 1,
+              "ruleUID": "lab-plain",
+              "labels": {
+                "alertname": "Lab rule",
+                "grafana_folder": "Lab",
+                "lab": "true"
+              }
+            }
+          ],
+          [
+            {
+              "condition": "B",
+              "current": "Alerting",
+              "dashboardUID": "",
+              "detected_level": "unknown",
+              "fingerprint": "9cbe53a71fcf1fa2",
+              "folderUID": "cg6ytnlsy6xa8a",
+              "from": "state-history",
+              "group": "lab",
+              "labels_alertname": "Lab rule",
+              "labels_grafana_folder": "Lab",
+              "labels_lab": "true",
+              "orgID": "1",
+              "panelID": "0",
+              "previous": "Normal",
+              "ruleID": "1",
+              "ruleTitle": "Lab rule",
+              "ruleUID": "lab-plain",
+              "schemaVersion": "1",
+              "service_name": "unknown_service",
+              "values_B0": "3"
+            }
+          ]
+        ]
+      }
+    }
+  }
+]

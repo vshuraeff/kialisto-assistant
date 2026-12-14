@@ -1,0 +1,682 @@
+{
+  "create": {
+    "method": "POST",
+    "path": "/apis/dashboard.grafana.app/v0alpha1/namespaces/default/dashboards",
+    "status": 201,
+    "answer": {
+      "kind": "Dashboard",
+      "apiVersion": "dashboard.grafana.app/v0alpha1",
+      "metadata": {
+        "name": "recorded",
+        "namespace": "default",
+        "uid": "53ef38d2-e88a-446d-919e-88f11a47671c",
+        "resourceVersion": "1797006413708996",
+        "generation": 1,
+        "annotations": {
+          "grafana.app/folder": "open-folder",
+          "grafana.app/message": "first"
+        }
+      },
+      "spec": {
+        "panels": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "lab-prometheus"
+            },
+            "gridPos": {
+              "h": 8,
+              "w": 12,
+              "x": 0,
+              "y": 0
+            },
+            "id": 1,
+            "targets": [
+              {
+                "expr": "up{job=~\"$job\"}",
+                "refId": "A"
+              }
+            ],
+            "title": "Up",
+            "type": "timeseries"
+          }
+        ],
+        "schemaVersion": 42,
+        "tags": ["recorded"],
+        "templating": {
+          "list": [
+            {
+              "current": {
+                "text": ["prometheus", "grafana"],
+                "value": ["prometheus", "grafana"]
+              },
+              "includeAll": true,
+              "multi": true,
+              "name": "job",
+              "options": [],
+              "query": "prometheus,grafana",
+              "type": "custom"
+            }
+          ]
+        },
+        "time": {
+          "from": "now-1h",
+          "to": "now"
+        },
+        "title": "Recorded"
+      },
+      "status": {}
+    }
+  },
+  "load as v2": {
+    "method": "GET",
+    "path": "/apis/dashboard.grafana.app/v2/namespaces/default/dashboards/recorded/dto",
+    "status": 200,
+    "answer": {
+      "kind": "DashboardWithAccessInfo",
+      "apiVersion": "dashboard.grafana.app/v2",
+      "metadata": {
+        "name": "recorded",
+        "namespace": "default",
+        "uid": "53ef38d2-e88a-446d-919e-88f11a47671c",
+        "resourceVersion": "1797006413708996",
+        "generation": 1,
+        "annotations": {
+          "grafana.app/folder": "open-folder",
+          "grafana.app/message": "first"
+        }
+      },
+      "spec": {
+        "annotations": [
+          {
+            "kind": "AnnotationQuery",
+            "spec": {
+              "query": {
+                "kind": "DataQuery",
+                "group": "grafana",
+                "version": "v0",
+                "datasource": {
+                  "name": "-- Grafana --"
+                },
+                "spec": {}
+              },
+              "enable": true,
+              "hide": true,
+              "iconColor": "rgba(0, 211, 255, 1)",
+              "name": "Annotations & Alerts",
+              "builtIn": true,
+              "legacyOptions": {
+                "type": "dashboard"
+              }
+            }
+          }
+        ],
+        "cursorSync": "Off",
+        "editable": true,
+        "elements": {
+          "panel-1": {
+            "kind": "Panel",
+            "spec": {
+              "id": 1,
+              "title": "Up",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "lab-prometheus"
+                          },
+                          "spec": {
+                            "expr": "up{job=~\"$job\"}"
+                          }
+                        },
+                        "refId": "A",
+                        "hidden": false
+                      }
+                    }
+                  ],
+                  "transformations": [],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "timeseries",
+                "version": "",
+                "spec": {
+                  "options": {},
+                  "fieldConfig": {
+                    "defaults": {},
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          }
+        },
+        "layout": {
+          "kind": "GridLayout",
+          "spec": {
+            "items": [
+              {
+                "kind": "GridLayoutItem",
+                "spec": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 12,
+                  "height": 8,
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "panel-1"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "links": [],
+        "liveNow": false,
+        "preload": false,
+        "tags": ["recorded"],
+        "timeSettings": {
+          "from": "now-1h",
+          "to": "now",
+          "autoRefresh": "",
+          "autoRefreshIntervals": ["5s", "10s", "30s", "1m", "5m", "15m", "30m", "1h", "2h", "1d"],
+          "hideTimepicker": false,
+          "fiscalYearStartMonth": 0
+        },
+        "title": "Recorded",
+        "variables": [
+          {
+            "kind": "CustomVariable",
+            "spec": {
+              "name": "job",
+              "query": "prometheus,grafana",
+              "current": {
+                "text": ["prometheus", "grafana"],
+                "value": ["prometheus", "grafana"]
+              },
+              "options": [],
+              "multi": true,
+              "includeAll": true,
+              "hide": "dontHide",
+              "skipUrlSync": false,
+              "allowCustomValue": true
+            }
+          }
+        ],
+        "preferences": {
+          "layout": {
+            "kind": "GridLayout",
+            "spec": {
+              "items": []
+            }
+          }
+        }
+      },
+      "status": {
+        "conversion": {
+          "failed": false,
+          "storedVersion": "v0alpha1"
+        }
+      },
+      "access": {
+        "slug": "recorded",
+        "url": "/d/recorded/recorded",
+        "isPublic": false,
+        "canSave": true,
+        "canEdit": true,
+        "canAdmin": true,
+        "canStar": true,
+        "canDelete": true,
+        "annotationsPermissions": {
+          "dashboard": {
+            "canAdd": true,
+            "canEdit": true,
+            "canDelete": true
+          }
+        }
+      }
+    }
+  },
+  "load as stored": {
+    "method": "GET",
+    "path": "/apis/dashboard.grafana.app/v0alpha1/namespaces/default/dashboards/recorded/dto",
+    "status": 200,
+    "answer": {
+      "kind": "DashboardWithAccessInfo",
+      "apiVersion": "dashboard.grafana.app/v0alpha1",
+      "metadata": {
+        "name": "recorded",
+        "namespace": "default",
+        "uid": "53ef38d2-e88a-446d-919e-88f11a47671c",
+        "resourceVersion": "1797006413708996",
+        "generation": 1,
+        "annotations": {
+          "grafana.app/folder": "open-folder",
+          "grafana.app/message": "first"
+        }
+      },
+      "spec": {
+        "panels": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "lab-prometheus"
+            },
+            "gridPos": {
+              "h": 8,
+              "w": 12,
+              "x": 0,
+              "y": 0
+            },
+            "id": 1,
+            "targets": [
+              {
+                "expr": "up{job=~\"$job\"}",
+                "refId": "A"
+              }
+            ],
+            "title": "Up",
+            "type": "timeseries"
+          }
+        ],
+        "schemaVersion": 42,
+        "tags": ["recorded"],
+        "templating": {
+          "list": [
+            {
+              "current": {
+                "text": ["prometheus", "grafana"],
+                "value": ["prometheus", "grafana"]
+              },
+              "includeAll": true,
+              "multi": true,
+              "name": "job",
+              "options": [],
+              "query": "prometheus,grafana",
+              "type": "custom"
+            }
+          ]
+        },
+        "time": {
+          "from": "now-1h",
+          "to": "now"
+        },
+        "title": "Recorded"
+      },
+      "status": {},
+      "access": {
+        "slug": "recorded",
+        "url": "/d/recorded/recorded",
+        "isPublic": false,
+        "canSave": true,
+        "canEdit": true,
+        "canAdmin": true,
+        "canStar": true,
+        "canDelete": true,
+        "annotationsPermissions": {
+          "dashboard": {
+            "canAdd": true,
+            "canEdit": true,
+            "canDelete": true
+          }
+        }
+      }
+    }
+  },
+  "load missing": {
+    "method": "GET",
+    "path": "/apis/dashboard.grafana.app/v2/namespaces/default/dashboards/missing/dto",
+    "status": 404,
+    "answer": {
+      "kind": "Status",
+      "apiVersion": "v1",
+      "metadata": {},
+      "status": "Failure",
+      "message": "dashboards.dashboard.grafana.app \"missing\" not found",
+      "reason": "NotFound",
+      "details": {
+        "name": "missing",
+        "group": "dashboard.grafana.app",
+        "kind": "dashboards"
+      },
+      "code": 404
+    }
+  },
+  "load forbidden": {
+    "method": "GET",
+    "path": "/apis/dashboard.grafana.app/v2/namespaces/default/dashboards/secret/dto",
+    "status": 403,
+    "answer": {
+      "kind": "Status",
+      "apiVersion": "v1",
+      "metadata": {},
+      "status": "Failure",
+      "code": 403
+    }
+  },
+  "save": {
+    "method": "PUT",
+    "path": "/apis/dashboard.grafana.app/v0alpha1/namespaces/default/dashboards/recorded",
+    "status": 200,
+    "answer": {
+      "kind": "Dashboard",
+      "apiVersion": "dashboard.grafana.app/v0alpha1",
+      "metadata": {
+        "name": "recorded",
+        "namespace": "default",
+        "uid": "53ef38d2-e88a-446d-919e-88f11a47671c",
+        "resourceVersion": "1797006420077982",
+        "generation": 2,
+        "annotations": {
+          "grafana.app/folder": "open-folder",
+          "grafana.app/message": "second"
+        }
+      },
+      "spec": {
+        "panels": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "lab-prometheus"
+            },
+            "gridPos": {
+              "h": 8,
+              "w": 12,
+              "x": 0,
+              "y": 0
+            },
+            "id": 1,
+            "targets": [
+              {
+                "expr": "up{job=~\"$job\"}",
+                "refId": "A"
+              }
+            ],
+            "title": "Up",
+            "type": "timeseries"
+          }
+        ],
+        "schemaVersion": 42,
+        "tags": ["recorded"],
+        "templating": {
+          "list": [
+            {
+              "current": {
+                "text": ["prometheus", "grafana"],
+                "value": ["prometheus", "grafana"]
+              },
+              "includeAll": true,
+              "multi": true,
+              "name": "job",
+              "options": [],
+              "query": "prometheus,grafana",
+              "type": "custom"
+            }
+          ]
+        },
+        "time": {
+          "from": "now-1h",
+          "to": "now"
+        },
+        "title": "Recorded again"
+      },
+      "status": {}
+    }
+  },
+  "save stale": {
+    "method": "PUT",
+    "path": "/apis/dashboard.grafana.app/v0alpha1/namespaces/default/dashboards/recorded",
+    "status": 409,
+    "answer": {
+      "kind": "Status",
+      "apiVersion": "v1",
+      "metadata": {},
+      "status": "Failure",
+      "message": "Operation cannot be fulfilled on dashboards.dashboard.grafana.app \"recorded\": the object has been modified; please apply your changes to the latest version and try again",
+      "reason": "Conflict",
+      "details": {
+        "name": "recorded",
+        "group": "dashboard.grafana.app",
+        "kind": "dashboards"
+      },
+      "code": 409
+    }
+  },
+  "save forbidden": {
+    "method": "PUT",
+    "path": "/apis/dashboard.grafana.app/v0alpha1/namespaces/default/dashboards/recorded",
+    "status": 403,
+    "answer": {
+      "kind": "Status",
+      "apiVersion": "v1",
+      "metadata": {},
+      "status": "Failure",
+      "message": "not allowed to update resource",
+      "code": 403
+    }
+  },
+  "create forbidden": {
+    "method": "POST",
+    "path": "/apis/dashboard.grafana.app/v1/namespaces/default/dashboards",
+    "status": 403,
+    "answer": {
+      "kind": "Status",
+      "apiVersion": "v1",
+      "metadata": {},
+      "status": "Failure",
+      "code": 403
+    }
+  },
+  "search": {
+    "method": "GET",
+    "path": "/api/search?type=dash-db&query=recorded",
+    "status": 200,
+    "answer": [
+      {
+        "id": 1222875747991552,
+        "uid": "recorded",
+        "orgId": 1,
+        "title": "Recorded again",
+        "uri": "db/recorded-again",
+        "url": "/d/recorded/recorded-again",
+        "slug": "",
+        "type": "dash-db",
+        "tags": ["recorded"],
+        "isStarred": false,
+        "folderId": 1222862438313984,
+        "folderUid": "open-folder",
+        "folderTitle": "Open folder",
+        "folderUrl": "/dashboards/f/open-folder/open-folder",
+        "sortMeta": 0,
+        "isDeleted": false
+      }
+    ]
+  },
+  "search folders": {
+    "method": "GET",
+    "path": "/api/search?type=dash-folder&query=Twin",
+    "status": 200,
+    "answer": [
+      {
+        "id": 1222866204798976,
+        "uid": "twin-1",
+        "orgId": 1,
+        "title": "Twin",
+        "uri": "db/twin",
+        "url": "/dashboards/f/twin-1/twin",
+        "slug": "",
+        "type": "dash-folder",
+        "tags": [],
+        "isStarred": false,
+        "sortMeta": 0,
+        "isDeleted": false
+      },
+      {
+        "id": 1222872429146112,
+        "uid": "twin-2",
+        "orgId": 1,
+        "title": "Twin",
+        "uri": "db/twin",
+        "url": "/dashboards/f/twin-2/twin",
+        "slug": "",
+        "type": "dash-folder",
+        "tags": [],
+        "isStarred": false,
+        "folderId": 1222869296001024,
+        "folderUid": "parent",
+        "folderTitle": "Parent",
+        "folderUrl": "/dashboards/f/parent/parent",
+        "sortMeta": 0,
+        "isDeleted": false
+      }
+    ]
+  },
+  "folder": {
+    "method": "GET",
+    "path": "/api/folders/open-folder",
+    "status": 200,
+    "answer": {
+      "id": 1222862438313984,
+      "uid": "open-folder",
+      "orgId": 1,
+      "title": "Open folder",
+      "url": "/dashboards/f/open-folder/open-folder",
+      "hasAcl": false,
+      "canSave": false,
+      "canEdit": false,
+      "canAdmin": false,
+      "canDelete": false,
+      "version": 1
+    }
+  },
+  "folder missing": {
+    "method": "GET",
+    "path": "/api/folders/nope",
+    "status": 404,
+    "answer": {
+      "message": "folder not found",
+      "status": "not-found"
+    }
+  },
+  "folder missing, editor": {
+    "method": "GET",
+    "path": "/api/folders/nope",
+    "status": 404,
+    "answer": {
+      "message": "Resource not found",
+      "title": "Not found"
+    }
+  },
+  "folder root": {
+    "method": "GET",
+    "path": "/api/folders/general",
+    "status": 200,
+    "answer": {
+      "id": 0,
+      "uid": "general",
+      "orgId": 0,
+      "title": "Dashboards",
+      "url": "",
+      "hasAcl": false,
+      "canSave": false,
+      "canEdit": false,
+      "canAdmin": false,
+      "canDelete": false
+    }
+  },
+  "delete stale": {
+    "method": "DELETE",
+    "path": "/apis/dashboard.grafana.app/v2/namespaces/default/dashboards/recorded",
+    "status": 409,
+    "answer": {
+      "kind": "Status",
+      "apiVersion": "v1",
+      "metadata": {},
+      "status": "Failure",
+      "message": "Operation cannot be fulfilled on Dashboard.dashboard.grafana.app \"recorded\": the ResourceVersion in the precondition (1797006413708996) does not match the ResourceVersion in record (1797006420077982). The object might have been modified",
+      "reason": "Conflict",
+      "details": {
+        "name": "recorded",
+        "group": "dashboard.grafana.app",
+        "kind": "Dashboard"
+      },
+      "code": 409
+    }
+  },
+  "delete": {
+    "method": "DELETE",
+    "path": "/apis/dashboard.grafana.app/v2/namespaces/default/dashboards/recorded",
+    "status": 200,
+    "answer": {
+      "kind": "Status",
+      "apiVersion": "v1",
+      "metadata": {},
+      "status": "Success",
+      "details": {
+        "name": "recorded",
+        "group": "dashboard.grafana.app",
+        "kind": "dashboards",
+        "uid": "53ef38d2-e88a-446d-919e-88f11a47671c"
+      }
+    }
+  },
+  "library panel": {
+    "method": "GET",
+    "path": "/api/library-elements/lib1",
+    "status": 200,
+    "answer": {
+      "result": {
+        "id": 1,
+        "orgId": 1,
+        "folderId": 0,
+        "folderUid": "general",
+        "uid": "lib1",
+        "name": "Lib one",
+        "kind": 1,
+        "type": "timeseries",
+        "description": "",
+        "model": {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lab-prometheus"
+          },
+          "description": "",
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {},
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "expr": "up{job=\"$one\"}",
+              "refId": "A"
+            }
+          ],
+          "title": "lib",
+          "type": "timeseries"
+        },
+        "version": 1,
+        "meta": {
+          "folderName": "General",
+          "folderUid": "general",
+          "connectedDashboards": 1
+        }
+      }
+    }
+  }
+}

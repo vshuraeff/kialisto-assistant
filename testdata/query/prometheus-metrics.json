@@ -1,0 +1,42 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/datasources/uid/lab-prometheus/resources/api/v1/label/__name__/values?start=1796990808&end=1796994409&limit=1000&match%5B%5D=%7B__name__%3D%7E%22%28%3Fi%29.*http.*%22%2C__name__%3D%7E%22%28%3Fi%29.*request.*%22%2C__name__%3D%7E%22%28%3Fi%29.*duration.*%22%7D",
+    "status": 200,
+    "answer": {
+      "status": "success",
+      "data": [
+        "grafana_http_request_duration_seconds_bucket",
+        "grafana_http_request_duration_seconds_count",
+        "grafana_http_request_duration_seconds_sum",
+        "prometheus_http_request_duration_seconds_bucket",
+        "prometheus_http_request_duration_seconds_count",
+        "prometheus_http_request_duration_seconds_sum"
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/datasources/uid/lab-prometheus/resources/api/v1/metadata?limit=10000&limit_per_metric=1",
+    "status": 200,
+    "answer": {
+      "status": "success",
+      "data": {
+        "grafana_http_request_duration_seconds": [
+          {
+            "type": "histogram",
+            "unit": "",
+            "help": "Histogram of latencies for HTTP requests."
+          }
+        ],
+        "prometheus_http_request_duration_seconds": [
+          {
+            "type": "histogram",
+            "unit": "",
+            "help": "Histogram of latencies for HTTP requests."
+          }
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,189 @@
+[
+  {
+    "method": "GET",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules/046153d53c5bfd38",
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "046153d53c5bfd38",
+        "namespace": "default",
+        "uid": "7201c077-f673-4875-afd3-dab2ad8ab911",
+        "resourceVersion": "4",
+        "generation": 4,
+        "labels": {
+          "grafana.app/folder": "f-u11"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:02:17Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:02:17Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Somebody else 2",
+        "trigger": {
+          "interval": "20s"
+        },
+        "labels": {
+          "team": "pay"
+        },
+        "annotations": {
+          "summary": "A target answers"
+        },
+        "for": "1m30s",
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "notificationSettings": {
+          "type": "SimplifiedRouting",
+          "receiver": "ops hook"
+        },
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-prometheus",
+            "model": {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "up",
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "range": true,
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [2],
+                    "type": "lt"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/rules/history?ruleUID=046153d53c5bfd38&from=1797001339&to=1797004940&limit=1000",
+    "status": 200,
+    "answer": {
+      "schema": {
+        "name": "states",
+        "fields": [
+          {
+            "name": "time",
+            "type": "time",
+            "typeInfo": {
+              "frame": "time.Time"
+            },
+            "labels": {
+              "from": "state-history",
+              "ruleUID": "046153d53c5bfd38"
+            }
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "typeInfo": {
+              "frame": "string"
+            },
+            "labels": {
+              "from": "state-history",
+              "ruleUID": "046153d53c5bfd38"
+            }
+          },
+          {
+            "name": "prev",
+            "type": "string",
+            "typeInfo": {
+              "frame": "string"
+            },
+            "labels": {
+              "from": "state-history",
+              "ruleUID": "046153d53c5bfd38"
+            }
+          },
+          {
+            "name": "next",
+            "type": "string",
+            "typeInfo": {
+              "frame": "string"
+            },
+            "labels": {
+              "from": "state-history",
+              "ruleUID": "046153d53c5bfd38"
+            }
+          },
+          {
+            "name": "data",
+            "type": "string",
+            "typeInfo": {
+              "frame": "string"
+            },
+            "labels": {
+              "from": "state-history",
+              "ruleUID": "046153d53c5bfd38"
+            }
+          }
+        ]
+      },
+      "data": {
+        "values": [
+          [1797004930000000, 1797004930000000, 1797004930000000, 1797004930000000, 1797004920007000, 1797004920007000],
+          [
+            "Scrape target up {alertname=Scrape target up, grafana_folder=Payments alerts, instance=tempo:3200, job=tempo, team=pay} - B=1.000000, C=1.000000",
+            "Scrape target up {alertname=Scrape target up, grafana_folder=Payments alerts, instance=loki:3100, job=loki, team=pay} - B=1.000000, C=1.000000",
+            "Scrape target up {alertname=Scrape target up, grafana_folder=Payments alerts, instance=localhost:9090, job=prometheus, team=pay} - B=1.000000, C=1.000000",
+            "Scrape target up {alertname=Scrape target up, grafana_folder=Payments alerts, instance=grafana:3000, job=grafana, team=pay} - B=1.000000, C=1.000000",
+            "Scrape target up {alertname=Scrape target up, grafana_folder=Payments alerts, instance=localhost:9090, job=prometheus, severity=warning} - ",
+            "Scrape target up {alertname=Scrape target up, grafana_folder=Payments alerts, instance=grafana:3000, job=grafana, severity=warning} - "
+          ],
+          ["Normal", "Normal", "Normal", "Normal", "Alerting", "Alerting"],
+          ["Pending", "Pending", "Pending", "Pending", "Normal (Updated)", "Normal (Updated)"],
+          [
+            "{\"values\":{\"B\":1,\"C\":1}}",
+            "{\"values\":{\"B\":1,\"C\":1}}",
+            "{\"values\":{\"B\":1,\"C\":1}}",
+            "{\"values\":{\"B\":1,\"C\":1}}",
+            "{\"values\":{}}",
+            "{\"values\":{}}"
+          ]
+        ]
+      }
+    }
+  }
+]

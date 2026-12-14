@@ -1,0 +1,11 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/datasources/uid/lab-loki/resources/label/level/values?start=1796990809605000000&end=1796994409605000000&query=%7Bservice_name%3D%22checkout%22%7D",
+    "status": 200,
+    "answer": {
+      "status": "success",
+      "data": ["error", "info"]
+    }
+  }
+]

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+*.log
+.DS_Store
+.claude/
+playwright-report/
+test-results/
+.eslintcache
+lab/eval/results/
+lab/.snapshots/
+lab/.local/

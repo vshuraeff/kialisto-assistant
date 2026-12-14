@@ -1,0 +1,294 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/search?type=dash-folder&limit=100&query=Payments+alerts",
+    "status": 200,
+    "answer": [
+      {
+        "id": 1216277281906688,
+        "uid": "f-u11",
+        "orgId": 1,
+        "title": "Payments alerts",
+        "uri": "db/payments-alerts",
+        "url": "/dashboards/f/f-u11/payments-alerts",
+        "slug": "",
+        "type": "dash-folder",
+        "tags": [],
+        "isStarred": false,
+        "sortMeta": 0,
+        "isDeleted": false
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/apis/rules.alerting.grafana.app/v1beta1/namespaces/default/alertrules?dryRun=All",
+    "body": {
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "kind": "AlertRule",
+      "metadata": {
+        "name": "3800a5741942eda1",
+        "annotations": {
+          "grafana.app/folder": "f-u11"
+        }
+      },
+      "spec": {
+        "title": "Scrape target up",
+        "trigger": {
+          "interval": "10s"
+        },
+        "for": "0s",
+        "labels": {
+          "severity": "warning"
+        },
+        "annotations": {
+          "summary": "A target answers"
+        },
+        "notificationSettings": {
+          "type": "SimplifiedRouting",
+          "receiver": "ops hook"
+        },
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "expressions": {
+          "A": {
+            "datasourceUID": "lab-prometheus",
+            "relativeTimeRange": {
+              "from": "10m",
+              "to": "0s"
+            },
+            "model": {
+              "refId": "A",
+              "datasource": {
+                "uid": "lab-prometheus",
+                "type": "prometheus"
+              },
+              "editorMode": "code",
+              "expr": "rate(up",
+              "range": true,
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200
+            }
+          },
+          "B": {
+            "model": {
+              "refId": "B",
+              "type": "reduce",
+              "expression": "A",
+              "reducer": "last",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200
+            }
+          },
+          "C": {
+            "source": true,
+            "model": {
+              "refId": "C",
+              "type": "threshold",
+              "expression": "B",
+              "conditions": [
+                {
+                  "evaluator": {
+                    "type": "gt",
+                    "params": [0.5]
+                  }
+                }
+              ],
+              "intervalMs": 1000,
+              "maxDataPoints": 43200
+            }
+          }
+        }
+      }
+    },
+    "status": 200,
+    "answer": {
+      "kind": "AlertRule",
+      "apiVersion": "rules.alerting.grafana.app/v1beta1",
+      "metadata": {
+        "name": "3800a5741942eda1",
+        "namespace": "default",
+        "uid": "0f5fdfd6-b1d9-42dc-85f4-ece369529ac5",
+        "resourceVersion": "1",
+        "generation": 1,
+        "labels": {
+          "grafana.app/folder": "f-u11"
+        },
+        "annotations": {
+          "grafana.app/folder": "f-u11",
+          "grafana.app/updatedBy": "dg6ysxsyqhwcgd",
+          "grafana.app/updatedTimestamp": "2026-12-11T16:01:33Z",
+          "grafana.com/provenance": "",
+          "grafana.com/updateTimestamp": "2026-12-11T16:01:33Z",
+          "grafana.com/updatedBy": "dg6ysxsyqhwcgd"
+        }
+      },
+      "spec": {
+        "title": "Scrape target up",
+        "trigger": {
+          "interval": "10s"
+        },
+        "labels": {
+          "severity": "warning"
+        },
+        "annotations": {
+          "summary": "A target answers"
+        },
+        "noDataState": "NoData",
+        "execErrState": "Error",
+        "notificationSettings": {
+          "type": "SimplifiedRouting",
+          "receiver": "ops hook"
+        },
+        "expressions": {
+          "A": {
+            "relativeTimeRange": {
+              "from": "10m0s",
+              "to": "0s"
+            },
+            "datasourceUID": "lab-prometheus",
+            "model": {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "rate(up",
+              "instant": false,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "range": true,
+              "refId": "A"
+            }
+          },
+          "B": {
+            "model": {
+              "expression": "A",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "reducer": "last",
+              "refId": "B",
+              "type": "reduce"
+            }
+          },
+          "C": {
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": {
+                    "params": [0.5],
+                    "type": "gt"
+                  }
+                }
+              ],
+              "expression": "B",
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "refId": "C",
+              "type": "threshold"
+            },
+            "source": true
+          }
+        }
+      },
+      "status": {}
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/eval",
+    "body": {
+      "condition": "C",
+      "now": "2026-12-11T16:01:33.627Z",
+      "data": [
+        {
+          "refId": "A",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "datasourceUid": "lab-prometheus",
+          "model": {
+            "refId": "A",
+            "datasource": {
+              "uid": "lab-prometheus",
+              "type": "prometheus"
+            },
+            "editorMode": "code",
+            "expr": "rate(up",
+            "range": true,
+            "instant": false,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200
+          }
+        },
+        {
+          "refId": "B",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          },
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "B",
+            "type": "reduce",
+            "expression": "A",
+            "reducer": "last",
+            "intervalMs": 1000,
+            "maxDataPoints": 43200
+          }
+        },
+        {
+          "refId": "C",
+          "queryType": "",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          },
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "B",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [0.5]
+                }
+              }
+            ],
+            "intervalMs": 1000,
+            "maxDataPoints": 43200
+          }
+        }
+      ]
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "error": "[sse.dataQueryError] failed to execute query [A]: bad_data: invalid parameter \"query\": 1:8: parse error: unclosed left parenthesis",
+          "errorSource": "",
+          "status": 500,
+          "frames": []
+        },
+        "B": {
+          "error": "[sse.dependencyError] did not execute expression [B] due to a failure of the dependent expression or query [A]",
+          "errorSource": "",
+          "status": 500,
+          "frames": []
+        },
+        "C": {
+          "error": "[sse.dependencyError] did not execute expression [C] due to a failure of the dependent expression or query [B]",
+          "errorSource": "",
+          "status": 500,
+          "frames": []
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,172 @@
+package plugin
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+)
+
+func TestUsageRoutes(t *testing.T) {
+	t.Setenv("GF_PLUGIN_MODEL_ALLOWED_ORIGINS", "https://example.invalid")
+	f := newRecordFixture(t)
+	admin := f.caller(t, 1, "user:1", "boss", "Admin")
+	viewer := f.caller(t, 1, "user:2", "member", "Viewer")
+	db := f.app.records.db
+	chat := uuid.NewString()
+	tx, err := db.BeginTx(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	for _, c := range []recordCaller{{org: 1, sub: "user:1"}, {org: 1, sub: "user:2"}, {org: 2, sub: "user:2"}} {
+		a := usageAttempt{provider: "openrouter", requested: "model", wire: wireCompletions, started: time.Unix(1, 0), id: uuid.NewString(), status: "ok", terminal: true}
+		a.observe([]byte(`{"usage":{"prompt_tokens":9,"completion_tokens":2,"cost":0}}`))
+		if err := a.insert(t.Context(), tx, c, &usageTurn{conversation: chat, purpose: "summary"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if err := rollupUsage(t.Context(), db, false, 1, time.Unix(3600, 0)); err != nil {
+		t.Fatal(err)
+	}
+	tx, err = db.BeginTx(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	for i := range 52 {
+		label := uuid.NewString()
+		if i == 0 {
+			label = chat
+		}
+		a := usageAttempt{provider: "ollama", started: time.Unix(3600, 0), id: uuid.NewString(), status: "cancelled"}
+		if err := a.insert(t.Context(), tx, recordCaller{org: 1, sub: "user:2"}, &usageTurn{conversation: label, purpose: "chat"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	const window = "?from=0&to=7200000&interval=hour"
+	const users = "/v1/usage/users"
+	const me = "/v1/usage/me"
+	id := usageUserID(1, "user:2")
+	for _, path := range []string{users, users + "/" + id} {
+		expectRecord(t, f.app, viewer, "GET", path+window, "", 403, contract.CodeForbidden)
+	}
+	invalid := admin
+	invalid.token = ""
+	expectRecord(t, f.app, invalid, "GET", users+window, "", 403, "")
+	for _, query := range []string{"", "?from=1&to=3600000", "?from=0&to=0", "?from=0&to=3600000&interval=week"} {
+		expectRecord(t, f.app, admin, "GET", me+query, "", 400, contract.CodeInvalidRequest)
+	}
+	get := func(c testCaller, path string, want int64) usageReport {
+		t.Helper()
+		res := expectRecord(t, f.app, c, "GET", path, "", 200, "")
+		data := jsonBytes(t, res)
+		if strings.Contains(string(data), "user:") || strings.Contains(string(data), "prompt_tokens") {
+			t.Fatal("raw identity or usage exposed")
+		}
+		var report usageReport
+		if err := json.Unmarshal(data, &report); err != nil || report.Total.Requests != want {
+			t.Fatalf("%s got %d want %d: %v", path, report.Total.Requests, want, err)
+		}
+		return report
+	}
+	first := get(admin, users+"/"+id+"?from=0&to=3600000", 1).Conversations[0]
+	if first.Start == nil || *first.Start != 0 || first.Title != "" {
+		t.Fatal("unsaved chat lost the first request date")
+	}
+	for _, c := range []testCaller{admin, viewer} {
+		create := contract.ConversationCreate{CreateMeta: contract.CreateMeta{Scope: contract.ScopeUser}, ConversationFields: contract.ConversationFields{Title: "Private " + c.login, Mode: contract.ModeChat, Entries: contract.List[contract.ConversationEntry]{{ID: "first", UsageID: chat, CreatedAt: time.Now(), Message: contract.ChatMessage{Role: contract.RoleUser, Content: text("Question")}}}}}
+		saved := expectRecord(t, f.app, c, "POST", "/v1/conversations", string(jsonBytes(t, create)), 201, "")
+		mine := get(c, me+"?from=0&to=3600000", 1)
+		record := mine.Conversations[0].Record
+		if record == nil || record.Title != "Private "+c.login || record.ID != saved["id"] {
+			t.Fatalf("wrong record %v", record)
+		}
+		if c.login == "boss" {
+			expectRecord(t, f.app, c, "DELETE", "/v1/conversations/"+record.ID+"?version=1", "", 204, "")
+			if get(c, me+window, 1).Conversations[0].Record != nil {
+				t.Fatal("deleted record linked")
+			}
+		}
+	}
+	detail := get(admin, users+"/"+id+"?from=3600000&to=7200000", 52)
+	for _, g := range detail.Conversations {
+		if g.Record != nil {
+			t.Fatal("admin received an openable record")
+		}
+		if g.Conversation == chat {
+			if g.Title != "Private member" || g.Start != nil {
+				t.Fatal("missing live title")
+			}
+		} else if g.Start == nil || g.Title != "" {
+			t.Fatal("missing fallback date for unsaved chat")
+		}
+	}
+	get(admin, me+window, 1)
+	get(admin, me+"/conversations/"+chat, 1)
+	if mixed := get(viewer, me+"/conversations/"+chat, 2); mixed.Total.SummaryRequests != 1 {
+		t.Fatal("expected one rolled-up summary and one chat request")
+	}
+	get(viewer, me+"?from=0&to=3600000", 1)
+	get(viewer, me+"/conversations/"+uuid.NewString(), 0)
+	all := get(admin, users+window, 54)
+	if len(all.Users) != 2 || len(all.Conversations) != 0 || len(all.Series) != 2 || len(all.Breakdown) != 2 {
+		t.Fatal("wrong groups")
+	}
+	known, unknown := all.Series[0], all.Series[1]
+	if known.Start != 0 || strValue(known.InPaid) != "18" || strValue(known.OutPaid) != "4" ||
+		strValue(known.InFree) != "0" || strValue(known.OutFree) != "0" ||
+		unknown.InPaid != nil || unknown.OutPaid != nil || strValue(unknown.InFree) != "0" || strValue(unknown.OutFree) != "0" {
+		t.Fatalf("wrong token split: %+v %+v", known, unknown)
+	}
+	get(admin, users+"/"+usageUserID(2, "user:2")+window, 0)
+	for _, page := range []usageReport{get(admin, users+"/"+id+window, 53), get(viewer, me+window, 53)} {
+		total := page.Total
+		if total.Unpriced != 52 || total.Known["output"] != 1 || *total.Values["reportedMicroUSD"] != "0" || *total.Values["inputUncached"] != "9" || total.Values["reasoning"] != nil || total.Status["cancelled"] != 52 || total.Partial != 52 {
+			t.Fatalf("coverage %v", total)
+		}
+		if len(page.Conversations) != 50 || page.Next == "" {
+			t.Fatal("missing page")
+		}
+		next := get(viewer, me+window+"&cursor="+page.Next, 53)
+		if len(next.Conversations) != 2 || next.Next != "" || next.Conversations[0].Conversation <= page.Next {
+			t.Fatal("bad cursor")
+		}
+	}
+}
+
+func strValue(v *string) string {
+	if v == nil {
+		return ""
+	}
+	return *v
+}
+
+func testUsageLabelsPostgres(t *testing.T, s *recordStore) {
+	t.Helper()
+	id := uuid.NewString()
+	label := uuid.NewString()
+	c := recordCaller{org: 17, sub: "user:1"}
+	if _, err := s.db.ExecContext(t.Context(), `INSERT INTO sha_assistant_conversations(id,org_id,scope,owner_sub,version,created_at,updated_at,title,mode,entries)
+ VALUES($1,17,'user','user:1',1,1,1,'Private title','chat',$2)`, id, `[{"usageId":"`+label+`"}]`); err != nil {
+		t.Fatal(err)
+	}
+	mine := &usageGroup{Conversation: label}
+	if err := s.labelUsage(t.Context(), c, usageQuery{}, []*usageGroup{mine}); err != nil || mine.Record == nil || mine.Record.ID != id {
+		t.Fatalf("personal label %v %v", mine.Record, err)
+	}
+	group := &usageGroup{Conversation: "one", owner: c.sub}
+	if err := s.labelUsage(t.Context(), c, usageQuery{admin: true}, []*usageGroup{group}); err != nil || group.Start == nil || group.Record != nil {
+		t.Fatalf("admin date %v %v", group.Start, err)
+	}
+}

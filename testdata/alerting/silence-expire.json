@@ -1,0 +1,131 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/alertmanager/grafana/api/v2/silence/e4453c45-e586-4b8b-8ddf-3a4c816c248e",
+    "status": 200,
+    "answer": {
+      "comment": "Later",
+      "createdBy": "u11-editor",
+      "endsAt": "2026-12-11T19:02:41.696Z",
+      "id": "e4453c45-e586-4b8b-8ddf-3a4c816c248e",
+      "matchers": [
+        {
+          "isEqual": true,
+          "isRegex": false,
+          "name": "team",
+          "value": "pay"
+        }
+      ],
+      "startsAt": "2026-12-11T18:02:42.874Z",
+      "status": {
+        "state": "pending"
+      },
+      "updatedAt": "2026-12-11T16:02:43.237Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/alertmanager/grafana/api/v2/alerts?filter=team%3D%22pay%22",
+    "status": 200,
+    "answer": [
+      {
+        "annotations": {
+          "__alert_rule_namespace_uid__": "f-u11",
+          "__orgId__": "1",
+          "__value_string__": "[ var='B' labels={__name__=up, instance=localhost:9090, job=prometheus} type='reduce' value=1 ], [ var='C' labels={__name__=up, instance=localhost:9090, job=prometheus} type='threshold' value=1 ]",
+          "__values__": "{\"B\":1,\"C\":1}",
+          "summary": "s"
+        },
+        "endsAt": "2026-12-11T16:06:20.000Z",
+        "fingerprint": "1dd3726aeaf4c03c",
+        "receivers": [
+          {
+            "name": "ops mail"
+          }
+        ],
+        "startsAt": "2026-12-11T16:02:20.000Z",
+        "status": {
+          "inhibitedBy": [],
+          "silencedBy": [],
+          "state": "active"
+        },
+        "updatedAt": "2026-12-11T16:02:20.012Z",
+        "generatorURL": "<address of the rule>",
+        "labels": {
+          "__alert_rule_uid__": "dg6ysxyq02l8hd",
+          "__name__": "up",
+          "alertname": "Grouped two",
+          "grafana_folder": "Payments alerts",
+          "instance": "localhost:9090",
+          "job": "prometheus",
+          "team": "pay"
+        }
+      },
+      {
+        "annotations": {
+          "__alert_rule_namespace_uid__": "f-u11",
+          "__orgId__": "1",
+          "__value_string__": "[ var='B' labels={__name__=up, instance=grafana:3000, job=grafana} type='reduce' value=1 ], [ var='C' labels={__name__=up, instance=grafana:3000, job=grafana} type='threshold' value=1 ]",
+          "__values__": "{\"B\":1,\"C\":1}",
+          "summary": "s"
+        },
+        "endsAt": "2026-12-11T16:06:20.000Z",
+        "fingerprint": "1e58d58805059994",
+        "receivers": [
+          {
+            "name": "ops mail"
+          }
+        ],
+        "startsAt": "2026-12-11T16:02:20.000Z",
+        "status": {
+          "inhibitedBy": [],
+          "silencedBy": [],
+          "state": "active"
+        },
+        "updatedAt": "2026-12-11T16:02:20.012Z",
+        "generatorURL": "<address of the rule>",
+        "labels": {
+          "__alert_rule_uid__": "dg6ysxyq02l8hd",
+          "__name__": "up",
+          "alertname": "Grouped two",
+          "grafana_folder": "Payments alerts",
+          "instance": "grafana:3000",
+          "job": "grafana",
+          "team": "pay"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/alertmanager/grafana/api/v2/silence/e4453c45-e586-4b8b-8ddf-3a4c816c248e",
+    "status": 200,
+    "answer": {
+      "comment": "Later",
+      "createdBy": "u11-editor",
+      "endsAt": "2026-12-11T19:02:41.696Z",
+      "id": "e4453c45-e586-4b8b-8ddf-3a4c816c248e",
+      "matchers": [
+        {
+          "isEqual": true,
+          "isRegex": false,
+          "name": "team",
+          "value": "pay"
+        }
+      ],
+      "startsAt": "2026-12-11T18:02:42.874Z",
+      "status": {
+        "state": "pending"
+      },
+      "updatedAt": "2026-12-11T16:02:43.237Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/alertmanager/grafana/api/v2/silence/e4453c45-e586-4b8b-8ddf-3a4c816c248e",
+    "status": 200,
+    "answer": {
+      "message": "silence deleted"
+    }
+  }
+]

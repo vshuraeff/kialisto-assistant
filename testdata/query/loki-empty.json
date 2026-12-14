@@ -1,0 +1,169 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-loki",
+            "type": "loki"
+          },
+          "expr": "{env=\"prod\"}",
+          "queryType": "range",
+          "direction": "backward",
+          "maxLines": 100,
+          "editorMode": "code",
+          "step": "20s"
+        }
+      ],
+      "from": "1796990810605",
+      "to": "1796994410605"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "custom": {
+                    "frameType": "LabeledTimeValues"
+                  },
+                  "stats": [
+                    {
+                      "displayName": "Summary: bytes processed per second",
+                      "unit": "Bps",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Summary: lines processed per second",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Summary: total bytes processed",
+                      "unit": "decbytes",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Summary: total lines processed",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Summary: exec time",
+                      "unit": "s",
+                      "value": 0.017885
+                    },
+                    {
+                      "displayName": "Ingester: total reached",
+                      "value": 2
+                    },
+                    {
+                      "displayName": "Ingester: total chunks matched",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: total batches",
+                      "value": 2
+                    },
+                    {
+                      "displayName": "Ingester: total lines sent",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: head chunk bytes",
+                      "unit": "decbytes",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: head chunk lines",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: decompressed bytes",
+                      "unit": "decbytes",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: decompressed lines",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: compressed bytes",
+                      "unit": "decbytes",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: total duplicates",
+                      "value": 0
+                    }
+                  ],
+                  "executedQueryString": "Expr: {env=\"prod\"}"
+                },
+                "fields": [
+                  {
+                    "name": "labels",
+                    "type": "other",
+                    "typeInfo": {
+                      "frame": "json.RawMessage"
+                    }
+                  },
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    }
+                  },
+                  {
+                    "name": "Line",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "tsNs",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "labelTypes",
+                    "type": "other",
+                    "typeInfo": {
+                      "frame": "json.RawMessage"
+                    },
+                    "config": {
+                      "custom": {
+                        "hidden": true
+                      }
+                    }
+                  },
+                  {
+                    "name": "id",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [[], [], [], [], [], []]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

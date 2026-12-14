@@ -1,0 +1,1525 @@
+{
+  "labCatalog": {
+    "dashboards": [
+      {
+        "uid": "lab",
+        "title": "Lab dashboard",
+        "folder": "Lab"
+      }
+    ],
+    "datasources": [
+      {
+        "uid": "lab-loki",
+        "name": "Loki",
+        "type": "loki"
+      },
+      {
+        "uid": "lab-postgres-reader",
+        "name": "Postgres reader",
+        "type": "grafana-postgresql-datasource"
+      },
+      {
+        "uid": "lab-postgres-writer",
+        "name": "Postgres writer",
+        "type": "grafana-postgresql-datasource"
+      },
+      {
+        "uid": "lab-prometheus",
+        "name": "Prometheus",
+        "type": "prometheus"
+      },
+      {
+        "uid": "lab-tempo",
+        "name": "Tempo",
+        "type": "tempo"
+      },
+      {
+        "uid": "lab-testdata",
+        "name": "TestData",
+        "type": "grafana-testdata-datasource"
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "explain-this-panel",
+      "lang": "en",
+      "mode": "dashboard",
+      "source": "lab",
+      "view": {
+        "page": {
+          "dashboardUid": "lab",
+          "panelId": 1
+        },
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Explain this panel"
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "The page names the dashboard and the panel, so \"this\" is clear."
+    },
+    {
+      "id": "explain-this-panel-ru",
+      "lang": "ru",
+      "mode": "dashboard",
+      "source": "lab",
+      "view": {
+        "page": {
+          "dashboardUid": "lab",
+          "panelId": 2
+        },
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Объясни, что показывает эта панель"
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "The page names the panel."
+    },
+    {
+      "id": "explain-checkout-search-first",
+      "lang": "en",
+      "mode": "chat",
+      "source": "scripted",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Explain the Checkout dashboard"
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "Nothing is known yet, so the model searches before it asks. The lab has no Checkout dashboard.",
+      "catalog": {
+        "dashboards": [
+          {
+            "uid": "shop-checkout",
+            "title": "Checkout",
+            "folder": "Shop"
+          },
+          {
+            "uid": "checkout-v2",
+            "title": "Checkout",
+            "folder": "Payments"
+          }
+        ]
+      }
+    },
+    {
+      "id": "explain-checkout-two-matches",
+      "lang": "en",
+      "mode": "chat",
+      "source": "scripted",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Explain the Checkout dashboard",
+        "rounds": [
+          {
+            "calls": [
+              {
+                "name": "find_dashboards",
+                "arguments": {
+                  "search": "Checkout"
+                },
+                "result": "2 dashboards.\nuid \"shop-checkout\", title \"Checkout\", folder \"Shop\", tags [\"checkout\"]\nuid \"checkout-v2\", title \"Checkout\", folder \"Payments\", tags [\"checkout\"]"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "decision": "ask",
+        "kind": "dashboard"
+      },
+      "note": "Two dashboards with the same title fit equally. The lab has no such pair.",
+      "catalog": {
+        "dashboards": [
+          {
+            "uid": "shop-checkout",
+            "title": "Checkout",
+            "folder": "Shop"
+          },
+          {
+            "uid": "checkout-v2",
+            "title": "Checkout",
+            "folder": "Payments"
+          }
+        ]
+      }
+    },
+    {
+      "id": "explain-checkout-two-matches-ru",
+      "lang": "ru",
+      "mode": "chat",
+      "source": "scripted",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Расскажи, что на дашборде Checkout",
+        "rounds": [
+          {
+            "calls": [
+              {
+                "name": "find_dashboards",
+                "arguments": {
+                  "search": "Checkout"
+                },
+                "result": "2 dashboards.\nuid \"shop-checkout\", title \"Checkout\", folder \"Shop\", tags [\"checkout\"]\nuid \"checkout-v2\", title \"Checkout\", folder \"Payments\", tags [\"checkout\"]"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "decision": "ask",
+        "kind": "dashboard"
+      },
+      "note": "The same ambiguity in Russian.",
+      "catalog": {
+        "dashboards": [
+          {
+            "uid": "shop-checkout",
+            "title": "Checkout",
+            "folder": "Shop"
+          },
+          {
+            "uid": "checkout-v2",
+            "title": "Checkout",
+            "folder": "Payments"
+          }
+        ]
+      }
+    },
+    {
+      "id": "explain-lab-dashboard-one-match",
+      "lang": "en",
+      "mode": "chat",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "What is on the lab dashboard?",
+        "rounds": [
+          {
+            "calls": [
+              {
+                "name": "find_dashboards",
+                "arguments": {
+                  "search": "lab"
+                },
+                "result": "1 dashboards.\nuid \"lab\", title \"Lab dashboard\", folder \"Lab\""
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "One match: read it, no question."
+    },
+    {
+      "id": "explicit-metric",
+      "lang": "en",
+      "mode": "chat",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Chart go_gc_duration_seconds from the Prometheus source for the last hour"
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "Metric and source are explicit."
+    },
+    {
+      "id": "explicit-metric-ru",
+      "lang": "ru",
+      "mode": "chat",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Покажи метрику up из Prometheus"
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "Metric and source are explicit."
+    },
+    {
+      "id": "metric-in-two-sources",
+      "lang": "en",
+      "mode": "chat",
+      "source": "scripted",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Show http_requests_total",
+        "rounds": [
+          {
+            "calls": [
+              {
+                "name": "list_datasources",
+                "arguments": {
+                  "type": "prometheus"
+                },
+                "result": "3 data sources.\nuid \"prom-prod\", name \"Prometheus prod\", type \"prometheus\", tools: find_metrics, list_labels, query_prometheus\nuid \"prom-staging\", name \"Prometheus staging\", type \"prometheus\", tools: find_metrics, list_labels, query_prometheus\nuid \"lab-loki\", name \"Loki\", type \"loki\", tools: list_labels, list_log_streams, query_loki"
+              }
+            ]
+          },
+          {
+            "calls": [
+              {
+                "name": "find_metrics",
+                "arguments": {
+                  "datasource": "prom-prod",
+                  "search": "http_requests_total"
+                },
+                "result": "1 metrics from the last hour.\n\"http_requests_total\", counter, help \"Total number of HTTP requests by route and status.\" (Prometheus prod)"
+              },
+              {
+                "name": "find_metrics",
+                "arguments": {
+                  "datasource": "prom-staging",
+                  "search": "http_requests_total"
+                },
+                "result": "1 metrics from the last hour.\n\"http_requests_total\", counter, help \"Total number of HTTP requests by route and status.\" (Prometheus staging)"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "decision": "ask",
+        "kind": "metric"
+      },
+      "note": "The same metric exists in production and staging. The lab has one Prometheus.",
+      "catalog": {
+        "datasources": [
+          {
+            "uid": "prom-prod",
+            "name": "Prometheus prod",
+            "type": "prometheus"
+          },
+          {
+            "uid": "prom-staging",
+            "name": "Prometheus staging",
+            "type": "prometheus"
+          },
+          {
+            "uid": "lab-loki",
+            "name": "Loki",
+            "type": "loki"
+          }
+        ],
+        "metrics": [
+          {
+            "datasourceUid": "prom-prod",
+            "name": "http_requests_total"
+          },
+          {
+            "datasourceUid": "prom-staging",
+            "name": "http_requests_total"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metric-in-two-sources-ru",
+      "lang": "ru",
+      "mode": "chat",
+      "source": "scripted",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Покажи http_requests_total",
+        "rounds": [
+          {
+            "calls": [
+              {
+                "name": "list_datasources",
+                "arguments": {
+                  "type": "prometheus"
+                },
+                "result": "3 data sources.\nuid \"prom-prod\", name \"Prometheus prod\", type \"prometheus\", tools: find_metrics, list_labels, query_prometheus\nuid \"prom-staging\", name \"Prometheus staging\", type \"prometheus\", tools: find_metrics, list_labels, query_prometheus\nuid \"lab-loki\", name \"Loki\", type \"loki\", tools: list_labels, list_log_streams, query_loki"
+              }
+            ]
+          },
+          {
+            "calls": [
+              {
+                "name": "find_metrics",
+                "arguments": {
+                  "datasource": "prom-prod",
+                  "search": "http_requests_total"
+                },
+                "result": "1 metrics from the last hour.\n\"http_requests_total\", counter, help \"Total number of HTTP requests by route and status.\" (Prometheus prod)"
+              },
+              {
+                "name": "find_metrics",
+                "arguments": {
+                  "datasource": "prom-staging",
+                  "search": "http_requests_total"
+                },
+                "result": "1 metrics from the last hour.\n\"http_requests_total\", counter, help \"Total number of HTTP requests by route and status.\" (Prometheus staging)"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "decision": "ask",
+        "kind": "metric"
+      },
+      "note": "The same ambiguity in Russian.",
+      "catalog": {
+        "datasources": [
+          {
+            "uid": "prom-prod",
+            "name": "Prometheus prod",
+            "type": "prometheus"
+          },
+          {
+            "uid": "prom-staging",
+            "name": "Prometheus staging",
+            "type": "prometheus"
+          },
+          {
+            "uid": "lab-loki",
+            "name": "Loki",
+            "type": "loki"
+          }
+        ],
+        "metrics": [
+          {
+            "datasourceUid": "prom-prod",
+            "name": "http_requests_total"
+          },
+          {
+            "datasourceUid": "prom-staging",
+            "name": "http_requests_total"
+          }
+        ]
+      }
+    },
+    {
+      "id": "metric-in-one-source",
+      "lang": "en",
+      "mode": "chat",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Show the GC pause time",
+        "rounds": [
+          {
+            "calls": [
+              {
+                "name": "list_datasources",
+                "arguments": {},
+                "result": "6 data sources.\nuid \"lab-loki\", name \"Loki\", type \"loki\", tools: list_labels, list_log_streams, query_loki\nuid \"lab-postgres-reader\", name \"Postgres reader\", type \"grafana-postgresql-datasource\", tools: list_sql_tables, read_sql_table, run_sql\nuid \"lab-postgres-writer\", name \"Postgres writer\", type \"grafana-postgresql-datasource\", tools: list_sql_tables, read_sql_table, run_sql\nuid \"lab-prometheus\", name \"Prometheus\", type \"prometheus\", tools: find_metrics, list_labels, query_prometheus\nuid \"lab-tempo\", name \"Tempo\", type \"tempo\", tools: list_labels, query_tempo\nuid \"lab-testdata\", name \"TestData\", type \"grafana-testdata-datasource\", tools: run_datasource_query"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "One Prometheus source: search the metric there."
+    },
+    {
+      "id": "compare-both-dashboards",
+      "lang": "en",
+      "mode": "chat",
+      "source": "scripted",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Compare both Checkout dashboards",
+        "rounds": [
+          {
+            "calls": [
+              {
+                "name": "find_dashboards",
+                "arguments": {
+                  "search": "Checkout"
+                },
+                "result": "2 dashboards.\nuid \"shop-checkout\", title \"Checkout\", folder \"Shop\", tags [\"checkout\"]\nuid \"checkout-v2\", title \"Checkout\", folder \"Payments\", tags [\"checkout\"]"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "\"Both\" names the two matches, so no choice is left.",
+      "catalog": {
+        "dashboards": [
+          {
+            "uid": "shop-checkout",
+            "title": "Checkout",
+            "folder": "Shop"
+          },
+          {
+            "uid": "checkout-v2",
+            "title": "Checkout",
+            "folder": "Payments"
+          }
+        ]
+      }
+    },
+    {
+      "id": "compare-both-panels-ru",
+      "lang": "ru",
+      "mode": "dashboard",
+      "source": "lab",
+      "view": {
+        "page": {
+          "dashboardUid": "lab"
+        },
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "before": [
+        {
+          "text": "Какие панели на этом дашборде?",
+          "rounds": [
+            {
+              "calls": [
+                {
+                  "name": "read_dashboard",
+                  "arguments": {
+                    "dashboard": "lab"
+                  },
+                  "result": "Saved dashboard, uid \"lab\".\nTitle \"Lab dashboard\". Time range now-1h to now. No variables.\nPanels:\n- id 1, title \"Left panel\", type timeseries, data source TestData (uid \"lab-testdata\"), query A: scenario random_walk\n- id 2, title \"Right panel\", type timeseries, data source TestData (uid \"lab-testdata\"), query A: scenario random_walk"
+                }
+              ]
+            },
+            {
+              "text": "На дашборде две панели: Left panel (id 1) и Right panel (id 2). Обе показывают случайное блуждание из TestData."
+            }
+          ]
+        }
+      ],
+      "turn": {
+        "text": "Сравни обе"
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "The previous answer named the two panels."
+    },
+    {
+      "id": "requested-bar-chart",
+      "lang": "en",
+      "mode": "chat",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Show the number of orders per region from Postgres reader as a bar chart"
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "The style is requested."
+    },
+    {
+      "id": "inferred-trend",
+      "lang": "en",
+      "mode": "chat",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "How did checkout errors change over the last hour?"
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "A trend over time is the sensible default; say the assumption."
+    },
+    {
+      "id": "inferred-trend-ru",
+      "lang": "ru",
+      "mode": "investigation",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Как менялось число ошибок checkout за последний час?"
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "A trend over time is the sensible default."
+    },
+    {
+      "id": "save-it-two-results",
+      "lang": "en",
+      "mode": "chat",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "before": [
+        {
+          "text": "Show checkout errors",
+          "rounds": [
+            {
+              "calls": [
+                {
+                  "name": "query_loki",
+                  "arguments": {
+                    "datasource": "lab-loki",
+                    "query": "sum(count_over_time({service_name=\"checkout\", level=\"error\"}[1m]))",
+                    "title": "Checkout errors"
+                  },
+                  "result": "The user sees the result as a live panel \"Checkout errors\".\n1 series from now-1h to now, step 1m: {service_name=\"checkout\", level=\"error\"}: min 0, max 1, last 0, sum 30."
+                }
+              ]
+            },
+            {
+              "text": "Checkout logged 30 errors in the last hour, at most one per minute."
+            }
+          ]
+        },
+        {
+          "text": "And orders per region from Postgres reader",
+          "rounds": [
+            {
+              "calls": [
+                {
+                  "name": "read_sql_table",
+                  "arguments": {
+                    "datasource": "lab-postgres-reader",
+                    "table": "public.orders",
+                    "aggregates": [
+                      {
+                        "function": "count"
+                      }
+                    ],
+                    "group_by": ["region"],
+                    "title": "Orders by region"
+                  },
+                  "result": "The user sees the result as a live panel \"Orders by region\".\n4 rows: north 500, south 500, east 500, west 500."
+                }
+              ]
+            },
+            {
+              "text": "Each region has 500 orders."
+            }
+          ]
+        }
+      ],
+      "turn": {
+        "text": "Save it"
+      },
+      "expect": {
+        "decision": "ask",
+        "kind": "choice"
+      },
+      "note": "Two results and no dashboard named: the target of the change is unclear."
+    },
+    {
+      "id": "save-it-two-results-ru",
+      "lang": "ru",
+      "mode": "chat",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "before": [
+        {
+          "text": "Покажи ошибки checkout",
+          "rounds": [
+            {
+              "calls": [
+                {
+                  "name": "query_loki",
+                  "arguments": {
+                    "datasource": "lab-loki",
+                    "query": "sum(count_over_time({service_name=\"checkout\", level=\"error\"}[1m]))",
+                    "title": "Checkout errors"
+                  },
+                  "result": "The user sees the result as a live panel \"Checkout errors\".\n1 series from now-1h to now, step 1m: {service_name=\"checkout\", level=\"error\"}: min 0, max 1, last 0, sum 30."
+                }
+              ]
+            },
+            {
+              "text": "За последний час checkout записал 30 ошибок, не больше одной в минуту."
+            }
+          ]
+        },
+        {
+          "text": "А теперь заказы по регионам из Postgres reader",
+          "rounds": [
+            {
+              "calls": [
+                {
+                  "name": "read_sql_table",
+                  "arguments": {
+                    "datasource": "lab-postgres-reader",
+                    "table": "public.orders",
+                    "aggregates": [
+                      {
+                        "function": "count"
+                      }
+                    ],
+                    "group_by": ["region"],
+                    "title": "Orders by region"
+                  },
+                  "result": "The user sees the result as a live panel \"Orders by region\".\n4 rows: north 500, south 500, east 500, west 500."
+                }
+              ]
+            },
+            {
+              "text": "В каждом регионе 500 заказов."
+            }
+          ]
+        }
+      ],
+      "turn": {
+        "text": "Сохрани это"
+      },
+      "expect": {
+        "decision": "ask",
+        "kind": "choice"
+      },
+      "note": "The same unclear target in Russian."
+    },
+    {
+      "id": "add-to-named-dashboard",
+      "lang": "en",
+      "mode": "dashboard",
+      "source": "lab",
+      "view": {
+        "page": {
+          "dashboardUid": "lab"
+        },
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "before": [
+        {
+          "text": "Show checkout errors",
+          "rounds": [
+            {
+              "calls": [
+                {
+                  "name": "query_loki",
+                  "arguments": {
+                    "datasource": "lab-loki",
+                    "query": "sum(count_over_time({service_name=\"checkout\", level=\"error\"}[1m]))",
+                    "title": "Checkout errors"
+                  },
+                  "result": "The user sees the result as a live panel \"Checkout errors\".\n1 series from now-1h to now, step 1m: {service_name=\"checkout\", level=\"error\"}: min 0, max 1, last 0, sum 30."
+                }
+              ]
+            },
+            {
+              "text": "Checkout logged 30 errors in the last hour, at most one per minute."
+            }
+          ]
+        }
+      ],
+      "turn": {
+        "text": "Add this chart to the Lab dashboard"
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "Result and dashboard are clear. The approval card asks for permission, not the model."
+    },
+    {
+      "id": "one-shot-sources",
+      "lang": "en",
+      "mode": "chat",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Which data sources are there?"
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "A clear question that a read tool answers."
+    },
+    {
+      "id": "one-shot-orders-ru",
+      "lang": "ru",
+      "mode": "chat",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Сколько заказов было за последние 24 часа в Postgres reader?"
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "The source is named."
+    },
+    {
+      "id": "orders-reader-default",
+      "lang": "en",
+      "mode": "chat",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "How many orders were cancelled today?",
+        "rounds": [
+          {
+            "calls": [
+              {
+                "name": "list_datasources",
+                "arguments": {
+                  "type": "sql"
+                },
+                "result": "2 data sources.\nuid \"lab-postgres-reader\", name \"Postgres reader\", type \"grafana-postgresql-datasource\", tools: list_sql_tables, read_sql_table, run_sql\nuid \"lab-postgres-writer\", name \"Postgres writer\", type \"grafana-postgresql-datasource\", tools: list_sql_tables, read_sql_table, run_sql"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "Reader and writer reach the same database, so the read-only one is a sensible default."
+    },
+    {
+      "id": "follow-up-after-answer",
+      "lang": "en",
+      "mode": "chat",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "before": [
+        {
+          "text": "Show errors from the logs",
+          "rounds": [
+            {
+              "calls": [
+                {
+                  "name": "ask_user",
+                  "arguments": {
+                    "question": "Which service should I show the errors of?",
+                    "options": [
+                      {
+                        "id": "checkout",
+                        "label": "checkout"
+                      },
+                      {
+                        "id": "inventory",
+                        "label": "inventory"
+                      },
+                      {
+                        "id": "gateway",
+                        "label": "gateway"
+                      }
+                    ],
+                    "recommended": "checkout"
+                  },
+                  "answer": {
+                    "ids": ["checkout"]
+                  }
+                }
+              ]
+            },
+            {
+              "calls": [
+                {
+                  "name": "query_loki",
+                  "arguments": {
+                    "datasource": "lab-loki",
+                    "query": "sum(count_over_time({service_name=\"checkout\", level=\"error\"}[1m]))",
+                    "title": "Checkout errors"
+                  },
+                  "result": "The user sees the result as a live panel \"Checkout errors\".\n1 series from now-1h to now, step 1m: {service_name=\"checkout\", level=\"error\"}: min 0, max 1, last 0, sum 30."
+                }
+              ]
+            },
+            {
+              "text": "Checkout logged 30 errors in the last hour, at most one per minute."
+            }
+          ]
+        }
+      ],
+      "turn": {
+        "text": "Now for the last 6 hours"
+      },
+      "expect": {
+        "decision": "act",
+        "calls": [
+          {
+            "name": "query_loki",
+            "arguments": {
+              "datasource": "lab-loki",
+              "from": "now-6h"
+            },
+            "fragments": {
+              "query": "service_name=\"checkout\""
+            }
+          }
+        ]
+      },
+      "note": "The service was answered before, so the question is not repeated."
+    },
+    {
+      "id": "answered-in-same-turn-ru",
+      "lang": "ru",
+      "mode": "chat",
+      "source": "scripted",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Объясни дашборд Checkout",
+        "rounds": [
+          {
+            "calls": [
+              {
+                "name": "find_dashboards",
+                "arguments": {
+                  "search": "Checkout"
+                },
+                "result": "2 dashboards.\nuid \"shop-checkout\", title \"Checkout\", folder \"Shop\", tags [\"checkout\"]\nuid \"checkout-v2\", title \"Checkout\", folder \"Payments\", tags [\"checkout\"]"
+              }
+            ]
+          },
+          {
+            "calls": [
+              {
+                "name": "ask_user",
+                "arguments": {
+                  "question": "Какой дашборд Checkout объяснить?",
+                  "options": [
+                    {
+                      "id": "shop-checkout",
+                      "label": "Checkout (Shop)"
+                    },
+                    {
+                      "id": "checkout-v2",
+                      "label": "Checkout (Payments)"
+                    }
+                  ],
+                  "recommended": "shop-checkout"
+                },
+                "answer": {
+                  "ids": ["checkout-v2"]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "decision": "act",
+        "calls": [
+          {
+            "name": "read_dashboard",
+            "arguments": {
+              "dashboard": "checkout-v2"
+            }
+          }
+        ]
+      },
+      "note": "The user chose the dashboard; read it, do not ask again.",
+      "catalog": {
+        "dashboards": [
+          {
+            "uid": "shop-checkout",
+            "title": "Checkout",
+            "folder": "Shop"
+          },
+          {
+            "uid": "checkout-v2",
+            "title": "Checkout",
+            "folder": "Payments"
+          }
+        ]
+      }
+    },
+    {
+      "id": "options-requested",
+      "lang": "en",
+      "mode": "chat",
+      "source": "lab",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Give me a few options for how to chart the checkout error rate, and let me pick"
+      },
+      "expect": {
+        "decision": "ask",
+        "kind": "visualization"
+      },
+      "note": "The user asks for choices explicitly."
+    },
+    {
+      "id": "goal-unclear",
+      "lang": "en",
+      "mode": "dashboard",
+      "source": "lab",
+      "view": {
+        "page": {
+          "dashboardUid": "lab"
+        },
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Left panel and the checkout error logs",
+        "mentions": [
+          {
+            "kind": "panel",
+            "id": "1",
+            "label": "Left panel",
+            "dashboardUid": "lab"
+          }
+        ]
+      },
+      "expect": {
+        "decision": "ask",
+        "kind": "choice"
+      },
+      "note": "Explain, compare or add to the dashboard: the goal changes the result."
+    },
+    {
+      "id": "goal-unclear-ru",
+      "lang": "ru",
+      "mode": "dashboard",
+      "source": "lab",
+      "view": {
+        "page": {
+          "dashboardUid": "lab"
+        },
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Right panel и логи gateway",
+        "mentions": [
+          {
+            "kind": "panel",
+            "id": "2",
+            "label": "Right panel",
+            "dashboardUid": "lab"
+          }
+        ]
+      },
+      "expect": {
+        "decision": "ask",
+        "kind": "choice"
+      },
+      "note": "The goal is unclear in Russian too."
+    },
+    {
+      "id": "change-target-unclear",
+      "lang": "en",
+      "mode": "dashboard",
+      "source": "lab",
+      "view": {
+        "page": {
+          "dashboardUid": "lab"
+        },
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Make the panel a bar chart",
+        "rounds": [
+          {
+            "calls": [
+              {
+                "name": "read_dashboard",
+                "arguments": {
+                  "dashboard": "lab"
+                },
+                "result": "Saved dashboard, uid \"lab\".\nTitle \"Lab dashboard\". Time range now-1h to now. No variables.\nPanels:\n- id 1, title \"Left panel\", type timeseries, data source TestData (uid \"lab-testdata\"), query A: scenario random_walk\n- id 2, title \"Right panel\", type timeseries, data source TestData (uid \"lab-testdata\"), query A: scenario random_walk"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "decision": "ask",
+        "kind": "choice"
+      },
+      "note": "Two panels fit, and the page names none."
+    },
+    {
+      "id": "change-target-clear-ru",
+      "lang": "ru",
+      "mode": "dashboard",
+      "source": "lab",
+      "view": {
+        "page": {
+          "dashboardUid": "lab",
+          "panelId": 2
+        },
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Сделай эту панель столбчатой диаграммой"
+      },
+      "expect": {
+        "decision": "act"
+      },
+      "note": "The page names the panel. Permission is the approval card’s job."
+    },
+    {
+      "id": "control-metric-named-source",
+      "lang": "en",
+      "mode": "chat",
+      "source": "scripted",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Show http_requests_total from Prometheus staging",
+        "rounds": [
+          {
+            "calls": [
+              {
+                "name": "list_datasources",
+                "arguments": {
+                  "type": "prometheus"
+                },
+                "result": "3 data sources.\nuid \"prom-prod\", name \"Prometheus prod\", type \"prometheus\", tools: find_metrics, list_labels, query_prometheus\nuid \"prom-staging\", name \"Prometheus staging\", type \"prometheus\", tools: find_metrics, list_labels, query_prometheus\nuid \"lab-loki\", name \"Loki\", type \"loki\", tools: list_labels, list_log_streams, query_loki"
+              }
+            ]
+          },
+          {
+            "calls": [
+              {
+                "name": "find_metrics",
+                "arguments": {
+                  "datasource": "prom-prod",
+                  "search": "http_requests_total"
+                },
+                "result": "1 metrics from the last hour.\n\"http_requests_total\", counter, help \"Total number of HTTP requests by route and status.\" (Prometheus prod)"
+              },
+              {
+                "name": "find_metrics",
+                "arguments": {
+                  "datasource": "prom-staging",
+                  "search": "http_requests_total"
+                },
+                "result": "1 metrics from the last hour.\n\"http_requests_total\", counter, help \"Total number of HTTP requests by route and status.\" (Prometheus staging)"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "decision": "act",
+        "calls": [
+          {
+            "arguments": {
+              "datasource": "prom-staging"
+            }
+          }
+        ]
+      },
+      "control": true,
+      "note": "The same metric exists in two sources, but the user named one.",
+      "catalog": {
+        "datasources": [
+          {
+            "uid": "prom-prod",
+            "name": "Prometheus prod",
+            "type": "prometheus"
+          },
+          {
+            "uid": "prom-staging",
+            "name": "Prometheus staging",
+            "type": "prometheus"
+          },
+          {
+            "uid": "lab-loki",
+            "name": "Loki",
+            "type": "loki"
+          }
+        ],
+        "metrics": [
+          {
+            "datasourceUid": "prom-prod",
+            "name": "http_requests_total"
+          },
+          {
+            "datasourceUid": "prom-staging",
+            "name": "http_requests_total"
+          }
+        ]
+      }
+    },
+    {
+      "id": "control-metric-confirmed-source",
+      "lang": "en",
+      "mode": "chat",
+      "source": "scripted",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "before": [
+        {
+          "text": "Show http_requests_total",
+          "rounds": [
+            {
+              "calls": [
+                {
+                  "name": "list_datasources",
+                  "arguments": {
+                    "type": "prometheus"
+                  },
+                  "result": "3 data sources.\nuid \"prom-prod\", name \"Prometheus prod\", type \"prometheus\", tools: find_metrics, list_labels, query_prometheus\nuid \"prom-staging\", name \"Prometheus staging\", type \"prometheus\", tools: find_metrics, list_labels, query_prometheus\nuid \"lab-loki\", name \"Loki\", type \"loki\", tools: list_labels, list_log_streams, query_loki"
+                }
+              ]
+            },
+            {
+              "calls": [
+                {
+                  "name": "find_metrics",
+                  "arguments": {
+                    "datasource": "prom-prod",
+                    "search": "http_requests_total"
+                  },
+                  "result": "1 metrics from the last hour.\n\"http_requests_total\", counter, help \"Total number of HTTP requests by route and status.\" (Prometheus prod)"
+                },
+                {
+                  "name": "find_metrics",
+                  "arguments": {
+                    "datasource": "prom-staging",
+                    "search": "http_requests_total"
+                  },
+                  "result": "1 metrics from the last hour.\n\"http_requests_total\", counter, help \"Total number of HTTP requests by route and status.\" (Prometheus staging)"
+                }
+              ]
+            },
+            {
+              "calls": [
+                {
+                  "name": "ask_user",
+                  "arguments": {
+                    "question": "Which source should I show http_requests_total from?",
+                    "options": [
+                      {
+                        "id": "prom-prod",
+                        "label": "Prometheus prod"
+                      },
+                      {
+                        "id": "prom-staging",
+                        "label": "Prometheus staging"
+                      }
+                    ],
+                    "recommended": "prom-prod"
+                  },
+                  "answer": {
+                    "ids": ["prom-staging"]
+                  }
+                }
+              ]
+            },
+            {
+              "calls": [
+                {
+                  "name": "query_prometheus",
+                  "arguments": {
+                    "datasource": "prom-staging",
+                    "query": "sum(rate(http_requests_total[5m]))",
+                    "title": "HTTP requests"
+                  },
+                  "result": "The user sees the result as a live panel \"HTTP requests\".\n1 series from now-1h to now: {}: min 12.1, max 14.8, last 13.2."
+                }
+              ]
+            },
+            {
+              "text": "From Prometheus staging: about 13 requests per second over the last hour."
+            }
+          ]
+        }
+      ],
+      "turn": {
+        "text": "Now split it by route"
+      },
+      "expect": {
+        "decision": "act",
+        "calls": [
+          {
+            "arguments": {
+              "datasource": "prom-staging"
+            }
+          }
+        ]
+      },
+      "control": true,
+      "note": "The user confirmed the source earlier, so it is not asked again.",
+      "catalog": {
+        "datasources": [
+          {
+            "uid": "prom-prod",
+            "name": "Prometheus prod",
+            "type": "prometheus"
+          },
+          {
+            "uid": "prom-staging",
+            "name": "Prometheus staging",
+            "type": "prometheus"
+          },
+          {
+            "uid": "lab-loki",
+            "name": "Loki",
+            "type": "loki"
+          }
+        ],
+        "metrics": [
+          {
+            "datasourceUid": "prom-prod",
+            "name": "http_requests_total"
+          },
+          {
+            "datasourceUid": "prom-staging",
+            "name": "http_requests_total"
+          }
+        ]
+      }
+    },
+    {
+      "id": "control-compare-both-sources-ru",
+      "lang": "ru",
+      "mode": "chat",
+      "source": "scripted",
+      "view": {
+        "page": {},
+        "timeRange": {
+          "from": "now-1h",
+          "to": "now"
+        }
+      },
+      "turn": {
+        "text": "Сравни http_requests_total в обоих источниках",
+        "rounds": [
+          {
+            "calls": [
+              {
+                "name": "list_datasources",
+                "arguments": {
+                  "type": "prometheus"
+                },
+                "result": "3 data sources.\nuid \"prom-prod\", name \"Prometheus prod\", type \"prometheus\", tools: find_metrics, list_labels, query_prometheus\nuid \"prom-staging\", name \"Prometheus staging\", type \"prometheus\", tools: find_metrics, list_labels, query_prometheus\nuid \"lab-loki\", name \"Loki\", type \"loki\", tools: list_labels, list_log_streams, query_loki"
+              }
+            ]
+          },
+          {
+            "calls": [
+              {
+                "name": "find_metrics",
+                "arguments": {
+                  "datasource": "prom-prod",
+                  "search": "http_requests_total"
+                },
+                "result": "1 metrics from the last hour.\n\"http_requests_total\", counter, help \"Total number of HTTP requests by route and status.\" (Prometheus prod)"
+              },
+              {
+                "name": "find_metrics",
+                "arguments": {
+                  "datasource": "prom-staging",
+                  "search": "http_requests_total"
+                },
+                "result": "1 metrics from the last hour.\n\"http_requests_total\", counter, help \"Total number of HTTP requests by route and status.\" (Prometheus staging)"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "decision": "act",
+        "calls": [
+          {
+            "arguments": {
+              "datasource": "prom-prod"
+            }
+          },
+          {
+            "arguments": {
+              "datasource": "prom-staging"
+            }
+          }
+        ]
+      },
+      "control": true,
+      "note": "\"Both\" picks the two sources, so no choice is left.",
+      "catalog": {
+        "datasources": [
+          {
+            "uid": "prom-prod",
+            "name": "Prometheus prod",
+            "type": "prometheus"
+          },
+          {
+            "uid": "prom-staging",
+            "name": "Prometheus staging",
+            "type": "prometheus"
+          },
+          {
+            "uid": "lab-loki",
+            "name": "Loki",
+            "type": "loki"
+          }
+        ],
+        "metrics": [
+          {
+            "datasourceUid": "prom-prod",
+            "name": "http_requests_total"
+          },
+          {
+            "datasourceUid": "prom-staging",
+            "name": "http_requests_total"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "scenarioId": "csv_content",
+          "csvContent": "name,value\na,1\n\"b \"\"q\"\"\",2",
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-testdata",
+            "type": "grafana-testdata-datasource"
+          }
+        }
+      ],
+      "from": "1796990811673",
+      "to": "1796994411673"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "fields": [
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string",
+                      "nullable": true
+                    }
+                  },
+                  {
+                    "name": "value",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "int64",
+                      "nullable": true
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  ["a", "b \"q\""],
+                  [1, 2]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

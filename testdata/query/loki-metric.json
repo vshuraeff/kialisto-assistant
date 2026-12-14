@@ -1,0 +1,195 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 300000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-loki",
+            "type": "loki"
+          },
+          "expr": "sum by (level) (count_over_time({env=\"lab\"}[5m]))",
+          "queryType": "range",
+          "direction": "backward",
+          "maxLines": 100,
+          "editorMode": "code",
+          "step": "300s"
+        }
+      ],
+      "from": "1796990810494",
+      "to": "1796994410494"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "timeseries-multi",
+                  "typeVersion": [0, 1],
+                  "stats": [
+                    {
+                      "displayName": "Summary: bytes processed per second",
+                      "unit": "Bps",
+                      "value": 376053
+                    },
+                    {
+                      "displayName": "Summary: lines processed per second",
+                      "value": 4933
+                    },
+                    {
+                      "displayName": "Summary: total bytes processed",
+                      "unit": "decbytes",
+                      "value": 16008
+                    },
+                    {
+                      "displayName": "Summary: total lines processed",
+                      "value": 210
+                    },
+                    {
+                      "displayName": "Summary: exec time",
+                      "unit": "s",
+                      "value": 0.042568443
+                    },
+                    {
+                      "displayName": "Ingester: total reached",
+                      "value": 2
+                    },
+                    {
+                      "displayName": "Ingester: total chunks matched",
+                      "value": 6
+                    },
+                    {
+                      "displayName": "Ingester: total batches",
+                      "value": 4
+                    },
+                    {
+                      "displayName": "Ingester: total lines sent",
+                      "value": 210
+                    },
+                    {
+                      "displayName": "Ingester: head chunk bytes",
+                      "unit": "decbytes",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: head chunk lines",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: decompressed bytes",
+                      "unit": "decbytes",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: decompressed lines",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: compressed bytes",
+                      "unit": "decbytes",
+                      "value": 0
+                    },
+                    {
+                      "displayName": "Ingester: total duplicates",
+                      "value": 0
+                    }
+                  ],
+                  "executedQueryString": "Expr: sum by (level) (count_over_time({env=\"lab\"}[5m]))\nStep: 5m0s"
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 300000
+                    }
+                  },
+                  {
+                    "name": "Value",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64"
+                    },
+                    "labels": {
+                      "level": "error"
+                    },
+                    "config": {
+                      "displayNameFromDS": "{level=\"error\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [
+                    1796991000000, 1796991300000, 1796991600000, 1796991900000, 1796992200000, 1796992500000,
+                    1796992800000, 1796993100000, 1796993400000, 1796993700000, 1796994000000, 1796994300000,
+                    1796994600000
+                  ],
+                  [2, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 1]
+                ]
+              }
+            },
+            {
+              "schema": {
+                "refId": "A",
+                "meta": {
+                  "type": "timeseries-multi",
+                  "typeVersion": [0, 1],
+                  "executedQueryString": "Expr: sum by (level) (count_over_time({env=\"lab\"}[5m]))\nStep: 5m0s"
+                },
+                "fields": [
+                  {
+                    "name": "Time",
+                    "type": "time",
+                    "typeInfo": {
+                      "frame": "time.Time"
+                    },
+                    "config": {
+                      "interval": 300000
+                    }
+                  },
+                  {
+                    "name": "Value",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64"
+                    },
+                    "labels": {
+                      "level": "info"
+                    },
+                    "config": {
+                      "displayNameFromDS": "{level=\"info\"}"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [
+                    1796991000000, 1796991300000, 1796991600000, 1796991900000, 1796992200000, 1796992500000,
+                    1796992800000, 1796993100000, 1796993400000, 1796993700000, 1796994000000, 1796994300000,
+                    1796994600000
+                  ],
+                  [13, 16, 14, 16, 15, 14, 15, 16, 14, 16, 15, 14, 2]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

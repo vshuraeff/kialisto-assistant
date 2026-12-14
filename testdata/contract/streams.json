@@ -1,0 +1,2403 @@
+[
+  {
+    "name": "plain text with usage",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hel\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"lo\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+      "data: {\"id\":\"c1\",\"model\":\"example-model\",\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":3,\"total_tokens\":15,\"prompt_tokens_details\":{\"cached_tokens\":4}}}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": ""
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Hel"
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "lo"
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [],
+          "usage": {
+            "prompt_tokens": 12,
+            "completion_tokens": 3,
+            "total_tokens": 15
+          }
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "Hello",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": "stop",
+      "model": "example-model",
+      "usage": {
+        "prompt_tokens": 12,
+        "completion_tokens": 3,
+        "total_tokens": 15
+      }
+    }
+  },
+  {
+    "name": "several events in one chunk",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"!\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Hello"
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "!"
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "Hello!",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": "stop",
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "one event over several chunks",
+    "chunks": [
+      "da",
+      "ta: {\"id\":\"c1\",\"object\":\"cha",
+      "t.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}]}\n",
+      "\ndata: [DO",
+      "NE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Hello"
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "Hello",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": null,
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "characters cut between chunks",
+    "chunksBase64": [
+      "ZGF0YTogeyJpZCI6ImMxIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTc2NTQ0MzYwMCwibW9kZWwiOiJleGFtcGxlLW1vZGVsIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLQ",
+      "n9GA0LjQstC10YIg8J8=",
+      "kYsifSwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImMxIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTc2NTQ0MzYwMCwibW9kZWwiOiJleGFtcGxlLW1vZGVsIiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7fSwiZmluaXNoX3JlYXNvbiI6InN0b3AifV19CgpkYXRhOiBbRE9ORV0KCg=="
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Привет 👋"
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "Привет 👋",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": "stop",
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "CRLF, comments, other fields and no space after the colon",
+    "chunks": [
+      ": keep-alive\r\n\r\n",
+      "event: message\r\nid: 1\r\ndata:{\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":\"stop\"}]}\r",
+      "\n\r\n",
+      "retry: 100\r\n\r\ndata:[DONE]\r\n\r\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Hello"
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "Hello",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": "stop",
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "one event with several data lines",
+    "chunks": ["data: {\"choices\":[{\"delta\":\ndata: {\"content\":\"Hello\"}}]}\n\n", "data: [DONE]\n\n"],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Hello"
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "Hello",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": null
+    }
+  },
+  {
+    "name": "no DONE and no closing blank line",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Hello"
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      }
+    ],
+    "turn": {
+      "content": "Hello",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": "stop",
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "connection lost inside an event",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"function\":{\"name\":\"find\",\"arguments\":\"{\\\"text\\\":\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"choi"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_a",
+                    "function": {
+                      "name": "find",
+                      "arguments": "{\"text\":"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "malformed",
+        "reason": "invalid_json"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_a",
+          "type": "function",
+          "function": {
+            "name": "find",
+            "arguments": "{\"text\":"
+          }
+        }
+      ],
+      "finishReason": null,
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "text after DONE is ignored",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\ndata: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" again\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}]}\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Hello"
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "Hello",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": "stop",
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "reasoning under both field names",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"First\",\"content\":null},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning\":\", then\",\"content\":\"\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":null,\"reasoning\":\".\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Answer\"},\"finish_reason\":\"stop\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "reasoning_content": "First"
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "",
+                "reasoning_content": ", then"
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "reasoning_content": "."
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Answer"
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "Answer",
+      "reasoning": "First, then.",
+      "toolCalls": [],
+      "finishReason": "stop",
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "missing and unusable metadata",
+    "chunks": [
+      "data: {\"choices\":[{\"delta\":{\"content\":\"Hel\"}}],\"usage\":null}\n\n",
+      "data: {\"id\":7,\"model\":null,\"choices\":[{\"index\":null,\"delta\":{\"content\":\"lo\"},\"finish_reason\":\"\"}],\"usage\":{\"prompt_tokens\":5}}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":null,\"finish_reason\":\"length\"}]}\n\n",
+      "data: {\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":2}}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Hel"
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "lo"
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "length"
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [],
+          "usage": {
+            "prompt_tokens": 5,
+            "completion_tokens": 2,
+            "total_tokens": 7
+          }
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "Hello",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": "length",
+      "usage": {
+        "prompt_tokens": 5,
+        "completion_tokens": 2,
+        "total_tokens": 7
+      }
+    }
+  },
+  {
+    "name": "malformed frames between good ones",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":\n\n",
+      "data: [1]\n\n",
+      "data: {\"status\":\"ok\"}\n\n",
+      "data: {\"choices\":{}}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":5},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[\"find\"]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"name\":\"find\",\"arguments\":7}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"!\"},\"finish_reason\":\"stop\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Hello"
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "malformed",
+        "reason": "invalid_json"
+      },
+      {
+        "type": "malformed",
+        "reason": "invalid_shape"
+      },
+      {
+        "type": "malformed",
+        "reason": "invalid_shape"
+      },
+      {
+        "type": "malformed",
+        "reason": "invalid_shape"
+      },
+      {
+        "type": "malformed",
+        "reason": "invalid_shape"
+      },
+      {
+        "type": "malformed",
+        "reason": "invalid_shape"
+      },
+      {
+        "type": "malformed",
+        "reason": "invalid_shape"
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "!"
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "Hello!",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": "stop",
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "error frame of the plugin",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"error\":{\"code\":\"upstream_timeout\",\"message\":\"The model server stopped answering\"}}\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Hello"
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "error",
+        "error": {
+          "code": "upstream_timeout",
+          "message": "The model server stopped answering"
+        }
+      }
+    ],
+    "turn": {
+      "content": "Hello",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": null,
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "error frame of a model server",
+    "chunks": [
+      "data: {\"error\":{\"code\":500,\"message\":\"context is too long\",\"type\":\"server_error\"}}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}]}\n\n"
+    ],
+    "events": [
+      {
+        "type": "error",
+        "error": {
+          "code": "upstream_error",
+          "message": "context is too long"
+        }
+      }
+    ]
+  },
+  {
+    "name": "error frame with text only",
+    "chunks": ["data: {\"error\":\"model not loaded\"}\n\n"],
+    "events": [
+      {
+        "type": "error",
+        "error": {
+          "code": "upstream_error",
+          "message": "model not loaded"
+        }
+      }
+    ]
+  },
+  {
+    "name": "error frame without a message",
+    "chunks": ["data: {\"error\":{}}\n\n"],
+    "events": [
+      {
+        "type": "error",
+        "error": {
+          "code": "upstream_error",
+          "message": "The model server reported an error"
+        }
+      }
+    ]
+  },
+  {
+    "name": "tool call arguments split over frames",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"type\":\"function\",\"function\":{\"name\":\"query\",\"arguments\":\"\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"expr\\\":\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"up\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_a",
+                    "function": {
+                      "name": "query",
+                      "arguments": ""
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "arguments": "{\"expr\":"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "arguments": "\"up\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "tool_calls"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_a",
+          "type": "function",
+          "function": {
+            "name": "query",
+            "arguments": "{\"expr\":\"up\"}"
+          }
+        }
+      ],
+      "finishReason": "tool_calls",
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "two tool calls with mixed pieces",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"function\":{\"name\":\"query\",\"arguments\":\"{\\\"a\\\"\"}},{\"index\":1,\"id\":\"call_b\",\"function\":{\"name\":\"query\",\"arguments\":\"{\\\"b\\\"\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"function\":{\"arguments\":\":2}\"}},{\"index\":0,\"function\":{\"arguments\":\":1}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_a",
+                    "function": {
+                      "name": "query",
+                      "arguments": "{\"a\""
+                    }
+                  },
+                  {
+                    "index": 1,
+                    "id": "call_b",
+                    "function": {
+                      "name": "query",
+                      "arguments": "{\"b\""
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 1,
+                    "function": {
+                      "arguments": ":2}"
+                    }
+                  },
+                  {
+                    "index": 0,
+                    "function": {
+                      "arguments": ":1}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": "tool_calls"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_a",
+          "type": "function",
+          "function": {
+            "name": "query",
+            "arguments": "{\"a\":1}"
+          }
+        },
+        {
+          "id": "call_b",
+          "type": "function",
+          "function": {
+            "name": "query",
+            "arguments": "{\"b\":2}"
+          }
+        }
+      ],
+      "finishReason": "tool_calls",
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "tool calls without index and id",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"function\":{\"name\":\"query\",\"arguments\":\"{\\\"expr\\\":\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"function\":{\"arguments\":\"\\\"up\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"function\":{\"name\":\"query\",\"arguments\":\"{\\\"expr\\\":\\\"down\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"function\":{\"name\":\"find\"}}]},\"finish_reason\":\"stop\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "function": {
+                      "name": "query",
+                      "arguments": "{\"expr\":"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "function": {
+                      "arguments": "\"up\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "function": {
+                      "name": "query",
+                      "arguments": "{\"expr\":\"down\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "function": {
+                      "name": "find"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "type": "function",
+          "function": {
+            "name": "query",
+            "arguments": "{\"expr\":\"up\"}"
+          }
+        },
+        {
+          "id": "call_1",
+          "type": "function",
+          "function": {
+            "name": "query",
+            "arguments": "{\"expr\":\"down\"}"
+          }
+        },
+        {
+          "id": "call_2",
+          "type": "function",
+          "function": {
+            "name": "find",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "finishReason": "stop",
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "tool calls that share one index",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"function\":{\"name\":\"find\",\"arguments\":\"{\\\"text\\\":\\\"a\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_b\",\"function\":{\"name\":\"find\",\"arguments\":\"{\\\"text\\\":\\\"b\\\"}\"}}]},\"finish_reason\":\"stop\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_a",
+                    "function": {
+                      "name": "find",
+                      "arguments": "{\"text\":\"a\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_b",
+                    "function": {
+                      "name": "find",
+                      "arguments": "{\"text\":\"b\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_a",
+          "type": "function",
+          "function": {
+            "name": "find",
+            "arguments": "{\"text\":\"a\"}"
+          }
+        },
+        {
+          "id": "call_b",
+          "type": "function",
+          "function": {
+            "name": "find",
+            "arguments": "{\"text\":\"b\"}"
+          }
+        }
+      ],
+      "finishReason": "stop",
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "name repeated in every piece",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"function\":{\"name\":\"find\",\"arguments\":\"{\\\"text\\\"\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"function\":{\"name\":\"find\",\"arguments\":\":\\\"a\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "function": {
+                      "name": "find",
+                      "arguments": "{\"text\""
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "function": {
+                      "name": "find",
+                      "arguments": ":\"a\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "type": "function",
+          "function": {
+            "name": "find",
+            "arguments": "{\"text\":\"a\"}"
+          }
+        }
+      ],
+      "finishReason": null,
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "a new id in every piece",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"id\":\"call_a\",\"function\":{\"name\":\"find\",\"arguments\":\"{\\\"text\\\"\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"id\":\"call_x\",\"function\":{\"name\":null,\"arguments\":\":\\\"a\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "id": "call_a",
+                    "function": {
+                      "name": "find",
+                      "arguments": "{\"text\""
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "id": "call_x",
+                    "function": {
+                      "arguments": ":\"a\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_a",
+          "type": "function",
+          "function": {
+            "name": "find",
+            "arguments": "{\"text\":\"a\"}"
+          }
+        }
+      ],
+      "finishReason": null,
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "tool call arguments as an object",
+    "chunks": [
+      "data: {\"id\":\"c1\",\"object\":\"chat.completion.chunk\",\"created\":1765443600,\"model\":\"example-model\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"\",\"function\":{\"name\":\"find\",\"arguments\":{\"text\":\"a\",\"limit\":5}}}]},\"finish_reason\":\"stop\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "id": "c1",
+          "model": "example-model",
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "name": "find",
+                      "arguments": "{\"text\":\"a\",\"limit\":5}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "type": "function",
+          "function": {
+            "name": "find",
+            "arguments": "{\"text\":\"a\",\"limit\":5}"
+          }
+        }
+      ],
+      "finishReason": "stop",
+      "model": "example-model"
+    }
+  },
+  {
+    "name": "older id after its index was reused",
+    "chunks": [
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"function\":{\"name\":\"find\",\"arguments\":\"{\\\"text\\\":\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_b\",\"function\":{\"name\":\"query\",\"arguments\":\"{\\\"expr\\\":\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"function\":{\"arguments\":\"\\\"a\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"up\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_a",
+                    "function": {
+                      "name": "find",
+                      "arguments": "{\"text\":"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_b",
+                    "function": {
+                      "name": "query",
+                      "arguments": "{\"expr\":"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_a",
+                    "function": {
+                      "arguments": "\"a\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "arguments": "\"up\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "tool_calls"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_a",
+          "type": "function",
+          "function": {
+            "name": "find",
+            "arguments": "{\"text\":\"a\"}"
+          }
+        },
+        {
+          "id": "call_b",
+          "type": "function",
+          "function": {
+            "name": "query",
+            "arguments": "{\"expr\":\"up\"}"
+          }
+        }
+      ],
+      "finishReason": "tool_calls"
+    }
+  },
+  {
+    "name": "index that comes late, with a known id",
+    "chunks": [
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"id\":\"call_a\",\"function\":{\"name\":\"find\",\"arguments\":\"{\\\"text\\\"\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"id\":\"call_b\",\"function\":{\"name\":\"query\",\"arguments\":\"{\\\"expr\\\"\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"function\":{\"arguments\":\":\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"id\":\"call_b\",\"function\":{\"arguments\":\":\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"a\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"function\":{\"arguments\":\"\\\"up\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "id": "call_a",
+                    "function": {
+                      "name": "find",
+                      "arguments": "{\"text\""
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "id": "call_b",
+                    "function": {
+                      "name": "query",
+                      "arguments": "{\"expr\""
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_a",
+                    "function": {
+                      "arguments": ":"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 1,
+                    "id": "call_b",
+                    "function": {
+                      "arguments": ":"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "arguments": "\"a\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 1,
+                    "function": {
+                      "arguments": "\"up\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "tool_calls"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_a",
+          "type": "function",
+          "function": {
+            "name": "find",
+            "arguments": "{\"text\":\"a\"}"
+          }
+        },
+        {
+          "id": "call_b",
+          "type": "function",
+          "function": {
+            "name": "query",
+            "arguments": "{\"expr\":\"up\"}"
+          }
+        }
+      ],
+      "finishReason": "tool_calls"
+    }
+  },
+  {
+    "name": "index that comes late, without an id",
+    "chunks": [
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"function\":{\"name\":\"find\",\"arguments\":\"{\\\"text\\\"\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\":\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"a\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "function": {
+                      "name": "find",
+                      "arguments": "{\"text\""
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "arguments": ":"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "arguments": "\"a\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "tool_calls"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "type": "function",
+          "function": {
+            "name": "find",
+            "arguments": "{\"text\":\"a\"}"
+          }
+        }
+      ],
+      "finishReason": "tool_calls"
+    }
+  },
+  {
+    "name": "name in two pieces, with an id that comes late",
+    "chunks": [
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"name\":\"list_\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"function\":{\"name\":\"metrics\",\"arguments\":\"\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"id\":\"call_a\",\"function\":{\"arguments\":\"{\\\"match\\\":\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"up\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "name": "list_"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_a",
+                    "function": {
+                      "name": "metrics",
+                      "arguments": ""
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "id": "call_a",
+                    "function": {
+                      "arguments": "{\"match\":"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "arguments": "\"up\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "tool_calls"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_a",
+          "type": "function",
+          "function": {
+            "name": "list_metrics",
+            "arguments": "{\"match\":\"up\"}"
+          }
+        }
+      ],
+      "finishReason": "tool_calls"
+    }
+  },
+  {
+    "name": "name repeated on one index",
+    "chunks": [
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"function\":{\"name\":\"list_metrics\",\"arguments\":\"\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"name\":\"list_metrics\",\"arguments\":\"{\\\"match\\\":\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"function\":{\"name\":\"list_metrics\",\"arguments\":\"\\\"up\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_a",
+                    "function": {
+                      "name": "list_metrics",
+                      "arguments": ""
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "name": "list_metrics",
+                      "arguments": "{\"match\":"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_a",
+                    "function": {
+                      "name": "list_metrics",
+                      "arguments": "\"up\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "tool_calls"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_a",
+          "type": "function",
+          "function": {
+            "name": "list_metrics",
+            "arguments": "{\"match\":\"up\"}"
+          }
+        }
+      ],
+      "finishReason": "tool_calls"
+    }
+  },
+  {
+    "name": "name that grows in every piece",
+    "chunks": [
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"function\":{\"name\":\"list\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_a\",\"function\":{\"name\":\"list_met\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"name\":\"list_metrics\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_a",
+                    "function": {
+                      "name": "list"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_a",
+                    "function": {
+                      "name": "list_met"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "name": "list_metrics"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "arguments": "{}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "tool_calls"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_a",
+          "type": "function",
+          "function": {
+            "name": "list_metrics",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "finishReason": "tool_calls"
+    }
+  },
+  {
+    "name": "new call on one index after the arguments",
+    "chunks": [
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"name\":\"find\",\"arguments\":\"{\\\"text\\\":\\\"a\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"name\":\"query\",\"arguments\":\"{\\\"expr\\\":\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"up\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "name": "find",
+                      "arguments": "{\"text\":\"a\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "name": "query",
+                      "arguments": "{\"expr\":"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "arguments": "\"up\"}"
+                    }
+                  }
+                ]
+              },
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {},
+              "finish_reason": "tool_calls"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "",
+      "reasoning": "",
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "type": "function",
+          "function": {
+            "name": "find",
+            "arguments": "{\"text\":\"a\"}"
+          }
+        },
+        {
+          "id": "call_1",
+          "type": "function",
+          "function": {
+            "name": "query",
+            "arguments": "{\"expr\":\"up\"}"
+          }
+        }
+      ],
+      "finishReason": "tool_calls"
+    }
+  },
+  {
+    "name": "byte order mark before the first event",
+    "chunksBase64": [
+      "77s=",
+      "v2RhdGE6IHsiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiJIZWxsbyJ9LCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XX0KCmRhdGE6IFtET05FXQoK"
+    ],
+    "events": [
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Hello"
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "Hello",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": "stop"
+    }
+  },
+  {
+    "name": "DONE only with ASCII white space around it",
+    "chunks": [
+      "data: [DONE] \n\n",
+      "data: [DONE]\n\n",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":\"stop\"}]}\n\n",
+      "data:  [DONE]\t\n\n"
+    ],
+    "events": [
+      {
+        "type": "malformed",
+        "reason": "invalid_json"
+      },
+      {
+        "type": "malformed",
+        "reason": "invalid_json"
+      },
+      {
+        "type": "chunk",
+        "chunk": {
+          "choices": [
+            {
+              "index": 0,
+              "delta": {
+                "content": "Hello"
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      },
+      {
+        "type": "done"
+      }
+    ],
+    "turn": {
+      "content": "Hello",
+      "reasoning": "",
+      "toolCalls": [],
+      "finishReason": "stop"
+    }
+  }
+]

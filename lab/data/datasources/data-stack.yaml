@@ -1,0 +1,46 @@
+apiVersion: 1
+
+# all hosts are service names of docker-compose.data.yaml
+datasources:
+  - name: Prometheus
+    uid: lab-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    jsonData:
+      timeInterval: 15s
+
+  - name: Loki
+    uid: lab-loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+
+  - name: Tempo
+    uid: lab-tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+
+  # the lab database trusts the compose network, so no password is set
+  - name: Postgres reader
+    uid: lab-postgres-reader
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: lab_reader
+    jsonData:
+      database: lab
+      sslmode: disable
+      postgresVersion: 1700
+
+  - name: Postgres writer
+    uid: lab-postgres-writer
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: lab_writer
+    jsonData:
+      database: lab
+      sslmode: disable
+      postgresVersion: 1700

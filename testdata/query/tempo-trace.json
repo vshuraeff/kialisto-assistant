@@ -1,0 +1,220 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/ds/query",
+    "body": {
+      "queries": [
+        {
+          "intervalMs": 20000,
+          "maxDataPoints": 1000,
+          "refId": "A",
+          "datasource": {
+            "uid": "lab-tempo",
+            "type": "tempo"
+          },
+          "queryType": "traceId",
+          "query": "6b1bf5220000000000000001"
+        }
+      ],
+      "from": "1796990811761",
+      "to": "1796994411761"
+    },
+    "status": 200,
+    "answer": {
+      "results": {
+        "A": {
+          "status": 200,
+          "frames": [
+            {
+              "schema": {
+                "name": "Trace",
+                "refId": "A",
+                "meta": {
+                  "typeVersion": [0, 0],
+                  "custom": {
+                    "message": "",
+                    "partial": false
+                  },
+                  "preferredVisualisationType": "trace"
+                },
+                "fields": [
+                  {
+                    "name": "traceID",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "spanID",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "parentSpanID",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "operationName",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "serviceName",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "serviceNamespace",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "kind",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "statusCode",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "int64"
+                    }
+                  },
+                  {
+                    "name": "statusMessage",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "instrumentationLibraryName",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "instrumentationLibraryVersion",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "traceState",
+                    "type": "string",
+                    "typeInfo": {
+                      "frame": "string"
+                    }
+                  },
+                  {
+                    "name": "serviceTags",
+                    "type": "other",
+                    "typeInfo": {
+                      "frame": "json.RawMessage"
+                    }
+                  },
+                  {
+                    "name": "startTime",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64"
+                    }
+                  },
+                  {
+                    "name": "duration",
+                    "type": "number",
+                    "typeInfo": {
+                      "frame": "float64"
+                    }
+                  },
+                  {
+                    "name": "logs",
+                    "type": "other",
+                    "typeInfo": {
+                      "frame": "json.RawMessage"
+                    }
+                  },
+                  {
+                    "name": "references",
+                    "type": "other",
+                    "typeInfo": {
+                      "frame": "json.RawMessage"
+                    }
+                  },
+                  {
+                    "name": "tags",
+                    "type": "other",
+                    "typeInfo": {
+                      "frame": "json.RawMessage"
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "values": [
+                  [
+                    "000000006b1bf5220000000000000001",
+                    "000000006b1bf5220000000000000001",
+                    "000000006b1bf5220000000000000001"
+                  ],
+                  ["0000000000000001", "0000000000000002", "0000000000000003"],
+                  ["", "0000000000000001", "0000000000000002"],
+                  ["GET /orders", "list orders", "select orders"],
+                  ["web", "api", "db"],
+                  ["", "", ""],
+                  ["server", "server", "client"],
+                  [2, 2, 1],
+                  ["", "", ""],
+                  ["lab-seed", "lab-seed", "lab-seed"],
+                  ["", "", ""],
+                  ["", "", ""],
+                  [
+                    [
+                      {
+                        "value": "web",
+                        "key": "service.name"
+                      }
+                    ],
+                    [
+                      {
+                        "value": "api",
+                        "key": "service.name"
+                      }
+                    ],
+                    [
+                      {
+                        "value": "db",
+                        "key": "service.name"
+                      }
+                    ]
+                  ],
+                  [1796994238000, 1796994238005, 1796994238009.9998],
+                  [90, 75, 50],
+                  [null, null, null],
+                  [null, null, null],
+                  [[], [], []]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

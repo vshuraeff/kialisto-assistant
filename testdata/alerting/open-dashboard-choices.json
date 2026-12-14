@@ -1,0 +1,140 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/dashboards/uid/u11-choices",
+    "status": 200,
+    "answer": {
+      "meta": {
+        "type": "db",
+        "canSave": true,
+        "canEdit": true,
+        "canAdmin": true,
+        "canStar": true,
+        "canDelete": true,
+        "slug": "vars-u11-choices",
+        "url": "/d/u11-choices/vars-u11-choices",
+        "expires": "0001-01-01T00:00:00Z",
+        "created": "2026-12-11T16:57:20Z",
+        "updated": "2026-12-11T16:57:20Z",
+        "updatedBy": "admin",
+        "createdBy": "admin",
+        "version": 1,
+        "hasAcl": false,
+        "isFolder": false,
+        "apiVersion": "v0alpha1",
+        "folderId": 1230463809720320,
+        "folderUid": "f-u11",
+        "folderTitle": "Payments alerts",
+        "folderUrl": "/dashboards/f/f-u11/payments-alerts",
+        "provisioned": false,
+        "provisionedExternalId": "",
+        "annotationsPermissions": {
+          "dashboard": {
+            "canAdd": true,
+            "canEdit": true,
+            "canDelete": true
+          }
+        }
+      },
+      "dashboard": {
+        "id": 1230537029791744,
+        "panels": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "lab-prometheus"
+            },
+            "gridPos": {
+              "h": 8,
+              "w": 12,
+              "x": 0,
+              "y": 0
+            },
+            "id": 1,
+            "targets": [
+              {
+                "expr": "up{job=~\"$job\"}",
+                "refId": "A"
+              }
+            ],
+            "title": "P",
+            "type": "timeseries"
+          }
+        ],
+        "schemaVersion": 41,
+        "templating": {
+          "list": [
+            {
+              "current": {
+                "text": "prod",
+                "value": "prod"
+              },
+              "name": "env",
+              "options": [
+                {
+                  "selected": true,
+                  "text": "prod",
+                  "value": "prod"
+                },
+                {
+                  "selected": false,
+                  "text": "stage",
+                  "value": "stage"
+                }
+              ],
+              "query": "prod,stage",
+              "type": "custom"
+            },
+            {
+              "current": {
+                "text": ["loki"],
+                "value": ["loki"]
+              },
+              "includeAll": true,
+              "multi": true,
+              "name": "job",
+              "options": [
+                {
+                  "selected": false,
+                  "text": "All",
+                  "value": "$__all"
+                },
+                {
+                  "selected": true,
+                  "text": "loki",
+                  "value": "loki"
+                },
+                {
+                  "selected": false,
+                  "text": "tempo",
+                  "value": "tempo"
+                },
+                {
+                  "selected": false,
+                  "text": "grafana",
+                  "value": "grafana"
+                }
+              ],
+              "query": "loki,tempo,grafana",
+              "type": "custom"
+            },
+            {
+              "current": {},
+              "datasource": {
+                "type": "prometheus",
+                "uid": "lab-prometheus"
+              },
+              "name": "region",
+              "options": [],
+              "query": "label_values(up, job)",
+              "type": "query"
+            }
+          ]
+        },
+        "title": "Vars u11-choices",
+        "uid": "u11-choices",
+        "version": 1
+      }
+    }
+  }
+]

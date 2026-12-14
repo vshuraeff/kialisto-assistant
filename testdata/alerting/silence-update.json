@@ -1,0 +1,115 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/alertmanager/grafana/api/v2/silence/45bdf5a6-7afc-49d0-94a4-00e2a47eef09",
+    "status": 200,
+    "answer": {
+      "comment": "Planned work",
+      "createdBy": "u11-editor",
+      "endsAt": "2026-12-11T18:02:20.717Z",
+      "id": "45bdf5a6-7afc-49d0-94a4-00e2a47eef09",
+      "matchers": [
+        {
+          "isEqual": true,
+          "isRegex": false,
+          "name": "__alert_rule_uid__",
+          "value": "046153d53c5bfd38"
+        },
+        {
+          "isEqual": true,
+          "isRegex": true,
+          "name": "job",
+          "value": "prometheus|loki"
+        },
+        {
+          "isEqual": false,
+          "isRegex": false,
+          "name": "instance",
+          "value": ""
+        }
+      ],
+      "startsAt": "2026-12-11T16:02:21.006Z",
+      "status": {
+        "state": "active"
+      },
+      "updatedAt": "2026-12-11T16:02:21.006Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/alertmanager/grafana/api/v2/alerts?filter=__alert_rule_uid__%3D%22046153d53c5bfd38%22&filter=job%3D%7E%22prometheus%7Cloki%22&filter=instance%21%3D%22%22",
+    "status": 200,
+    "answer": []
+  },
+  {
+    "method": "GET",
+    "path": "/api/alertmanager/grafana/api/v2/silence/45bdf5a6-7afc-49d0-94a4-00e2a47eef09",
+    "status": 200,
+    "answer": {
+      "comment": "Planned work",
+      "createdBy": "u11-editor",
+      "endsAt": "2026-12-11T18:02:20.717Z",
+      "id": "45bdf5a6-7afc-49d0-94a4-00e2a47eef09",
+      "matchers": [
+        {
+          "isEqual": true,
+          "isRegex": false,
+          "name": "__alert_rule_uid__",
+          "value": "046153d53c5bfd38"
+        },
+        {
+          "isEqual": true,
+          "isRegex": true,
+          "name": "job",
+          "value": "prometheus|loki"
+        },
+        {
+          "isEqual": false,
+          "isRegex": false,
+          "name": "instance",
+          "value": ""
+        }
+      ],
+      "startsAt": "2026-12-11T16:02:21.006Z",
+      "status": {
+        "state": "active"
+      },
+      "updatedAt": "2026-12-11T16:02:21.006Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/alertmanager/grafana/api/v2/silences",
+    "body": {
+      "id": "45bdf5a6-7afc-49d0-94a4-00e2a47eef09",
+      "matchers": [
+        {
+          "name": "__alert_rule_uid__",
+          "value": "046153d53c5bfd38",
+          "isRegex": false,
+          "isEqual": true
+        },
+        {
+          "name": "job",
+          "value": "prometheus|loki",
+          "isRegex": true,
+          "isEqual": true
+        },
+        {
+          "name": "instance",
+          "value": "",
+          "isRegex": false,
+          "isEqual": false
+        }
+      ],
+      "startsAt": "2026-12-11T16:02:21.006Z",
+      "endsAt": "2026-12-11T21:02:38.738Z",
+      "createdBy": "u11-editor",
+      "comment": "Planned work"
+    },
+    "status": 200,
+    "answer": {
+      "silenceID": "45bdf5a6-7afc-49d0-94a4-00e2a47eef09"
+    }
+  }
+]

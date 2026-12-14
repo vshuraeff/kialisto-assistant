@@ -1,0 +1,27 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/datasources/uid/lab-loki/resources/series?start=1796990810064000000&end=1796994410064000000&match%5B%5D=%7Benv%3D%22lab%22%7D",
+    "status": 200,
+    "answer": {
+      "status": "success",
+      "data": [
+        {
+          "env": "lab",
+          "level": "info",
+          "service_name": "checkout"
+        },
+        {
+          "env": "lab",
+          "level": "error",
+          "service_name": "checkout"
+        },
+        {
+          "env": "lab",
+          "level": "info",
+          "service_name": "inventory"
+        }
+      ]
+    }
+  }
+]

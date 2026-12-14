@@ -1,0 +1,11 @@
+[install]
+minimumReleaseAge = 259200
+ignoreScripts = true
+
+[run]
+# Run dependency CLIs with Bun even when their shebang requests node.
+bun = true
+
+[test]
+isolate = true
+preload = ["./test/setup.ts"]

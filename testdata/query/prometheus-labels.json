@@ -1,0 +1,11 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/datasources/uid/lab-prometheus/resources/api/v1/labels?start=1796990808&end=1796994409&limit=1000&match%5B%5D=up",
+    "status": 200,
+    "answer": {
+      "status": "success",
+      "data": ["__name__", "instance", "job"]
+    }
+  }
+]

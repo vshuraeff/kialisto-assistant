@@ -1,0 +1,131 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/dashboards/uid/u11-vars",
+    "status": 200,
+    "answer": {
+      "meta": {
+        "type": "db",
+        "canSave": true,
+        "canEdit": true,
+        "canAdmin": true,
+        "canStar": true,
+        "canDelete": true,
+        "slug": "variables-and-3c-b3e-more3c-b3e",
+        "url": "/d/u11-vars/variables-and-3c-b3e-more3c-b3e",
+        "expires": "0001-01-01T00:00:00Z",
+        "created": "2026-12-11T16:05:07Z",
+        "updated": "2026-12-11T16:05:07Z",
+        "updatedBy": "admin",
+        "createdBy": "admin",
+        "version": 1,
+        "hasAcl": false,
+        "isFolder": false,
+        "apiVersion": "v0alpha1",
+        "folderId": 1216277281906688,
+        "folderUid": "f-u11",
+        "folderTitle": "Payments alerts",
+        "folderUrl": "/dashboards/f/f-u11/payments-alerts",
+        "provisioned": false,
+        "provisionedExternalId": "",
+        "annotationsPermissions": {
+          "dashboard": {
+            "canAdd": true,
+            "canEdit": true,
+            "canDelete": true
+          }
+        }
+      },
+      "dashboard": {
+        "id": 1217397663346688,
+        "panels": [
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "lab-prometheus"
+            },
+            "gridPos": {
+              "h": 8,
+              "w": 12,
+              "x": 0,
+              "y": 0
+            },
+            "id": 4,
+            "targets": [
+              {
+                "expr": "up",
+                "refId": "A"
+              }
+            ],
+            "title": "P4",
+            "type": "timeseries"
+          },
+          {
+            "collapsed": true,
+            "gridPos": {
+              "h": 1,
+              "w": 24,
+              "x": 0,
+              "y": 8
+            },
+            "id": 7,
+            "panels": [
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "lab-prometheus"
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 0,
+                  "y": 9
+                },
+                "id": 8,
+                "targets": [
+                  {
+                    "expr": "up",
+                    "refId": "A"
+                  }
+                ],
+                "title": "P8",
+                "type": "stat"
+              }
+            ],
+            "title": "Row",
+            "type": "row"
+          }
+        ],
+        "schemaVersion": 41,
+        "templating": {
+          "list": [
+            {
+              "current": {
+                "text": "prod",
+                "value": "prod"
+              },
+              "name": "env",
+              "options": [],
+              "query": "prod,stage",
+              "type": "custom"
+            },
+            {
+              "current": {
+                "text": ["loki"],
+                "value": ["loki"]
+              },
+              "multi": true,
+              "name": "job",
+              "options": [],
+              "query": "loki,tempo",
+              "type": "custom"
+            }
+          ]
+        },
+        "title": "Variables & <b>more</b>",
+        "uid": "u11-vars",
+        "version": 1
+      }
+    }
+  }
+]

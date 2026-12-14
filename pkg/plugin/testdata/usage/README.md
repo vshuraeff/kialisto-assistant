@@ -1,0 +1,19 @@
+# Provider usage samples
+
+Checked 2026-12-12. The JSON files keep the documented accounting fields and omit unrelated content. Each example stands alone. The stream array keeps the two usage events in wire order.
+
+The Sonnet 5.5 entry uses the reported example rates and a synthetic one-hour rate of $4 per million writes.
+The ledger tests reconstruct four requests with synthetic metadata. For GPT-6.2 Sol,
+[prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching/) reports reads and writes
+separately within input. A missing write count contributes zero writes.
+
+| File                            | Source and expected interpretation                                                                                                                                                                                                                                                           |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| openai-chat.json                | [Chat completion](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) with 19 input and 10 output tokens. Reuse this usage shape for [Ollama compatibility](https://docs.ollama.com/api/openai-compatibility). The numbers come from OpenAI. |
+| openai-responses-completed.json | [Responses stream](https://developers.openai.com/api/reference/resources/responses/methods/create) with 37 input and 11 output tokens in the completed event.                                                                                                                                |
+| openai-responses-reasoning.json | [Responses object](https://developers.openai.com/api/reference/resources/responses/methods/create) with 832 reasoning tokens included in 1035 output tokens.                                                                                                                                 |
+| openrouter-chat.json            | [Chat usage chunk](https://openrouter.ai/docs/cookbook/administration/usage-accounting) with 100 writes among 194 prompt tokens. The account charge is 0.95 credits.                                                                                                                         |
+| anthropic-stream.json           | [Messages stream](https://platform.claude.com/docs/en/build-with-claude/streaming) ending at 10682 input and 510 output tokens. The delta replaces the initial counts.                                                                                                                       |
+| anthropic-cache.json            | [Mixed cache lifetimes](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) with 4096 total input tokens including 1800 reads and 248 writes.                                                                                                                              |
+| ollama-native.json              | [Native chat](https://docs.ollama.com/api/chat) with 11 prompt and 18 generated tokens.                                                                                                                                                                                                      |
+| openrouter-models.json          | [Public catalog](https://openrouter.ai/api/v1/models) projected to id, canonical slug and pricing. The batch variant shares a slug with the base model. The base model's higher rates apply above 272000 prompt tokens.                                                                      |

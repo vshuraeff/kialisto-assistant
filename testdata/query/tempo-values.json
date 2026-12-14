@@ -1,0 +1,18 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/datasources/uid/lab-tempo/resources/tag-values?tag=name&start=1796990809&end=1796994410&limit=1000&q=%7Bresource.service.name%3D%22api%22%7D",
+    "status": 200,
+    "answer": {
+      "tagValues": [
+        {
+          "type": "string",
+          "value": "list orders"
+        }
+      ],
+      "metrics": {
+        "inspectedBytes": "18931"
+      }
+    }
+  }
+]

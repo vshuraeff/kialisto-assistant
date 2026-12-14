@@ -1,0 +1,31 @@
+log_format relay '$time_iso8601 $request_method $uri $status';
+
+server {
+  listen 8080;
+  access_log /dev/stdout relay;
+  client_max_body_size 16m;
+
+  location / {
+    return 404;
+  }
+
+  proxy_http_version 1.1;
+
+  # a server can answer for a model that it does not list, and the plugin takes only a listed one. this relay runs
+  # only with LAB_MODEL, so it lists that one model alone and does not ask the server
+  location = /v1/models {
+    default_type application/json;
+    return 200 '{"object":"list","data":[{"id":"${LAB_MODEL}","object":"model"}]}';
+  }
+
+  # without the model management of ollama, which has other paths
+  location /v1/ {
+    proxy_pass http://host.docker.internal:11434;
+    proxy_set_header Host localhost:11434;
+    proxy_set_header Connection '';
+    # an answer is a stream, and neither side of it is written to a file
+    proxy_buffering off;
+    proxy_request_buffering off;
+    proxy_read_timeout 30m;
+  }
+}

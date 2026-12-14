@@ -1,0 +1,11 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/datasources/uid/lab-prometheus/resources/api/v1/label/job/values?start=1796990809&end=1796994410&limit=1000",
+    "status": 200,
+    "answer": {
+      "status": "success",
+      "data": ["grafana", "loki", "prometheus", "tempo"]
+    }
+  }
+]
