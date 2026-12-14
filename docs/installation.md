@@ -11,6 +11,12 @@ Maintainers update `version` in `package.json` and add the release notes under `
 then run `git push origin vX.Y.Z`.
 GitHub Actions runs the checks, builds the plugin and publishes the release.
 
+On pull requests, pushes to `master` and release tags, CI tests the sources and builds all platforms.
+The Grafana validator checks the ZIP layout, metadata, compatibility, signature and organization.
+The job summary lists each finding by analyzer, severity and title. Warnings never block a release.
+Errors block it unless marked `allowed`. Remove the temporary exceptions in `scripts/validator-report.jq`
+after registration and signing. The `plugin-validator` artifact contains the raw JSON reports.
+
 ## Build
 
 Bun 1.4.5 or newer and Go are required. The backend build reads the plugin id from `dist/plugin.json`, so the frontend

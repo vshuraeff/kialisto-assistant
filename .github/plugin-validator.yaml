@@ -1,0 +1,26 @@
+# check the package, its metadata and its compatibility with grafana
+global:
+  enabled: false
+
+analyzers:
+  archive: {enabled: true}
+  archivename: {enabled: true}
+  backendbinary: {enabled: true}
+  binarypermissions: {enabled: true}
+  changelog: {enabled: true}
+  grafanadependency: {enabled: true}
+  includesnested: {enabled: true}
+  license: {enabled: true}
+  logos: {enabled: true}
+  manifest: {enabled: true}
+  metadata: {enabled: true}
+  metadatapaths: {enabled: true}
+  metadatavalid: {enabled: true}
+  modulejs: {enabled: true}
+  nestedmetadata: {enabled: true}
+  packagejson: {enabled: true}
+  pluginname: {enabled: true}
+  readme: {enabled: true}
+  signature: {enabled: true}
+  sourcecode: {enabled: true}
+  typesuffix: {enabled: true}
