@@ -136,7 +136,7 @@ export function createWriteTools(
   const isMarked = (datasource: DataSource) =>
     queryRunsWithoutApproval({ origin: 'model', datasource }, readOnlySqlSources());
 
-  const runSql = writeTool<TimeArguments & { datasource: string; sql: string }>(grafana, {
+  const runSql = writeTool<TimeArguments & { datasource: string; sql: string; title?: string }>(grafana, {
     name: 'run_sql',
     title: 'Run an SQL query',
     description:
@@ -149,6 +149,7 @@ export function createWriteTools(
           type: 'string',
           description: `One complete statement. ${SQL_RANGE}`,
         },
+        title: { type: 'string', description: 'Ignored. This tool returns rows without a live panel.' },
         ...TIME_PARAMETERS,
       },
       required: ['datasource', 'sql'],

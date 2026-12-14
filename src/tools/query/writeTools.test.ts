@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { findMismatch } from '../../agent/schema';
 import type { AssistantTool, ToolResult, WriteTool } from '../../contracts';
 import { createQueryTools, readReadOnlySqlSources } from './index';
 import { fakeGrafana, readExchanges, testContext, testMarks, withoutTimes, type FakeGrafana } from './testGrafana';
@@ -92,6 +93,19 @@ describe('the exception to the approval', () => {
 });
 
 describe('run_sql', () => {
+  test('accepts a title without changing the statement or creating a live panel', async () => {
+    const { grafana, runSql } = setUp(fakeGrafana(readExchanges('postgres-sql')));
+    const args = { datasource: READER, sql: JOIN, title: 'Recent orders' };
+    expect(findMismatch(args, runSql.parameters)).toBeUndefined();
+    expect(findMismatch({ ...args, title: 1 }, runSql.parameters)).toContain('arguments.title');
+    const result = await approveAndRun(runSql, args);
+    expect(result.isError).toBe(false);
+    expect(result.display).toBeUndefined();
+    expect(grafana.sent).toHaveLength(1);
+    expect(grafana.sent[0].body?.queries[0].rawSql).toBe(JOIN);
+    expect(grafana.sent[0].body?.queries[0]).not.toHaveProperty('title');
+  });
+
   test('shows the whole query and the source, without a request', async () => {
     const { grafana, runSql } = setUp();
     const preview = await runSql.preview({ datasource: 'Postgres reader', sql: JOIN }, testContext());
