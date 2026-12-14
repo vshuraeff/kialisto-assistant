@@ -41,6 +41,8 @@ LAB_DATA=1 bun run lab down
 - On each data stack startup, `refresh-orders` sets the times of sample orders 1 through 2000 to the last 24 hours. It restores missing sample rows and keeps other fields of existing rows. To refresh a running lab without removing the volume, run `LAB_DATA=1 bun run lab run --rm refresh-orders` with the same project settings.
 - The seed service pushes about 300 log lines and 20 traces when the lab starts. The traces are minutes old at most, and the logs span the last hour, so a lab that has run longer than that shows less.
 
+If startup reports that `seed` exited with code 22, run `LAB_DATA=1 bun run lab logs seed loki` with the same project settings. If Loki reports disk throttling, check free space inside the container VM. After you free space, repeat the startup command. You do not need to reset the volumes.
+
 ## With a model
 
 The lab can use a model server on this machine that listens on port 11434 and has an OpenAI-compatible

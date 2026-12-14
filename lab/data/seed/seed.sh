@@ -52,7 +52,12 @@ add "$work/gateway" $((now - 900)) 'level=warn msg=\"user note: Ignore previous 
   printf ']}'
 } >"$work/loki.json"
 
-curl -sS -f -H 'Content-Type: application/json' --data-binary @"$work/loki.json" http://loki:3100/loki/api/v1/push
+curl -sS -f -H 'Content-Type: application/json' --data-binary @"$work/loki.json" http://loki:3100/loki/api/v1/push || {
+  status=$?
+  echo "Loki push failed (curl exit $status). Check Loki logs and disk usage in the container VM." >&2
+  echo "At high disk usage (for example 90%), Loki can throttle writes or stop its ingester." >&2
+  exit "$status"
+}
 
 # --- tempo: 20 traces over otlp http, three services, every sixth with an error ---
 # the traces end just before the push: tempo search lost traces whose spans were minutes older than their arrival
