@@ -1,6 +1,6 @@
 # optional data stack: LAB_DATA=1 bun run lab up -d --wait
 # every service lives only on the compose network; only grafana publishes a port
-# limits of the five services together: 1 cpu and 1600m, on top of grafana
+# limits of the five long-running services together: 1 cpu and 1600m, on top of grafana
 services:
   # Loki and Tempo run as non-root users. Fresh Docker volumes can be owned by root.
   data-init:
@@ -18,6 +18,9 @@ services:
       - prometheus-data:/prometheus
 
   grafana:
+    depends_on:
+      refresh-orders:
+        condition: service_completed_successfully
     volumes:
       # hides provisioning/datasources of the base file, so testdata.yaml is repeated there
       - ./data/datasources:/etc/grafana/provisioning/datasources:ro
@@ -90,6 +93,18 @@ services:
       interval: 30s
       timeout: 3s
       retries: 3
+
+  # init scripts run only on a new database. refresh the sample times on existing volumes too.
+  refresh-orders:
+    image: postgres:17.12
+    cpus: 0.1
+    mem_limit: 64m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ['psql', '-X', '-v', 'ON_ERROR_STOP=1', '-h', 'postgres', '-U', 'lab_writer', '-d', 'lab', '-f', '/orders.sql']
+    volumes:
+      - ./data/postgres/seed/orders.sql:/orders.sql:ro
 
   seed:
     image: curlimages/curl:8.24.0

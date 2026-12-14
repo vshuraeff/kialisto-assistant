@@ -36,8 +36,9 @@ LAB_DATA=1 bun run lab down
 - Only Grafana publishes a port. PostgreSQL, Prometheus, Loki and Tempo each use a named volume. Prometheus and Tempo retain 35 days of history.
 - Data sources, by uid: `lab-prometheus`, `lab-loki`, `lab-tempo`, `lab-postgres-reader` (read only) and `lab-postgres-writer`, next to `lab-testdata`. Their definitions are in `lab/data/datasources/`.
   The plugin settings of the lab mark `lab-postgres-reader` as read-only, so SQL on it runs without an approval card. SQL on `lab-postgres-writer` always asks.
-- The database `lab` trusts the compose network, so the roles `lab_reader` and `lab_writer` have no passwords. Its tables are in `lab/data/postgres/`, and the data of the last 24 hours is made relative to the start.
+- The database `lab` trusts the compose network, so the roles `lab_reader` and `lab_writer` have no passwords. Its tables are in `lab/data/postgres/`.
   `lab_reader` can only read the lab tables. It cannot call the large object functions, `pg_notify`, `set_config` or `pg_sleep`. It can still use the SQL commands `NOTIFY` and `SET`, including turning off its read-only default.
+- On each data stack startup, `refresh-orders` sets the times of sample orders 1 through 2000 to the last 24 hours. It restores missing sample rows and keeps other fields of existing rows. To refresh a running lab without removing the volume, run `LAB_DATA=1 bun run lab run --rm refresh-orders` with the same project settings.
 - The seed service pushes about 300 log lines and 20 traces when the lab starts. The traces are minutes old at most, and the logs span the last hour, so a lab that has run longer than that shows less.
 
 ## With a model

@@ -1,4 +1,4 @@
--- synthetic data, relative to now() so that the last 24 hours are always filled
+-- synthetic data for a new database
 
 CREATE TABLE public.orders (
   id              bigint PRIMARY KEY,
@@ -12,17 +12,7 @@ CREATE TABLE public.orders (
   note            text
 );
 
-INSERT INTO public.orders
-SELECT g,
-       ts,
-       ts AT TIME ZONE 'UTC',
-       extract(epoch FROM ts)::bigint,
-       (ARRAY['north', 'south', 'east', 'west'])[1 + g % 4],
-       (ARRAY['new', 'shipped', 'delivered', 'cancelled'])[1 + (g * 7) % 4],
-       10 + (g * 37 % 49000) / 100.0,
-       g % 3 <> 0,
-       CASE WHEN g % 5 = 0 THEN NULL ELSE 'synthetic order ' || g END
-FROM (SELECT g, now() - (2000 - g) * interval '43 seconds' AS ts FROM generate_series(1, 2000) AS g) AS s;
+\ir seed/orders.sql
 
 CREATE TABLE public."Order Items" (
   id            bigint PRIMARY KEY,
