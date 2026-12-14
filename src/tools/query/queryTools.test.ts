@@ -429,10 +429,24 @@ describe('panels', () => {
       'loki-lines',
       'query_loki',
       { ...LOKI, query: '{service_name="checkout", level=~"error|warn"} |= "timeout"' },
-      'service_name=checkout, level=~error|warn',
+      'Logs for checkout',
     ],
-    ['tempo-search', 'query_tempo', { ...TEMPO, query: '{}' }, 'Traces: all'],
-    ['tempo-search', 'query_tempo', { ...TEMPO, query: '{ status=error }' }, 'Traces: status=error'],
+    ['loki-lines', 'query_loki', { ...LOKI, query: '{service_name=~".+"}', title: 'service_name=~.+' }, 'Logs'],
+    ['prometheus-range', 'query_prometheus', { ...PROMETHEUS, query: 'rate(up[5m])', title: 'rate(up[5m])' }, 'up'],
+    [
+      'loki-lines',
+      'query_loki',
+      { ...LOKI, query: '{app="api"} |= "timeout"', title: '{app="api"} |= "timeout"' },
+      'Logs for api',
+    ],
+    [
+      'tempo-search',
+      'query_tempo',
+      { ...TEMPO, query: '{a="x"} >> {b="y"}', title: '{a="x"} >> {b="y"}' },
+      'Matching traces',
+    ],
+    ['tempo-search', 'query_tempo', { ...TEMPO, query: '{}' }, 'All traces'],
+    ['tempo-search', 'query_tempo', { ...TEMPO, query: '{ status=error }' }, 'Traces with errors'],
     [
       'postgres-read',
       'read_sql_table',
@@ -440,7 +454,7 @@ describe('panels', () => {
       'public.orders: region',
     ],
     ['prometheus-range', 'query_prometheus', { ...PROMETHEUS, query: 'up', title: ' ' }, 'up'],
-  ])('%s: without a title of the model, the panel of %s is named after its query', async (name, tool, args, title) => {
+  ])('%s: a missing or copied title names the panel of %s after its query', async (name, tool, args, title) => {
     expect((await display(name, tool, args)).panel.title).toBe(title);
   });
 

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { toPanelRequest } from '../../chat/panelRequest';
 import { restoreClock } from '../../testClock';
 import type { PanelDisplay, ToolResult } from '../../contracts';
 import { describeDisplay, describeDroppedSettings, PANEL_SCHEMA } from '../dashboard/description';
@@ -348,9 +349,71 @@ describe('the look of the model', () => {
       { ...PROMETHEUS, query: 'up', instant: true, legend: 'right', legend_values: ['max'], unit: 'short' },
       readExchanges('prometheus-instant')
     );
-    expect(display?.look).toEqual({ unit: 'short', description: 'Each row is one instance and job.' });
+    const panel = requireDisplay(display);
+    expect(panel.look).toMatchObject({ unit: 'short', description: 'Each row is one instance and job.' });
+    expect(panel.fieldConfig?.overrides).toEqual([
+      {
+        matcher: { id: 'byName', options: '__name__' },
+        properties: [{ id: 'custom.hideFrom.viz', value: true }],
+      },
+      { matcher: { id: 'byName', options: 'Time' }, properties: [{ id: 'custom.hideFrom.viz', value: true }] },
+      { matcher: { id: 'byName', options: 'instance' }, properties: [{ id: 'displayName', value: 'Instance' }] },
+      { matcher: { id: 'byName', options: 'job' }, properties: [{ id: 'displayName', value: 'Job' }] },
+    ]);
+    expect(describeDroppedSettings(panel)).toEqual([]);
+    const document = applyEdits(
+      classicSample(),
+      [{ action: 'add_panel', panel: describeDisplay(panel) }],
+      resolveSource
+    );
+    const added = readDashboard(document).panels.find(({ title }) => title === panel.title);
+    expect(getIn(document.spec, [...(added?.path ?? []), 'fieldConfig', 'overrides'])).toEqual(
+      panel.fieldConfig?.overrides
+    );
     expect(text).toContain('legend has no effect on a panel of type "table"');
     expect(text).toContain('legend_values has no effect on a panel of type "table"');
+  });
+
+  test('a live instant table for one series hides the metric name and the common timestamp', async () => {
+    const query = 'lab_kafka_consumer_lag';
+    const answer = seriesAnswer({
+      __name__: query,
+      env: 'lab',
+      group: 'billing',
+      job: 'checkout',
+      synthetic: 'true',
+      topic: 'payments',
+    });
+    answer[0].answer.results.A.frames[0].data.values = [[1797002268226], [50]];
+    const { display } = await run('query_prometheus', { ...PROMETHEUS, query, instant: true }, answer);
+    const panel = requireDisplay(display);
+    const request = toPanelRequest(panel);
+    expect(request.visualization).toBe('table');
+    expect(request.queries).toMatchObject([{ expr: query, instant: true, range: false, format: 'table' }]);
+    expect(request.fieldConfig.overrides).toEqual([
+      ...['__name__', 'Time'].map((options) => ({
+        matcher: { id: 'byName', options },
+        properties: [{ id: 'custom.hideFrom.viz', value: true }],
+      })),
+      ...['Env', 'Group', 'Job', 'Synthetic', 'Topic'].map((value) => ({
+        matcher: { id: 'byName', options: value.toLowerCase() },
+        properties: [{ id: 'displayName', value }],
+      })),
+    ]);
+    expect(describeDroppedSettings(panel)).toEqual([]);
+  });
+
+  test('an instant table distinguishes metrics and gives label columns readable headers', async () => {
+    const { display } = await run(
+      'query_prometheus',
+      { ...PROMETHEUS, query: 'a or b', instant: true },
+      seriesAnswer({ __name__: 'a', service_name: 'api' }, { __name__: 'b', service_name: 'api' })
+    );
+    expect(display?.look?.overrides).toEqual([
+      { match: 'name', pattern: '__name__', display_name: 'Metric' },
+      { match: 'name', pattern: 'Time', hidden: true },
+      { match: 'name', pattern: 'service_name', display_name: 'Service name' },
+    ]);
   });
 
   test('the line about the look stays within the size of the result', async () => {

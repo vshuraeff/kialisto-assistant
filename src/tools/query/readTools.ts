@@ -16,7 +16,7 @@ import {
   type ResolvedRange,
   type TimeArguments,
 } from './timeRange';
-import { logqlTitle, promqlTitle, traceqlTitle } from './panelTitles';
+import { logqlTitle, promqlTitle, queryTitle, traceqlTitle } from './panelTitles';
 import { LOOK_PROPERTIES, QUERY_LOOK_PROPERTIES } from '../dashboard/description';
 import { lookArguments, LOOK_FIELDS, withLook, type LookRequest } from './panelLook';
 import { boundedResult, DATASOURCE_PARAMETER, panelFor, reportFailures, TITLE_PARAMETER } from './toolKit';
@@ -252,7 +252,12 @@ export function createReadTools(grafana: GrafanaClient): ReadTool[] {
           empty:
             'No series. Check the metric with find_metrics and the labels with list_labels, or use a longer time range.',
           narrow: 'Aggregate with sum by (...) or topk(10, ...), or filter by a label.',
-          panel: panelFor(title?.trim() || promqlTitle(query), instant ? 'table' : 'timeseries', panelQuery, range),
+          panel: panelFor(
+            queryTitle(title, query, promqlTitle(query)),
+            instant ? 'table' : 'timeseries',
+            panelQuery,
+            range
+          ),
           look: {
             given: lookArguments(look),
             namingSource: 'prometheus',
@@ -325,7 +330,12 @@ export function createReadTools(grafana: GrafanaClient): ReadTool[] {
             (lines >= limit ? ` The limit of ${limit} lines was reached, so older lines can exist.` : ''),
           empty: 'Nothing found. Check the labels with list_labels, use a shorter filter text or a longer time range.',
           narrow: 'Add a filter such as |= "text", a lower limit, or count lines with count_over_time.',
-          panel: panelFor(title?.trim() || logqlTitle(query), isLogs ? 'logs' : 'timeseries', panelQuery, range),
+          panel: panelFor(
+            queryTitle(title, query, logqlTitle(query)),
+            isLogs ? 'logs' : 'timeseries',
+            panelQuery,
+            range
+          ),
           look: { given: lookArguments(look), namingSource: 'loki', seriesName: series_name, queryText: query },
           maxChars: context.maxResultChars,
         });
@@ -385,7 +395,7 @@ export function createReadTools(grafana: GrafanaClient): ReadTool[] {
           empty: 'No trace found. Check attributes with list_labels, or use a longer time range.',
           narrow: isId ? 'Search spans with TraceQL instead.' : 'Use a lower limit or another condition.',
           panel: panelFor(
-            title?.trim() || (isId ? `Trace ${id}` : traceqlTitle(query)),
+            queryTitle(title, query, isId ? `Trace ${id}` : traceqlTitle(query)),
             isId ? 'traces' : 'table',
             panelQuery,
             range

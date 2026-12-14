@@ -697,6 +697,7 @@ function propertyWords({ id, value }: JsonObject): string {
     'custom.axisPlacement': typeof value === 'string' ? `axis ${value}` : undefined,
     'custom.drawStyle': typeof value === 'string' ? `drawn as ${value}` : undefined,
     'custom.lineStyle': isSame(value, { fill: 'dash', dash: [10, 10] }) ? 'dashed' : undefined,
+    'custom.hideFrom.viz': typeof value === 'boolean' ? (value ? 'hidden' : 'shown') : undefined,
     'custom.hideFrom':
       typeof hidden.viz === 'boolean' && isSame(value, { legend: hidden.viz, tooltip: hidden.viz, viz: hidden.viz })
         ? hidden.viz

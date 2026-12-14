@@ -191,6 +191,20 @@ const nodeOfQuery = (query: string): Node => {
   return tokens === undefined ? { kind: 'unknown' } : nodeOf(tokens);
 };
 
+/** A single stream and its measure, including inside an aggregation, scaling or comparison. */
+export function logShape(query: string) {
+  const tokens = tokensOf(query) ?? [];
+  const selectors = tokens.filter(({ kind, text }) => kind === 'other' && text.startsWith('{'));
+  if (selectors.length !== 1) {
+    return {};
+  }
+  const measure = tokens.find(
+    ({ kind, text }, index) =>
+      kind === 'word' && (text === 'rate' || text === 'count_over_time') && tokens[index + 1]?.kind === 'open'
+  );
+  return { selector: selectors[0].text, aggregation: measure?.text };
+}
+
 /**
  * Aggregations that make one series of each group of their grouping. topk, bottomk, limitk and limit_ratio keep the
  * selected series with their own labels, and count_values adds a label, so they are not among them.

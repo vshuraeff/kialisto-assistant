@@ -351,7 +351,7 @@ function overrideOf(
   if ((axis !== undefined || draw !== undefined) && visualization !== 'timeseries') {
     throw new DashboardError('axis and draw of an override work only with timeseries. Leave them out.');
   }
-  if (hidden !== undefined && !SHARED_CUSTOM.get('hideFrom')?.includes(visualization)) {
+  if (hidden !== undefined && visualization !== 'table' && !SHARED_CUSTOM.get('hideFrom')?.includes(visualization)) {
     throw new DashboardError(`hidden of an override has no effect on a panel of type ${quoted(visualization)}.`);
   }
   const properties = [
@@ -362,7 +362,9 @@ function overrideOf(
     ...(draw === undefined ? [] : DRAW_STYLES[draw]),
     ...(hidden === undefined
       ? []
-      : [{ id: 'custom.hideFrom', value: { legend: hidden, tooltip: hidden, viz: hidden } }]),
+      : visualization === 'table'
+        ? [{ id: 'custom.hideFrom.viz', value: hidden }]
+        : [{ id: 'custom.hideFrom', value: { legend: hidden, tooltip: hidden, viz: hidden } }]),
   ];
   if (properties.length === 0) {
     throw new DashboardError(

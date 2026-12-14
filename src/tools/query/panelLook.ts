@@ -67,6 +67,23 @@ export function withLook(panel: PanelDisplay, request: LookRequest): { panel: Pa
     }
   }
   const fields = request.frames.filter(isSeriesFrame).flatMap(({ fields }) => fields.filter(isNumber));
+  if (visualization === 'table' && request.namingSource === 'prometheus') {
+    // the prometheus data source turns the labels into columns for an instant table
+    const labels = new Set(fields.flatMap(({ labels }) => Object.keys(labels ?? {})));
+    const metrics = new Set(fields.map(({ labels }) => labels?.__name__));
+    labels.delete('__name__');
+    look.overrides = [
+      { match: 'name', pattern: '__name__', ...(metrics.size > 1 ? { display_name: 'Metric' } : { hidden: true }) },
+      { match: 'name', pattern: 'Time', hidden: true },
+      ...Array.from(labels)
+        .filter((key) => LABEL_NAME.test(key))
+        .map((pattern) => ({
+          match: 'name' as const,
+          pattern,
+          display_name: pattern.charAt(0).toUpperCase() + pattern.slice(1).replaceAll('_', ' '),
+        })),
+    ];
+  }
   const isChart = visualization === 'timeseries';
   const naming =
     isChart && request.namingSource !== undefined && request.seriesName === undefined

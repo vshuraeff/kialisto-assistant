@@ -285,9 +285,9 @@ test.each([
     /only with timeseries/,
   ],
   [
-    'a hidden column of a table',
+    'a hidden field of a stat',
     { overrides: [{ match: 'name', pattern: 'a', hidden: true }] },
-    'table',
+    'stat',
     /hidden of an override/,
   ],
   ['a mapping of two kinds', { mappings: [{ value: '1', from: 0, text: 'x' }] }, 'stat', /exactly one of/],
