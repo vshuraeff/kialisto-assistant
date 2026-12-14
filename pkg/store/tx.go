@@ -11,7 +11,8 @@ import (
 
 // tx is valid only for the duration of the callback.
 type Tx struct {
-	db *gorm.DB
+	db       *gorm.DB
+	readOnly bool
 }
 
 // pass this context to downstream calls so they can detect nested transactions.
@@ -67,5 +68,5 @@ func (s *Store) transaction(ctx context.Context, read bool, fn func(*Tx) error) 
 	}
 	// sqlite has no read-only transactions. never commit a read callback.
 	defer db.Rollback()
-	return fn(&Tx{db: db})
+	return fn(&Tx{db: db, readOnly: true})
 }

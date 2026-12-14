@@ -19,6 +19,7 @@ func mysqlPool(c Config, conn connection) (*sql.DB, error) {
 	cfg.Timeout = 5 * time.Second
 	cfg.Logger = &mysql.NopLogger{}
 	cfg.MaxAllowedPacket = 0
+	cfg.ClientFoundRows = true
 	cfg.Params = map[string]string{"sql_mode": "'STRICT_ALL_TABLES,NO_ENGINE_SUBSTITUTION,ONLY_FULL_GROUP_BY,ERROR_FOR_DIVISION_BY_ZERO'"}
 	connector, err := mysql.NewConnector(cfg)
 	if err != nil {
