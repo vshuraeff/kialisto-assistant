@@ -13,6 +13,35 @@ permissions:
   contents: read
 
 jobs:
+  go-security:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      # reachable known vulnerabilities fail the build, as they would block a catalog submission
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      # gosec findings are warnings in the Grafana plugin validator, so they are reported, not enforced
+      - name: gosec (report only)
+        run: |
+          # gosec writes no output file when it finds nothing
+          : > "$RUNNER_TEMP/gosec.txt"
+          go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -no-fail -quiet -fmt text -out "$RUNNER_TEMP/gosec.txt" ./pkg/... ./cmd/...
+          cat "$RUNNER_TEMP/gosec.txt"
+          {
+            echo '## gosec'
+            echo
+            echo '```text'
+            tail -n 200 "$RUNNER_TEMP/gosec.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   build:
     if: github.event_name != 'push' || !github.event.deleted
     runs-on: ubuntu-latest

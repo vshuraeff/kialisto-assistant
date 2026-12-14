@@ -6,7 +6,8 @@ def allowed:
      (.Name == "scan-incomplete" and .Detail == "organization not found")));
 
 def cell:
-  @html | gsub("[[:cntrl:]]"; " ") | gsub("[|]"; "&#124;") | gsub("[[]"; "&#91;");
+  @html | gsub("[[:cntrl:]]"; " ") | gsub("[|]"; "&#124;") | gsub("[[]"; "&#91;")
+  | gsub("[*]"; "&#42;") | gsub("`"; "&#96;") | gsub("_"; "&#95;") | gsub("~"; "&#126;") | gsub("[\\\\]"; "&#92;");
 
 if length != 1 or (.[0]["plugin-validator"] | type) != "object" then
   error("Expected one Grafana validator report")
