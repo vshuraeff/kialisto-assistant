@@ -203,11 +203,12 @@ func readCatalogPolicy(header http.Header, requested, received time.Time, fallba
 // so that it cannot overflow.
 func headerSeconds(text string) time.Duration {
 	seconds, err := strconv.ParseUint(text, 10, 64)
-	switch {
-	case errors.Is(err, strconv.ErrRange) || (err == nil && seconds > maxDeltaSeconds):
-		return maxDeltaSeconds * time.Second
-	case err != nil:
+	if err != nil && !errors.Is(err, strconv.ErrRange) {
 		return -1
+	}
+	// ParseUint returns MaxUint64 on range errors.
+	if seconds > maxDeltaSeconds {
+		return maxDeltaSeconds * time.Second
 	}
 	return time.Duration(seconds) * time.Second
 }

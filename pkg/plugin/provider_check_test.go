@@ -687,7 +687,7 @@ func TestProviderCheckEndsAStreamWithoutEnd(t *testing.T) {
 func TestProviderCheckUsesTheLegacyKeyOfCustom(t *testing.T) {
 	fake := newFakeProvider(t, listOf(catalog), answer("OK"))
 	app := providersApp(t, pluginSettings{modelSettings: modelSettings{Endpoint: fake.server.URL + "/v1"}},
-		map[string]string{modelCredentialField: credentialFor(t, fake.server.URL, providerKey)})
+		map[string]string{legacyModelField: credentialFor(t, fake.server.URL, providerKey)})
 	checkAs(t, app, "Admin", `{"provider":"custom","model":"fixture-model"}`, fake.server)
 	if keys, _ := fake.seen(); len(keys) != 2 || keys[0] != providerKey {
 		t.Fatal("the legacy key was not used for the custom provider")

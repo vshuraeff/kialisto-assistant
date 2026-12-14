@@ -2,11 +2,12 @@ package plugin
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"math/rand/v2"
+	"math/big"
 	"strings"
 	"sync"
 	"time"
@@ -110,7 +111,11 @@ func (j *billingJob) syncCosts(ctx context.Context, s *recordStore, org int64, n
 	if s.ensureOpen(ctx) != nil {
 		return time.Time{}, errStorage
 	}
-	next := now.Add(6*time.Hour + rand.N(10*time.Minute))
+	jitter, err := rand.Int(rand.Reader, big.NewInt(int64(10*time.Minute)))
+	if err != nil {
+		return time.Time{}, err
+	}
+	next := now.Add(6*time.Hour + time.Duration(jitter.Int64()))
 	// use the same short organization lock as shared writes, never across network I/O
 	claim, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
