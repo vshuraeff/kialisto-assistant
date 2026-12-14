@@ -15,8 +15,8 @@ services:
       PLUGIN_ID: ${PLUGIN_ID:?start the lab with bun run lab}
       MODEL_ENDPOINT: ${LAB_MODEL:+http://model-relay:8080/v1}
       MODEL_NAME: ${LAB_MODEL:-}
-      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: ${PLUGIN_ID},shassist-extension-probe-app
-      GF_PLUGINS_RESTRICTED_APIS_ALLOWLIST_DASHBOARDMUTATIONAPI: ${LAB_MUTATION_API_PLUGINS:-${PLUGIN_ID},shassist-extension-probe-app}
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: ${PLUGIN_ID}
+      GF_PLUGINS_RESTRICTED_APIS_ALLOWLIST_DASHBOARDMUTATIONAPI: ${LAB_MUTATION_API_PLUGINS:-${PLUGIN_ID}}
       # keeps the lab offline and free of other app plugins
       GF_PLUGINS_PREINSTALL_DISABLED: 'true'
       GF_ANALYTICS_REPORTING_ENABLED: 'false'
@@ -28,7 +28,6 @@ services:
       - ./grafana-start.sh:/lab-start.sh:ro
       - grafana-data:/var/lib/grafana
       - ${LAB_PLUGIN_DIST}:/var/lib/grafana/plugins/${PLUGIN_ID}:ro
-      - ./extension-probe:/var/lib/grafana/plugins/shassist-extension-probe-app:ro
       - ./provisioning:/etc/grafana/provisioning:ro
       - ./dashboards:/var/lib/grafana/lab-dashboards:ro
     healthcheck:
@@ -40,7 +39,7 @@ services:
       timeout: 3s
       retries: 3
 
-  # the two services below run only with LAB_MODEL, see README.md. grafana has no route out then, unless LAB_ONLINE
+  # the two services below run only with LAB_MODEL, see docs/lab.md. grafana has no route out then, unless LAB_ONLINE
 
   # the only way out: to the model server on this machine, and there only to /v1
   model-relay:

@@ -33,32 +33,3 @@ groups:
                     },
                   ],
               }
-      - uid: lab-owned
-        title: Lab rule owned by the probe plugin
-        condition: B
-        for: 0s
-        labels:
-          lab: 'true'
-          # the label that marks a rule as created by a plugin
-          __grafana_origin: plugin/shassist-extension-probe-app
-        data:
-          - refId: A
-            datasourceUid: lab-testdata
-            relativeTimeRange: { from: 600, to: 0 }
-            model: { refId: A, scenarioId: csv_metric_values, stringInput: '1,2,3' }
-          - refId: B
-            datasourceUid: __expr__
-            model:
-              {
-                refId: B,
-                type: classic_conditions,
-                conditions:
-                  [
-                    {
-                      evaluator: { type: gt, params: [0] },
-                      operator: { type: and },
-                      query: { params: [A] },
-                      reducer: { type: last },
-                    },
-                  ],
-              }

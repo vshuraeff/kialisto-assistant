@@ -51,15 +51,15 @@
               },
               {
                 "state": "firing",
-                "name": "Lab rule owned by the probe plugin",
+                "name": "Lab rule owned by a plugin",
                 "query": "[{\"refId\":\"A\",\"queryType\":\"\",\"relativeTimeRange\":{\"from\":600,\"to\":0},\"datasourceUid\":\"lab-testdata\",\"model\":{\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"A\",\"scenarioId\":\"csv_metric_values\",\"stringInput\":\"1,2,3\"}},{\"refId\":\"B\",\"queryType\":\"\",\"relativeTimeRange\":{\"from\":0,\"to\":0},\"datasourceUid\":\"__expr__\",\"model\":{\"conditions\":[{\"evaluator\":{\"params\":[0],\"type\":\"gt\"},\"operator\":{\"type\":\"and\"},\"query\":{\"params\":[\"A\"]},\"reducer\":{\"type\":\"last\"}}],\"intervalMs\":1000,\"maxDataPoints\":43200,\"refId\":\"B\",\"type\":\"classic_conditions\"}}]",
                 "queriedDatasourceUIDs": ["lab-testdata"],
                 "activeAt": "2026-12-11T16:00:00Z",
                 "alerts": [
                   {
                     "labels": {
-                      "__grafana_origin": "plugin/shassist-extension-probe-app",
-                      "alertname": "Lab rule owned by the probe plugin",
+                      "__grafana_origin": "plugin/example-alerts-app",
+                      "alertname": "Lab rule owned by a plugin",
                       "grafana_folder": "Lab",
                       "lab": "true"
                     },
@@ -78,7 +78,7 @@
                 "uid": "lab-owned",
                 "folderUid": "ag6ysvfphrd34e",
                 "labels": {
-                  "__grafana_origin": "plugin/shassist-extension-probe-app",
+                  "__grafana_origin": "plugin/example-alerts-app",
                   "lab": "true"
                 },
                 "health": "ok",
@@ -210,8 +210,8 @@
         "generatorURL": "<address of the rule>",
         "labels": {
           "__alert_rule_uid__": "lab-owned",
-          "__grafana_origin": "plugin/shassist-extension-probe-app",
-          "alertname": "Lab rule owned by the probe plugin",
+          "__grafana_origin": "plugin/example-alerts-app",
+          "alertname": "Lab rule owned by a plugin",
           "grafana_folder": "Lab",
           "lab": "true"
         }

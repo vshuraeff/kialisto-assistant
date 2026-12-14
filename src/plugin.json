@@ -36,7 +36,14 @@
       "small": "img/logo.svg",
       "large": "img/logo.svg"
     },
-    "screenshots": [],
+    "screenshots": [
+      { "name": "Investigation report with hypotheses and sources", "path": "img/screenshots/investigation.png" },
+      { "name": "Dashboard built from a plain-language request", "path": "img/screenshots/dashboard-chat.png" },
+      { "name": "The saved dashboard", "path": "img/screenshots/dashboard.png" },
+      { "name": "Alert rule shown for approval before it is created", "path": "img/screenshots/alert-approval.png" },
+      { "name": "Model providers: paste a key, pick a model", "path": "img/screenshots/providers.png" },
+      { "name": "Token and cost usage per chat", "path": "img/screenshots/usage.png" }
+    ],
     "version": "%VERSION%",
     "updated": "%TODAY%"
   },

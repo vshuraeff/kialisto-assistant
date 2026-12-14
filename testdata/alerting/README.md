@@ -3,9 +3,12 @@
 The tests in `src/tools/alerting` and `src/tools/navigation` play these files back. Each file holds the requests of one
 call, for a write its preview and its run, in their order, with the status and the body that Grafana 13.4.0 gave.
 
-They were recorded from the lab with its data stack (`LAB_DATA=1`, see the main README), by the tools themselves in a
-browser. They are shortened only by whole alerts and by whole rows of the history. In the answers about alerts the value
-of `generatorURL` is replaced, because it holds the address of Grafana.
+The tools recorded the responses in a browser with the [lab data stack](../../docs/lab.md#data-stack) enabled.
+The recordings omit whole alerts and history rows. The value of `generatorURL` is replaced because it contains
+the Grafana address.
+
+`rules-firing.json` and `rules-list.json` use an example plugin ID and title for the plugin-owned rule.
+The tests replay this rule from the recordings. The lab provisions only `lab-plain`.
 
 These objects are not a part of the lab and were made before the recording:
 

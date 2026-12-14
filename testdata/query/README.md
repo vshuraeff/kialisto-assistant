@@ -3,9 +3,9 @@
 The tests in `src/tools/query` play these files back. Each file holds the requests of one tool call, in their order,
 with the status and the body that Grafana 13.4.0 gave.
 
-They were recorded from the lab with its data stack (`LAB_DATA=1`, see the main README), by the tools themselves. They are
-shortened only by whole rows, series and list entries. The tests compare the requests too, without moments, so a change
-in a request needs a new recording.
+The tools recorded the responses with the [lab data stack](../../docs/lab.md#data-stack) enabled.
+The recordings omit only whole rows, series and list entries. The tests also compare requests, except for
+timestamps. A change to a request needs a new recording.
 
 `postgres-view.json` and `postgres-foreign.json` were read with `lab-postgres-reader` marked as read-only.
 

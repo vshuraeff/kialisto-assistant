@@ -1711,7 +1711,7 @@ describe('the open page after a save', () => {
     expect(result.text).toContain(NOT_LOADED);
   });
 
-  // grafana 13.4 loads the saved version into an open dashboard by itself after every save, as in the u31 lab run
+  // grafana 13.4 reloads an open dashboard after every save
   test('Grafana loads the saved version by itself: the card and the answer say that its queries run', async () => {
     const page = fakePage();
     const server = fakeServer();

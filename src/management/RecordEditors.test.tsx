@@ -102,7 +102,7 @@ it.each([
     fields: { title: 'Synthetic quickstart', description: '', prompt: 'Show recent alerts.', mode: 'investigation' },
   },
 ] as const)(
-  'lists, creates, updates and deletes $kind with the U5 request shapes',
+  'lists and creates personal $kind and sends the current version on update and delete',
   async ({ kind, singular, name, fields, message, example }) => {
     const current = { ...meta, ...fields, scope: 'user', version: 1 };
     const update = kind === 'quickstarts' ? { prompt: 'Show current alerts.' } : { content: 'Show current alerts.' };

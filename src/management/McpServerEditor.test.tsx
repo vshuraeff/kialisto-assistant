@@ -119,7 +119,7 @@ it('says to sign in again when Grafana is signed in as another user than the pag
   expect(mockBackend.get).toHaveBeenLastCalledWith(`${base}/tools`, undefined, undefined, PAGE_REQUEST);
 });
 
-it('lets an admin register and delete a shared server with the U6 request shapes', async () => {
+it('lets an admin register and delete a shared server', async () => {
   const changed = vi.spyOn(mcpSource, 'registrationsChanged');
   config.bootData.user.orgRole = OrgRole.Admin;
   const created = { ...shared, id: 'new-fixture', name: 'Synthetic status', headers: [], autoApprovedTools: [] };

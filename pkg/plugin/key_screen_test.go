@@ -301,7 +301,7 @@ func TestReusedIndexGivesCallsOfTheirOwn(t *testing.T) {
 	}
 }
 
-// example 1 of p3-024: the browser reads only the first choice with index 0, and so does the screen
+// the browser reads only the first choice with index 0, and so does the screen
 func TestOnlyTheFirstChoiceGoesOut(t *testing.T) {
 	split := streamOf(
 		frame(textChoice(0, "content", "sk-s"), textChoice(0, "content", "x")),
@@ -319,8 +319,7 @@ func TestOnlyTheFirstChoiceGoesOut(t *testing.T) {
 	}
 }
 
-// example 2 of p3-024, and the same for arguments: a delta that starts a new call is screened as a part of the call
-// before it too
+// the first delta of a new call is also screened with the preceding call
 func TestKeyAcrossTwoCallsIsStopped(t *testing.T) {
 	for name, input := range map[string]string{
 		"name around a byte order mark": streamOf(argumentsChunk(0, screenedKey[:8], "\uFEFF"), argumentsChunk(0, screenedKey[8:], "{}")),
@@ -332,7 +331,7 @@ func TestKeyAcrossTwoCallsIsStopped(t *testing.T) {
 	}
 }
 
-// example 3 of p3-024: arguments of a call that a later delta can still reach do not go out
+// arguments of a call that a later delta can still reach do not go out
 func TestArgumentsWaitForTheFinish(t *testing.T) {
 	for cut := 1; cut < len(screenedKey); cut++ {
 		for name, ending := range map[string]string{"done": streamOf(), "finish": finishChunk} {

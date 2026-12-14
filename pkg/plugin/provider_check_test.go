@@ -1119,7 +1119,7 @@ func TestModelListIsBounded(t *testing.T) {
 
 // The model list of OpenAI gives no kind of model. The ids below are those of
 // https://developers.openai.com/api/docs/models/all as read on 2026-12-12, and gpt-5-search-api and
-// gpt-6.3-astra-healthcare are of the list that the API gave the lab on that day (exchange opinion p1-089).
+// gpt-6.3-astra-healthcare came from the API response on that date.
 func TestOpenAIModelsThatAreNoGeneralChatModel(t *testing.T) {
 	other := []string{
 		"gpt-live-1.1", "gpt-realtime-2.1", "gpt-realtime-translate", "gpt-live-transcribe", "gpt-audio-1.5", "gpt-4o-mini-tts",

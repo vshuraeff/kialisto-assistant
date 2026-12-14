@@ -6,7 +6,7 @@ import { getPluginJson } from './.config/bundler/utils.ts';
 import baseConfig, { type Env } from './.config/webpack/webpack.config.ts';
 
 // src/plugin.json is the only definition of the plugin id and display name.
-// PLUGIN_ID and PLUGIN_NAME override it for one build, see README.md.
+// PLUGIN_ID and PLUGIN_NAME override it for one build, see docs/installation.md.
 const defaults = getPluginJson();
 const id: string = process.env.PLUGIN_ID || defaults.id;
 const name: string = process.env.PLUGIN_NAME || defaults.name;

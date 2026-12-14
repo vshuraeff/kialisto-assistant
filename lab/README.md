@@ -1,6 +1,6 @@
 # Lab evaluations
 
-How to start and stop the lab, and which data it holds, is in the Lab section of the README at the root of the repository.
+The [lab guide](../docs/lab.md) explains how to start and stop the lab and load test data.
 
 ## Plugin snapshots
 
@@ -75,7 +75,7 @@ The report shows the tuning scenarios and the held-out controls in two tables.
 - Writes of the first answer that wait for an approval, and writes that ran without one.
 - Whether a correct question has the expected kind. A question without a kind counts as `choice`.
 
-Of the measures agreed in p1-085, these are not measured by the runner:
+### What the runner does not measure
 
 - Questions that come after a search in the same turn: only the first answer is read.
 - Free options of other questions, which have no catalog to compare with.

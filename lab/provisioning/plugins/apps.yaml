@@ -3,7 +3,7 @@ apiVersion: 1
 apps:
   - type: $PLUGIN_ID
     jsonData:
-      # the model of LAB_MODEL behind model-relay, see README.md. without LAB_MODEL the endpoint is empty, which means
+      # the model of LAB_MODEL behind model-relay, see docs/lab.md. without LAB_MODEL the endpoint is empty, which means
       # the default URL of the provider, where the lab has no model server
       defaultProvider: ollama-local
       providers:
@@ -14,4 +14,3 @@ apps:
       # the role of this source has SELECT on the tables, no CREATE, no TEMP and no functions with effects outside a
       # query, see lab/data/postgres/01-roles.sql. the source comes from a start with LAB_DATA
       readOnlySqlSources: [lab-postgres-reader]
-  - type: shassist-extension-probe-app

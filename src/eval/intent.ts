@@ -721,7 +721,7 @@ export function writeMarkdown(report: IntentReport, run: { title: string; lines:
     '',
     ...measures(report.controls),
     '',
-    '## Measures of p1-085',
+    '## Measurement coverage',
     '',
     '| Measure | Here |',
     '| --- | --- |',
