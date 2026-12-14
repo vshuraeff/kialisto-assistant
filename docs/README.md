@@ -4,6 +4,7 @@
 - [Model providers](model-providers.md) — Set up a provider, select models and restrict outbound requests.
 - [Using Kialisto](usage.md) — Start a chat, review tool requests and work with live panels.
 - [Storage and billing](storage.md) — Configure SQLite or PostgreSQL, track costs and move a store.
+- [Privacy policy](privacy.md) — See what Kialisto sends to a model provider and where it saves data.
 - [MCP servers](mcp-servers.md) — Allow server origins and manage tool approvals.
 - [Query tools](query-tools.md) — Configure SQL approval rules for each data source.
 - [Dashboards](dashboards.md) — Review panel queries, approve edits and undo a change.
