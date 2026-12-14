@@ -43,14 +43,14 @@ describe('layout', () => {
     expect(field()).toHaveValue('Keep this message');
     expect(getChat().session).toBe(session);
     await userEvent.click(manage);
-    expect(await screen.findByRole('heading', { name: 'Manage assistant' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Manage assistant' })).toHaveFocus());
   });
 
   it.each([390, 1400])('keeps the conversation and protects the management draft at %d pixels', async (width) => {
     const { session } = await show(width);
     fireEvent.change(field(), { target: { value: 'Keep this message' } });
     await userEvent.click(screen.getByRole('button', { name: 'Manage assistant' }));
-    expect(await screen.findByRole('heading', { name: 'Manage assistant' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Manage assistant' })).toHaveFocus());
     expect(field()).not.toBeVisible();
     const management = within(screen.getByRole('region', { name: 'Assistant management' }));
     expect(management.getByText(/without changing anything here/)).toBeVisible();
