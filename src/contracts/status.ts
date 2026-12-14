@@ -19,6 +19,14 @@ export interface ComponentStatus {
   problem?: ErrorBody;
 }
 
+const STORAGE_KINDS = ['postgres', 'mysql', 'memory'] as const;
+export type StorageKind = (typeof STORAGE_KINDS)[number];
+
+export interface StorageStatus extends ComponentStatus {
+  kind?: StorageKind;
+  volatile?: boolean;
+}
+
 export interface ModelStatus extends ComponentStatus {
   /** True when an API key is stored. A local endpoint can work without one. */
   keySet: boolean;
@@ -37,7 +45,7 @@ export interface Status {
   pluginVersion: string;
   settingsUpdated?: string;
   model: ModelStatus;
-  storage: ComponentStatus;
+  storage: StorageStatus;
 }
 
 /** Item of GET /v1/models. */
@@ -82,7 +90,11 @@ export const parseStatus = object<Status>({
     contextConfigured: optional(boolean),
     otherModels: optional(boolean),
   }),
-  storage: object<ComponentStatus>(componentShape),
+  storage: object<StorageStatus>({
+    ...componentShape,
+    kind: optional(oneOf(STORAGE_KINDS)),
+    volatile: optional(boolean),
+  }),
 });
 
 /** Answer of GET /v1/models. `truncated`: the provider offers more models than `items` holds. */

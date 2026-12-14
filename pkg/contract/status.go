@@ -11,6 +11,12 @@ type ComponentStatus struct {
 	Problem *Error `json:"problem,omitempty"`
 }
 
+type StorageStatus struct {
+	ComponentStatus
+	Kind     string `json:"kind,omitempty"`
+	Volatile bool   `json:"volatile,omitempty"`
+}
+
 // ModelStatus is the state of the model endpoint.
 type ModelStatus struct {
 	ComponentStatus
@@ -28,11 +34,11 @@ type ModelStatus struct {
 
 // Status is the answer of GET /v1/status, for every signed-in user. It does not name the endpoint.
 type Status struct {
-	UsageGap        *UsageGap       `json:"usageGap,omitempty"`
-	SettingsUpdated string          `json:"settingsUpdated,omitempty"`
-	PluginVersion   string          `json:"pluginVersion"`
-	Model           ModelStatus     `json:"model"`
-	Storage         ComponentStatus `json:"storage"`
+	UsageGap        *UsageGap     `json:"usageGap,omitempty"`
+	SettingsUpdated string        `json:"settingsUpdated,omitempty"`
+	PluginVersion   string        `json:"pluginVersion"`
+	Model           ModelStatus   `json:"model"`
+	Storage         StorageStatus `json:"storage"`
 }
 
 // Model is an item of GET /v1/models.
