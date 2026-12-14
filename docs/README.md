@@ -1,6 +1,6 @@
 # Kialisto documentation
 
-- [Installation](installation.md) — Build the plugin, allow the unsigned plugin ID and upgrade from the prototype.
+- [Installation](installation.md) — Build the plugin and allow the unsigned plugin ID.
 - [Model providers](model-providers.md) — Set up a provider, select models and restrict outbound requests.
 - [Using Kialisto](usage.md) — Start a chat, review tool requests and work with live panels.
 - [Storage and billing](storage.md) — Configure SQLite or PostgreSQL, track costs and move a store.

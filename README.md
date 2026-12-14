@@ -45,7 +45,7 @@ To build from source, you need Bun 1.4.5 or later and Go.
 
 ## Documentation
 
-- [Installation and upgrades](https://github.com/vshuraeff/kialisto-assistant/blob/master/docs/installation.md)
+- [Installation](https://github.com/vshuraeff/kialisto-assistant/blob/master/docs/installation.md)
 - [Model providers](https://github.com/vshuraeff/kialisto-assistant/blob/master/docs/model-providers.md)
 - [Chat, approvals and live panels](https://github.com/vshuraeff/kialisto-assistant/blob/master/docs/usage.md)
 - [Storage, usage history and billing](https://github.com/vshuraeff/kialisto-assistant/blob/master/docs/storage.md)
@@ -53,11 +53,6 @@ To build from source, you need Bun 1.4.5 or later and Go.
 - [Query tools and SQL approvals](https://github.com/vshuraeff/kialisto-assistant/blob/master/docs/query-tools.md)
 - [Dashboards](https://github.com/vshuraeff/kialisto-assistant/blob/master/docs/dashboards.md)
 - [Contributor lab](https://github.com/vshuraeff/kialisto-assistant/blob/master/docs/lab.md)
-
-## Upgrading from the prototype
-
-The plugin ID changed from `selfhosted-assistant-app` to `vshuraeff-kialisto-app`.
-[Review the upgrade notes](https://github.com/vshuraeff/kialisto-assistant/blob/master/docs/installation.md#upgrading-from-the-prototype) before switching. Settings and records do not migrate automatically.
 
 ## License
 

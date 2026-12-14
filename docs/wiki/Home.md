@@ -2,7 +2,7 @@
 
 The canonical guides are in [docs/](https://github.com/vshuraeff/kialisto-assistant/blob/master/docs/README.md). Edit the guides there.
 
-- [Installation](Installation) — Build the plugin, allow the unsigned plugin ID and upgrade from the prototype.
+- [Installation](Installation) — Build the plugin and allow the unsigned plugin ID.
 - [Model providers](Model-providers) — Set up a provider, select models and restrict outbound requests.
 - [Using Kialisto](Usage) — Start a chat, review tool requests and work with live panels.
 - [Storage and billing](Storage) — Configure SQLite or PostgreSQL, track costs and move a store.

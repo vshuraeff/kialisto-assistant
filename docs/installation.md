@@ -36,10 +36,3 @@ allow_loading_unsigned_plugins = vshuraeff-kialisto-app
 `src/plugin.json` defines the id and display name. To override them for one build, set `PLUGIN_ID`
 and `PLUGIN_NAME` before the frontend build. The backend build reads `dist/plugin.json`.
 If you change the id, use it in the directory name and configuration too.
-
-## Upgrading from the prototype
-
-The plugin id changed from `selfhosted-assistant-app` to `vshuraeff-kialisto-app`.
-The default database path changed from `/var/lib/grafana/selfhosted-assistant/records.db`
-to `/var/lib/grafana/kialisto/records.db`. Settings, `[plugin.<id>]` sections in `grafana.ini`,
-saved model choices and records do not migrate automatically.
