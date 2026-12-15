@@ -1,5 +1,5 @@
 import { css } from '@emotion/css';
-import React, { memo, useLayoutEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { type GrafanaTheme2 } from '@grafana/data';
 import { Banner, Button, ClipboardButton, Icon, Spinner, useStyles2 } from '@grafana/ui';
 
@@ -21,6 +21,7 @@ import { Markdown } from './Markdown';
 import { ProviderIcon } from './ProviderIcon';
 import { QuestionCard } from './QuestionCard';
 import { ToolCard } from './ToolCard';
+import { groupToolCalls, ToolStrip } from './ToolStrip';
 import { useChat } from './useChat';
 
 interface Props {
@@ -68,6 +69,39 @@ export function Timeline({ session, snapshot, renderPanel, focusComposer }: Prop
 
   const labels = turnLabels(items, phase === 'idle');
 
+  // keep cards opened here as separate rows so closing them preserves focus and neighboring strips.
+  const [standaloneIds, setStandaloneIds] = useState(() => new Set<string>());
+  const keepStandalone = useCallback((id: string) => {
+    setStandaloneIds((current) => (current.has(id) ? current : new Set(current).add(id)));
+  }, []);
+
+  const renderEntry = (item: TimelineItem, defaultOpen: boolean, onOpen?: typeof keepStandalone) => {
+    switch (item.type) {
+      case 'assistant':
+        return <Answer item={item} onOpen={onOpen} />;
+      case 'notice':
+        return <Notice item={item} />;
+      case 'tool':
+        return (
+          <ToolCard item={item} session={session} renderPanel={renderPanel} defaultOpen={defaultOpen} onOpen={onOpen} />
+        );
+      case 'user':
+        return <Question item={item} />;
+      case 'question':
+        return (
+          <QuestionCard
+            item={item}
+            onAnswer={(answer) => {
+              if (session.answerQuestion(item.id, answer)) {
+                focusComposer();
+              }
+            }}
+            onOther={focusComposer}
+          />
+        );
+    }
+  };
+
   const checkPosition = () => {
     const scroll = scrollRef.current;
     if (scroll) {
@@ -97,25 +131,15 @@ export function Timeline({ session, snapshot, renderPanel, focusComposer }: Prop
       >
         <div className={styles.column}>
           {items.length === 0 && <EmptyConversation available />}
-          {items.map((item) => {
-            const label = labels.get(item.id);
+          {groupToolCalls(items, standaloneIds).map((row) => {
+            const label = labels.get(row[row.length - 1].id);
             return (
-              <React.Fragment key={item.id}>
-                {item.type === 'user' && <Question item={item} />}
-                {item.type === 'assistant' && <Answer item={item} />}
-                {item.type === 'tool' && <ToolCard item={item} session={session} renderPanel={renderPanel} />}
-                {item.type === 'question' && (
-                  <QuestionCard
-                    item={item}
-                    onAnswer={(answer) => {
-                      if (session.answerQuestion(item.id, answer)) {
-                        focusComposer();
-                      }
-                    }}
-                    onOther={focusComposer}
-                  />
+              <React.Fragment key={row[0].id}>
+                {row.length > 1 ? (
+                  <ToolStrip items={row} renderEntry={renderEntry} />
+                ) : (
+                  renderEntry(row[0], false, keepStandalone)
                 )}
-                {item.type === 'notice' && <Notice item={item} />}
                 {label && <TurnLabel choice={label} />}
               </React.Fragment>
             );
@@ -161,7 +185,7 @@ const Question = memo(function Question({ item }: { item: UserItem }) {
   );
 });
 
-const Answer = memo(function Answer({ item }: { item: AssistantItem }) {
+const Answer = memo(function Answer({ item, onOpen }: { item: AssistantItem; onOpen?: (id: string) => void }) {
   const styles = useStyles2(getStyles);
   const { text, reasoning, streaming } = item;
   if (!text && !reasoning) {
@@ -170,7 +194,7 @@ const Answer = memo(function Answer({ item }: { item: AssistantItem }) {
   return (
     <div className={styles.answer} role="group" aria-label="Assistant">
       {reasoning && (
-        <Disclosure label={streaming && !text ? 'Thinking' : 'Reasoning'}>
+        <Disclosure label={streaming && !text ? 'Thinking' : 'Reasoning'} onOpen={() => onOpen?.(item.id)}>
           <div className={styles.secondary}>
             <Markdown text={reasoning} streaming={streaming} />
           </div>

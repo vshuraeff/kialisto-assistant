@@ -279,6 +279,175 @@ it('does not pull the user away from a card that was just opened', async () => {
   expect(scroll.scrollTop).toBe(0);
 });
 
+describe('tool call strip', () => {
+  const first = tool({ id: 'first', name: 'query_loki' });
+  const observe = tool({ id: 'second', name: 'investigation_observe' });
+  const failed = tool({
+    id: 'third',
+    name: 'query_loki',
+    state: 'failed',
+    result: { text: 'Timed out', isError: true, truncated: false },
+  });
+
+  it('opens one call directly, filters failures and tools, and keeps the full log in order', async () => {
+    show({
+      items: [
+        first,
+        { type: 'notice', id: 'n', kind: 'compacted' },
+        tool({ id: 'hidden', modelOnly: true }),
+        observe,
+        { type: 'assistant', id: 'r', text: '', reasoning: 'Checking results', streaming: false },
+        failed,
+        { type: 'notice', id: 'limit', kind: 'step-limit' },
+        { type: 'assistant', id: 'answer', text: 'Summary', reasoning: '', streaming: false },
+      ],
+    });
+    const toggle = log().getByRole('button', { name: /3 tool calls/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(log().queryByText(/shortened for the model/)).toBeNull();
+    expect(log().getByText(/limit of steps/)).toBeVisible();
+    expect(log().getByText('Summary')).toBeVisible();
+    expect(log().queryByRole('group', { name: /^Tool / })).toBeNull();
+    const mark = log().getByRole('button', { name: /2 · investigation_observe/ });
+    act(() =>
+      log()
+        .getByRole('button', { name: /1 · query_loki/ })
+        .focus()
+    );
+    await userEvent.keyboard('{ArrowRight}');
+    expect(mark).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(log().getByText(/"uid": "abc"/)).toBeVisible();
+    expect(log().getAllByRole('group', { name: /^Tool / })).toHaveLength(1);
+    await userEvent.click(mark);
+    expect(log().queryByText('Arguments')).toBeNull();
+    await userEvent.click(log().getByRole('button', { name: '1 failed' }));
+    expect(log().getByText('Timed out')).toBeVisible();
+    expect(log().getAllByRole('group', { name: /^Tool / })).toHaveLength(1);
+    await userEvent.click(log().getByRole('button', { name: 'query_loki 2' }));
+    expect(log().getAllByRole('group', { name: 'Tool query_loki' })).toHaveLength(2);
+    await userEvent.click(log().getByRole('button', { name: 'All 3' }));
+    expect(screen.getByRole('log')).toHaveTextContent(
+      /query_loki.*shortened for the model.*investigation_observe.*Reasoning.*query_loki.*Timed out/
+    );
+    const history = within(log().getByRole('region', { name: 'Tool history' }));
+    await userEvent.click(history.getByRole('button', { name: 'Reasoning' }));
+    expect(history.getByText('Checking results')).toBeVisible();
+    await userEvent.click(toggle);
+    expect(log().queryByText('Checking results')).toBeNull();
+    expect(log().queryByText('Timed out')).toBeNull();
+  });
+
+  it('updates a growing run without losing the selection or the final model label', async () => {
+    const { show: update } = show({ items: [first, { ...observe, state: 'running' }], phase: 'running-tools' });
+    expect(log().getByText(/Running · investigation_observe/)).toBeVisible();
+    await userEvent.click(log().getByRole('button', { name: /2 · investigation_observe/ }));
+    update({
+      phase: 'idle',
+      items: [
+        {
+          type: 'assistant',
+          id: 'a',
+          text: 'Looking up logs',
+          reasoning: '',
+          streaming: false,
+          provider: 'openai',
+          model: 'test',
+        },
+        first,
+        { ...observe, result: { text: 'Found', isError: false, truncated: false } },
+        failed,
+      ],
+    });
+    expect(log().getByText('Found')).toBeVisible();
+    expect(log().getByText(/2 · investigation_observe · Done/)).toBeVisible();
+    expect(log().getByText('OpenAI · Test')).toBeVisible();
+    expect(log().getByRole('button', { name: /3 tool calls/ })).toBeVisible();
+  });
+
+  it('keeps focus and the adjacent selection when a standalone tool closes', async () => {
+    const { show: update } = show({ items: [first] });
+    const header = log().getByRole('button', { name: /query_loki/ });
+    await userEvent.click(header);
+    update({ items: [first, observe, failed] });
+    expect(header).toHaveFocus();
+    expect(log().getByText('Arguments')).toBeVisible();
+    const mark = log().getByRole('button', { name: /2 · query_loki · Failed/ });
+    await userEvent.click(mark);
+    expect(log().getByText('Timed out')).toBeVisible();
+
+    act(() => header.focus());
+    await userEvent.keyboard('{Enter}');
+
+    expect(header).toHaveFocus();
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(mark).toHaveAttribute('aria-pressed', 'true');
+    expect(log().getByText('Timed out')).toBeVisible();
+  });
+
+  it('keeps focus and the adjacent selection when standalone reasoning closes', async () => {
+    const thinking = { type: 'assistant' as const, id: 'thinking', text: '', reasoning: 'Checking', streaming: true };
+    const earlierCalls = [first, { ...first, id: 'earlier' }];
+    const { show: update } = show({ items: [...earlierCalls, thinking, observe, failed] });
+    const header = log().getByRole('button', { name: 'Thinking' });
+    await userEvent.click(header);
+    update({ items: [...earlierCalls, { ...thinking, streaming: false }, observe, failed] });
+    expect(header).toHaveFocus();
+    expect(header).toHaveAccessibleName('Reasoning');
+    expect(log().getByText('Checking')).toBeVisible();
+    const [earlierStrip] = log().getAllByRole('button', { name: '2 tool calls' });
+    await userEvent.click(earlierStrip);
+    const mark = log().getByRole('button', { name: /2 · query_loki · Failed/ });
+    await userEvent.click(mark);
+    expect(log().getByText('Timed out')).toBeVisible();
+
+    act(() => header.focus());
+    await userEvent.keyboard('{Enter}');
+
+    expect(header).toHaveFocus();
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(log().queryByText('Checking')).toBeNull();
+    expect(earlierStrip).toHaveAttribute('aria-expanded', 'true');
+    expect(mark).toHaveAttribute('aria-pressed', 'true');
+    expect(log().getByText('Timed out')).toBeVisible();
+  });
+
+  it('shows a stored rejection even without a live approval preview', () => {
+    show({ items: [first, observe, tool({ state: 'rejected' })] });
+    expect(log().getByText('Rejected')).toBeVisible();
+    expect(log().getByRole('button', { name: /2 tool calls/ })).toBeVisible();
+  });
+
+  it('keeps decisions, uncertain writes, display results and separate turns out of a run', () => {
+    show({
+      items: [
+        first,
+        observe,
+        tool({ id: 'approval', state: 'awaiting-approval', preview }),
+        tool({ id: 'unknown', state: 'unknown' }),
+        tool({
+          id: 'link',
+          result: {
+            text: 'ok',
+            isError: false,
+            truncated: false,
+            display: { kind: 'link', title: 'Open it', path: '/d/abc' },
+          },
+        }),
+        failed,
+        { type: 'user', id: 'user', text: 'Again', mentions: [] },
+        tool({ id: 'last' }),
+      ],
+    });
+    expect(log().getByRole('button', { name: /2 tool calls/ })).toBeVisible();
+    expect(log().getByRole('button', { name: 'Approve' })).toBeVisible();
+    expect(log().getByText(/answer was lost/)).toBeVisible();
+    expect(log().getByRole('link', { name: 'Open it' })).toBeVisible();
+    expect(log().getByText('Timed out')).toBeVisible();
+    expect(log().getAllByRole('group', { name: /^Tool / })).toHaveLength(5);
+  });
+});
+
 describe('tool cards', () => {
   it('keeps the removed panel instructions out of both views of the card', async () => {
     show({ items: [tool({ result: { text: answers.removedPanel, truncated: false, isError: false } })] });
