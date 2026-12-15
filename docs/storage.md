@@ -43,8 +43,9 @@ storage = {"kind":"mysql","host":"db.example.org","port":3306,"database":"assist
 ```
 
 Restart each replica. Check that **Storage** shows the selected backend before users save data.
-Grafana expansion of `$__file{}` and `$__env{}` in this section is **not tested**.
-Delivery of these values to the plugin is also **not tested**. Avoid leading and trailing whitespace in secrets.
+In the lab, Grafana 13.4.0 expanded `$__file{}` in this section and passed the password, key and
+multiline PEM certificate to the plugin. Avoid leading and trailing whitespace in secrets.
+Grafana also expanded `storage = $__env{KIALISTO_STORAGE}` when the variable contained a JSON address.
 The plugin reads the values from its environment. Keep passwords and keys out of logs and command arguments.
 
 | INI key | Backend variable | Value |
@@ -94,7 +95,8 @@ On **Storage**, select the installation default, In-memory, PostgreSQL or MySQL.
 For a separate SQL connection, enter the address, password and optional CA.
 For a new organization database, use **Generate** and copy the key to a secure backup before you save.
 For an existing database, use its key. Test the connection, then save.
-The connection test does not create tables or verify all grants. The Grafana settings workflow is **not tested**.
+The connection test does not create tables or verify all grants. In Grafana 13.4.0 the lab verified
+the PostgreSQL connection test, save and reload. Saving a MySQL override is **not tested**.
 
 - `jsonData.storage` holds the address in the same format as `storage`.
 - `secureJsonData.storageCredential` holds JSON text with `storage`, `password` and optional `ca`.
@@ -161,7 +163,8 @@ Keep `DROP` for removal only. If a future version adds tables, check the grants 
 ## Record access
 
 In the same plugin section, use these optional identity settings if the defaults do not match your installation.
-Grafana token and signing key settings with the new store are **not tested**.
+The lab verified private record access with Grafana 13.4.0 and the default settings.
+Custom issuer and signing key URLs are **not tested**.
 
 - `identity_issuer` defaults to the Grafana app URL. Include any trailing slash in the exact token issuer.
 - `identity_jwks_url` defaults to `api/signing-keys/keys` under the app URL or issuer override.
