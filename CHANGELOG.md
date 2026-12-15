@@ -16,6 +16,17 @@
 3. Select the backend. For SQL, configure a clean store. Use the same base64 key for every organization and replica that uses it.
 4. Restart and check storage before you remove the old data.
 
+### Added
+
+- The Storage settings tab selects In-memory, PostgreSQL or MySQL for an organization and tests the connection.
+- MySQL can share the Grafana database. All plugin tables start with `kialisto_`.
+- A warning appears in the conversation list, Usage and Storage while data is kept in memory.
+
+### Fixed
+
+- Settings pages report success only after Grafana returns the saved values. Disconnecting billing now works when it is the only setting.
+- The plugin backend no longer reads or writes files.
+
 ## 0.2.0 (2026-12-14)
 
 ### Added

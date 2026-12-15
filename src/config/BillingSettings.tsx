@@ -86,7 +86,7 @@ function BillingForm({ initial, identity }: { initial: Settings; identity: strin
       setOptions(undefined);
       setMessage(remove ? 'Billing sync stopped. The Admin API key was removed.' : 'Billing settings saved.');
     } catch {
-      setMessage('Grafana could not save billing settings.');
+      setMessage('Could not confirm that billing settings were saved. Reload the page before making more changes.');
     } finally {
       setBusy(false);
     }

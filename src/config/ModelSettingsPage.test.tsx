@@ -220,7 +220,9 @@ describe('Save with several providers', () => {
     await passCheck(router, model);
     update.mockImplementationOnce(async (_, data) => ({ ...persisted(), ...data }));
     save();
-    await screen.findByText('Grafana could not save the model settings.');
+    await screen.findByText(
+      'Could not confirm that the model settings were saved. Reload the page before making more changes.'
+    );
   });
 
   it('requires a check on enabling a provider with stored settings', async () => {

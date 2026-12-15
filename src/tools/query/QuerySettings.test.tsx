@@ -148,7 +148,9 @@ it('keeps the edits when Grafana acknowledges but does not store the marked sour
   update.mockImplementationOnce(async (_, data) => ({ ...META, ...data }));
   fireEvent.click(box(/Alpha/));
   fireEvent.click(saveButton());
-  await screen.findByText('Grafana could not save the query settings.');
+  await screen.findByText(
+    'Could not confirm that the query settings were saved. Reload the page before making more changes.'
+  );
   expect(saveButton()).toBeEnabled();
 });
 
@@ -157,7 +159,9 @@ it('reports a failed save and keeps the edits', async () => {
   update.mockRejectedValueOnce(new Error('fixture failure'));
   fireEvent.click(box(/Alpha/));
   fireEvent.click(saveButton());
-  await screen.findByText('Grafana could not save the query settings.');
+  await screen.findByText(
+    'Could not confirm that the query settings were saved. Reload the page before making more changes.'
+  );
   expect(box(/Alpha/)).toBeChecked();
   expect(saveButton()).toBeEnabled();
 });

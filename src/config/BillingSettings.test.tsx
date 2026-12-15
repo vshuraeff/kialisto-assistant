@@ -97,7 +97,9 @@ it('does not claim a key was removed when Grafana still reports it', async () =>
   mockSave.mockResolvedValueOnce(meta);
   render(<BillingSettings meta={billing} />);
   fireEvent.click(screen.getByText('Disconnect billing'));
-  await screen.findByText('Grafana could not save billing settings.');
+  await screen.findByText(
+    'Could not confirm that billing settings were saved. Reload the page before making more changes.'
+  );
 });
 
 it('requires a choice if no hint matched, and forgets the selection on key edit', async () => {

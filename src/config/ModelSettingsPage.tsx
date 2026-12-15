@@ -776,7 +776,10 @@ function ModelSettingsForm({ plugin }: PluginConfigPageProps<AppPluginMeta>) {
       setKeysBound({});
       setNotice({ message: 'Model settings saved.', success: true });
     } catch {
-      setNotice({ message: 'Grafana could not save the model settings.', success: false });
+      setNotice({
+        message: 'Could not confirm that the model settings were saved. Reload the page before making more changes.',
+        success: false,
+      });
     } finally {
       setSaving(false);
     }

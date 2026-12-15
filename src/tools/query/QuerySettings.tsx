@@ -54,7 +54,10 @@ export default function QuerySettings({ plugin }: PluginConfigPageProps<AppPlugi
       setMarked(parseReadOnlySqlSources(updated.jsonData));
       setNotice({ message: 'Query settings saved.', success: true });
     } catch {
-      setNotice({ message: 'Grafana could not save the query settings.', success: false });
+      setNotice({
+        message: 'Could not confirm that the query settings were saved. Reload the page before making more changes.',
+        success: false,
+      });
     } finally {
       setSaving(false);
     }

@@ -144,7 +144,9 @@ it('rejects an acknowledged removal if the override is still stored', async () =
   fireEvent.click(await screen.findByText('Installation default'));
   update.mockImplementationOnce(async (_, data) => ({ ...META, ...data }));
   fireEvent.click(screen.getByText('Save storage settings'));
-  await screen.findByText('Grafana could not save the storage settings.');
+  await screen.findByText(
+    'Could not confirm that the storage settings were saved. Reload the page before making more changes.'
+  );
   expect(screen.queryByText('Storage settings saved.')).not.toBeInTheDocument();
 });
 
@@ -156,7 +158,9 @@ it('rejects extra fields on a stored memory override', async () => {
     return { ...META, ...data };
   });
   fireEvent.click(screen.getByText('Save storage settings'));
-  await screen.findByText('Grafana could not save the storage settings.');
+  await screen.findByText(
+    'Could not confirm that the storage settings were saved. Reload the page before making more changes.'
+  );
 });
 
 it('rejects a different SQL address even if the kind and credential flag match', async () => {
@@ -174,7 +178,9 @@ it('rejects a different SQL address even if the kind and credential flag match',
     return { ...META, ...data };
   });
   fireEvent.click(screen.getByText('Save storage settings'));
-  await screen.findByText('Grafana could not save the storage settings.');
+  await screen.findByText(
+    'Could not confirm that the storage settings were saved. Reload the page before making more changes.'
+  );
 });
 
 it('rejects an acknowledged retention change if the old value remains', async () => {
@@ -182,7 +188,9 @@ it('rejects an acknowledged retention change if the old value remains', async ()
   fireEvent.change(await screen.findByLabelText(/Request retention/), { target: { value: '14' } });
   update.mockImplementationOnce(async (_, data) => ({ ...META, ...data }));
   fireEvent.click(screen.getByText('Save retention period'));
-  await screen.findByText('Grafana could not save the storage settings.');
+  await screen.findByText(
+    'Could not confirm that the storage settings were saved. Reload the page before making more changes.'
+  );
 });
 
 it('hides controls from a viewer', () => {

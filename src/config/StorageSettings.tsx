@@ -195,7 +195,10 @@ export default function StorageSettings({ plugin }: PluginConfigPageProps<AppPlu
       clearSecrets();
       setNotice({ success: true, message: 'Storage settings saved.' });
     } catch {
-      setNotice({ success: false, message: 'Grafana could not save the storage settings.' });
+      setNotice({
+        success: false,
+        message: 'Could not confirm that the storage settings were saved. Reload the page before making more changes.',
+      });
     } finally {
       setBusy(false);
     }
