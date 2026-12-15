@@ -47,7 +47,8 @@ if (process.env.LAB_DATA === '1') {
 
 // LAB_MCP=1 adds an mcp server with two tools. it is a go module of its own, so its sdk is no part of the plugin
 if (process.env.LAB_MCP === '1') {
-  composeFiles.push('docker-compose.mcp.yaml');
+  // The storage overlays also mount grafana.ini. Apply them last and include the MCP origin there.
+  composeFiles.splice(1, 0, 'docker-compose.mcp.yaml');
   if (up) {
     const build = spawnSync('go', ['build', '-trimpath', '-o', 'lab-mcp', '.'], {
       cwd: path.join(import.meta.dirname, 'mcp'),
@@ -83,6 +84,7 @@ const env = {
       }
     : {}),
   COMPOSE_PROFILES: profiles.join(','),
+  LAB_MCP_ORIGIN: process.env.LAB_MCP === '1' ? 'http://mcp:8080' : '',
   LAB_INTERNAL: String(withModel),
 };
 

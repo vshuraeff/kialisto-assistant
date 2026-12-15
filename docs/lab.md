@@ -10,7 +10,8 @@ bun run lab down
 Named volumes keep Grafana settings, encrypted API keys, dashboards and the data stack across restarts
 and `down`. The default In-memory store loses conversations when the plugin stops.
 Use a [storage lab](#check-shared-storage-in-the-lab) to test persistence.
-Plugin provisioning runs only when the Grafana database is new. Change providers and default models in the UI after that.
+The startup script skips plugin provisioning when it finds the local Grafana database.
+The MySQL lab uses a separate database service, so Grafana can reapply provisioned settings on restart.
 
 The lab serves a [snapshot of the plugin](../lab/README.md#plugin-snapshots). Rebuilding `dist/` leaves the running lab unchanged. To load a new build, run `bun run lab up -d --wait --force-recreate --no-deps grafana` with the same lab variables, then reload the page. A restart keeps the previous build.
 
@@ -112,9 +113,14 @@ LAB_STORAGE=mysql bun run lab up -d --wait
 LAB_STORAGE=mysql bun run lab down
 ```
 
-Both stacks passed startup checks. Plugin access through the new Grafana settings is **not tested**.
-Before shutdown, check **Storage** and save a conversation. Start the same stack again and reopen it.
+On Grafana 13.4.0, both stacks kept conversations, rules, skills, MCP headers and usage through a Grafana restart.
+To check this, save a conversation, restart the Grafana service and reopen the conversation.
+Add `LAB_MCP=1` to the startup and shutdown commands to test tool discovery with stored headers.
 For MySQL, check that the plugin account has rights only on the 17 [plugin tables](storage.md#mysql).
+
+To test a storage outage, stop the separate PostgreSQL service. Expect unavailable storage and a failed save.
+Start PostgreSQL again and check the saved records without restarting Grafana. In the MySQL lab, Grafana
+also needs the database for authentication. A database outage can return HTTP 401 before the plugin runs.
 
 For a two-replica test (**not tested**), use two Grafana processes with the same Grafana database,
 signing configuration, plugin settings and storage key. Route requests to each under the same public URL.

@@ -41,6 +41,7 @@ configs:
       storage_password = $$__file{/run/assistant-login}
       storage_key = $$__file{/run/assistant-key}
       storage_plaintext = assistant-db:5432
+      mcp_allowed_origins = ${LAB_MCP_ORIGIN}
   storage-login:
     content: 'storage-lab-only'
   storage-key:
