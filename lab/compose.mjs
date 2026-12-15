@@ -31,8 +31,12 @@ if (command?.value === 'reset') {
 }
 const up = command?.value === 'up' || command?.value === 'create';
 const composeFiles = ['docker-compose.yaml'];
-const storage = process.env.LAB_STORAGE === '1';
-if (storage) {
+const storage = process.env.LAB_STORAGE;
+const mysql = storage === 'mysql';
+const postgres = storage === 'postgres' || storage === '1';
+if (mysql) {
+  composeFiles.push('docker-compose.storage-mysql.yaml');
+} else if (postgres) {
   composeFiles.push('docker-compose.storage.yaml');
 }
 
@@ -72,8 +76,11 @@ const dist = path.join(import.meta.dirname, '../dist');
 const manifest = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
 const env = {
   ...process.env,
-  ...(storage
-    ? { LAB_PROJECT: process.env.LAB_PROJECT || 'shassist-storage', LAB_PORT: process.env.LAB_PORT || '13316' }
+  ...(mysql || postgres
+    ? {
+        LAB_PROJECT: process.env.LAB_PROJECT || (mysql ? 'shassist-mysql' : 'shassist-storage'),
+        LAB_PORT: process.env.LAB_PORT || (mysql ? '13317' : '13316'),
+      }
     : {}),
   COMPOSE_PROFILES: profiles.join(','),
   LAB_INTERNAL: String(withModel),
