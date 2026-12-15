@@ -211,6 +211,18 @@ describe('Save with several providers', () => {
     });
   });
 
+  it('rejects an acknowledged provider change that was not stored', async () => {
+    const { persisted } = show({
+      ...savedProviders({ openrouter: { enabled: false, defaultModel: model } }),
+      secureJsonFields: { 'providerCredential.openrouter': true },
+    });
+    enable(router);
+    await passCheck(router, model);
+    update.mockImplementationOnce(async (_, data) => ({ ...persisted(), ...data }));
+    save();
+    await screen.findByText('Grafana could not save the model settings.');
+  });
+
   it('requires a check on enabling a provider with stored settings', async () => {
     connected(false);
     enable(router);

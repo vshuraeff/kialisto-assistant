@@ -31,7 +31,15 @@ const original = config.bootData.user;
 beforeEach(() => {
   config.bootData.user = { ...original, isSignedIn: true, orgRole: OrgRole.Admin, id: 1, orgId: 2, login: 'admin' };
   mockGet.mockResolvedValue(meta);
-  mockSave.mockResolvedValue({ ...meta, secureJsonFields: { anthropicAdminKey: true } });
+  mockSave.mockImplementation(async (_, data) => {
+    const saved = {
+      ...meta,
+      jsonData: data.jsonData,
+      secureJsonFields: { anthropicAdminKey: Boolean(data.secureJsonData?.anthropicAdminKey) },
+    };
+    mockGet.mockResolvedValue(saved);
+    return saved;
+  });
   mockPost.mockResolvedValue({
     keys: [{ id: 'a', name: 'App', partial_key_hint: 'abc...1234' }],
     workspaces: [{ id: 'w', name: 'Workspace' }],
@@ -70,6 +78,28 @@ it('tests the key, preselects a unique match and saves the secret separately', a
   });
   expect(field).toHaveValue('');
 });
+it('disconnects billing when it is the only public setting', async () => {
+  const billing = {
+    ...meta,
+    jsonData: { anthropicBilling: { keys: ['a'], workspaces: [] } },
+    secureJsonFields: { anthropicAdminKey: true },
+  };
+  mockGet.mockResolvedValue(billing);
+  render(<BillingSettings meta={billing} />);
+  fireEvent.click(screen.getByText('Disconnect billing'));
+  await screen.findByText(/Billing sync stopped/);
+  expect(mockSave.mock.calls[0][1].jsonData).toEqual({ usageRetentionDays: 90 });
+});
+
+it('does not claim a key was removed when Grafana still reports it', async () => {
+  const billing = { ...meta, secureJsonFields: { anthropicAdminKey: true } };
+  mockGet.mockResolvedValue(billing);
+  mockSave.mockResolvedValueOnce(meta);
+  render(<BillingSettings meta={billing} />);
+  fireEvent.click(screen.getByText('Disconnect billing'));
+  await screen.findByText('Grafana could not save billing settings.');
+});
+
 it('requires a choice if no hint matched, and forgets the selection on key edit', async () => {
   mockPost.mockResolvedValueOnce({ keys: [{ id: 'a', name: 'App' }], workspaces: [] });
   render(<BillingSettings meta={{ ...meta, secureJsonFields: { anthropicAdminKey: true } }} />);
