@@ -158,22 +158,16 @@ func TestPageOfAnotherUserReadsAndWritesNothing(t *testing.T) {
 			}
 		}
 	}
+	db := fixtureDB(t, f.app)
 	rows := func() string {
 		var all strings.Builder
 		for _, table := range append(slices.Clone(recordTables), serverTable) {
-			result, err := f.app.records.db.Query("SELECT id, owner_sub, version, updated_at FROM " + table.sqlName() + " ORDER BY id")
-			if err != nil {
-				t.Fatal(err)
+			var result []struct {
+				ID, OwnerSub       string
+				Version, UpdatedAt int64
 			}
-			for result.Next() {
-				var id, owner string
-				var version, updated int64
-				if err := result.Scan(&id, &owner, &version, &updated); err != nil {
-					t.Fatal(err)
-				}
-				fmt.Fprintln(&all, table.name, id, owner, version, updated)
-			}
-			result.Close()
+			checkStore(t, db.Model(table.newRow()).Select("id", "owner_sub", "version", "updated_at").Order("id").Find(&result).Error)
+			fmt.Fprintln(&all, table.name, result)
 		}
 		return all.String()
 	}

@@ -1,9 +1,9 @@
 package plugin
 
 import (
-	"context"
-	"strconv"
 	"strings"
+
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 type usageRecord struct {
@@ -11,89 +11,48 @@ type usageRecord struct {
 	Title string `json:"title"`
 }
 
-// A page has one owner. Only the personal view gets a live record link.
-func (s *recordStore) labelUsage(ctx context.Context, c recordCaller, q usageQuery, groups []*usageGroup) error {
-	byID := make(map[string]*usageGroup, len(groups))
-	args := []any{c.org, c.sub}
-	var params []string
-	for _, g := range groups {
-		byID[g.Conversation] = g
-		args = append(args, g.Conversation)
-		params = append(params, "$"+strconv.Itoa(len(args)))
-	}
-	ids := " IN (" + strings.Join(params, ",") + ")"
-	if q.admin {
-		args[1] = groups[0].owner
-	}
-	label := "json_extract(entries,'$[0].usageId')"
-	if _, pg := s.recordDriver.(*postgresRecords); pg {
-		label = "entries::json->0->>'usageId'"
-	}
-	live := " FROM sha_assistant_conversations WHERE org_id=$1 AND owner_sub=$2 AND scope='user' AND archived_ms=0"
-	query := "SELECT " + usageLabel + ",title,digest,deleted_ms FROM sha_assistant_chat_digest WHERE org_id=$1 AND owner_sub=$2 AND " + usageLabel + ids +
-		" AND " + usageLabel + " NOT IN (SELECT coalesce(" + label + ",id)" + live + ") ORDER BY deleted_ms,conversation_id"
-	deleted, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return err
-	}
-	defer deleted.Close()
-	for deleted.Next() {
-		var id string
-		var d digestLabel
-		if err := deleted.Scan(&id, &d.Title, &d.Digest, &d.DeletedMS); err != nil {
-			return err
-		}
-		byID[id].Deleted = &d
-	}
-	if err := deleted.Err(); err != nil {
-		return err
-	}
-	query = "SELECT id,title,label FROM (SELECT id,title,updated_at,coalesce(" + label + ",id) AS label" + live + ") AS mine WHERE label" + ids + " ORDER BY updated_at,id"
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id string
-		var record usageRecord
-		if err := rows.Scan(&record.ID, &record.Title, &id); err != nil {
-			return err
-		}
-		if q.admin {
-			byID[id].Title = strings.TrimSpace(record.Title)
-		} else {
-			byID[id].Record = &record
-		}
-	}
-	if err := rows.Err(); err != nil || !q.admin {
-		return err
-	}
-
-	// Only chats without a title need the first request date for their fallback label.
-	args = args[:2]
-	for _, g := range groups {
-		if g.Title == "" && g.Deleted == nil {
-			args = append(args, g.Conversation)
-		}
-	}
-	if len(args) == 2 {
+func labelUsage(tx *store.Tx, c recordCaller, q usageQuery, groups []*usageGroup) error {
+	if len(groups) == 0 {
 		return nil
 	}
-	ids = " IN (" + strings.Join(params[:len(args)-2], ",") + ")"
-	filter := " WHERE org_id=$1 AND owner_sub=$2 AND conversation_id" + ids
-	rows, err = s.db.QueryContext(ctx, "SELECT conversation_id,min(stamp) FROM (SELECT conversation_id,started_ms AS stamp FROM sha_assistant_usage_ledger"+filter+" UNION ALL SELECT conversation_id,hour_ms AS stamp FROM sha_assistant_usage_hour"+filter+") AS history GROUP BY conversation_id", args...)
+	owner := c.sub
+	if q.admin {
+		owner = groups[0].owner
+	}
+	ids := make([]string, 0, len(groups))
+	for _, g := range groups {
+		ids = append(ids, g.Conversation)
+	}
+	labels, err := tx.UsageLabels(c.org, store.LongKey(owner), ids)
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id string
-		var ms int64
-		if err := rows.Scan(&id, &ms); err != nil {
-			return err
+	var untitled []store.Label
+	for _, g := range groups {
+		label := labels[g.Conversation]
+		switch {
+		case label.DeletedMS != 0:
+			g.Deleted = &digestLabel{Title: label.Title, Digest: label.Digest, DeletedMS: label.DeletedMS}
+		case label.ID != "" && !q.admin:
+			g.Record = &usageRecord{ID: string(label.ID), Title: label.Title}
+		case q.admin:
+			g.Title = strings.TrimSpace(label.Title)
+			if g.Title == "" {
+				untitled = append(untitled, store.Label(g.Conversation))
+			}
 		}
-		byID[id].Start = &ms
 	}
-	return rows.Err()
+	if len(untitled) == 0 {
+		return nil
+	}
+	first, err := tx.FirstUsage(c.org, store.LongKey(owner), untitled)
+	if err != nil {
+		return err
+	}
+	for _, g := range groups {
+		if stamp, ok := first[store.Label(g.Conversation)]; ok {
+			g.Start = &stamp
+		}
+	}
+	return nil
 }

@@ -12,7 +12,9 @@ import (
 	"time"
 
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
+
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 func TestBillingOptions(t *testing.T) {
@@ -149,8 +151,14 @@ func TestBillingLifecycle(t *testing.T) {
 		t.Fatal("billing never started")
 	}
 	j.close()
-	if sqliteInt(t, app.records.db, "SELECT org_id FROM sha_assistant_billing_sync") != 19 {
-		t.Fatal("wrong org")
+	var state store.BillingSync
+	checkStore(t, app.records.db.Read(t.Context(), func(tx *store.Tx) error {
+		var err error
+		state, err = tx.ReadBilling(19, store.Label(j.provider), j.scopeID, 0, 0, func(store.BillingCost) error { return nil })
+		return err
+	}))
+	if state.NextMS == 0 {
+		t.Fatal("missing billing claim for the request organization")
 	}
 }
 
@@ -226,7 +234,8 @@ func testBillingStore(t *testing.T, app *App) {
 func TestBillingDifference(t *testing.T) {
 	b := billingSummary{days: map[billingDay]*billingComparison{}, Checked: 10 * billDayMS, Refreshed: 9 * billDayMS}
 	a := usageSample{usageModel: usageModel{Provider: "anthropic", Reported: "sonnet"}, stamp: 8*billDayMS + 1, requests: 1}
-	a.values[estimatedSlot].Int64 = 900000
+	estimate := int64(900000)
+	a.values[estimatedSlot] = &estimate
 	a.known[estimatedSlot] = 1
 	b.estimate(&a)
 	b.day(billingDay{8 * billDayMS, "sonnet"}).amount.SetInt64(80000000)
@@ -257,9 +266,11 @@ func TestBillingDiscountAlias(t *testing.T) {
 	const catalog = `{"data":[{"id":"anthropic/sonnet","pricing":{"prompt":"0.000003","completion":"0.000015","input_cache_read":"0.0000003","input_cache_write":"0.00000375"}}]}`
 	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	end := start.AddDate(0, 0, 3)
-	if _, err := db.Exec("INSERT INTO sha_assistant_price_catalog VALUES (?,1,?,'','',?)", f.app.records.installation, time.Now().Add(time.Hour).UnixMilli(), catalog); err != nil {
-		t.Fatal(err)
-	}
+	setFixturePriceCatalog(t, f.app, func(row *store.PriceCatalog) {
+		row.FetchedMS = 1
+		row.ExpiresMS = time.Now().Add(time.Hour).UnixMilli()
+		row.Payload = catalog
+	})
 	job := &billingJob{provider: "anthropic", scopeID: "test", source: fakeBilling(func(_, _ time.Time) (billReport, error) {
 		r := billReport{Rows: map[billLine]billValue{}, Refreshed: end}
 		for i := range 3 {
@@ -270,19 +281,11 @@ func TestBillingDiscountAlias(t *testing.T) {
 	if _, err := job.syncCosts(ctx, f.app.records, 1, end); err != nil {
 		t.Fatal(err)
 	}
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer tx.Rollback()
 	a := usageAttempt{id: "alias", provider: "anthropic", requested: "sonnet", reported: model, wire: wireMessages, started: start, terminal: true, status: "ok"}
 	a.observe([]byte(`{"usage":{"input_tokens":1000,"output_tokens":0,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}}`))
-	if err := a.insert(ctx, tx, caller, &usageTurn{purpose: "chat"}); err != nil {
-		t.Fatal(err)
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
+	checkStore(t, db.Write(ctx, func(tx *store.Tx) error {
+		return a.insert(tx.Context(), tx, caller, &usageTurn{purpose: "chat"})
+	}))
 	read := func(want string) *billingSummary {
 		t.Helper()
 		f.app.billing = job

@@ -15,6 +15,7 @@ import (
 	"github.com/grafana/grafana-plugin-sdk-go/backend/resource/httpadapter"
 
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 // App is one instance of the plugin; Grafana creates one per organization and settings version.
@@ -24,6 +25,7 @@ type App struct {
 	providers       *providerSet
 	chats           *chatAdmission
 	records         *recordStore
+	storageKey      string
 	usage           *usageWriter
 	prices          priceFeed
 	billing         *billingJob
@@ -39,6 +41,7 @@ var (
 // NewApp creates an App.
 func NewApp(ctx context.Context, settings backend.AppInstanceSettings) (instancemgmt.Instance, error) {
 	a := &App{providers: newProviderSet(settings), chats: &processChats, records: newRecordStore(ctx, settings)}
+	a.storageKey = settings.DecryptedSecureJSONData["storageKey"]
 	a.billing = newBillingJob(settings)
 	a.usage = newUsageWriter(a.records, settings.JSONData)
 	var options struct {
@@ -140,7 +143,7 @@ func (a *App) status(w http.ResponseWriter, r *http.Request) {
 		SettingsUpdated: a.settingsUpdated,
 		PluginVersion:   version,
 		Model:           a.providers.status(r.Context()),
-		Storage:         contract.StorageStatus{ComponentStatus: a.records.status(r)},
+		Storage:         contract.StorageStatus{ComponentStatus: a.records.status(r), Kind: a.records.cfg.Kind, Volatile: a.records.cfg.Kind == store.Memory},
 		UsageGap:        a.usage.gap(r),
 	})
 }

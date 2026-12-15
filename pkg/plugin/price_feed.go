@@ -2,13 +2,14 @@ package plugin
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 // the public feed belongs to the installation. each grafana app instance
@@ -35,8 +36,6 @@ func (f *priceFeed) close() {
 		<-done
 	}
 }
-
-const priceEnabledSQL = "SELECT COALESCE((SELECT enabled FROM sha_assistant_price_settings WHERE org_id=$1),1)"
 
 func (a *App) openRouterConnected() bool {
 	endpoint := a.providers.find("openrouter")
@@ -76,10 +75,14 @@ func (a *App) refreshPrices(org int64) {
 		case <-time.After(min(wait, maxCatalogTTL)):
 		}
 		ctx, cancel := context.WithTimeout(f.ctx, discoveryTimeout)
-		var enabled int
-		err := a.records.db.QueryRowContext(ctx, priceEnabledSQL, org).Scan(&enabled)
+		var enabled bool
+		err := a.records.db.Read(ctx, func(tx *store.Tx) error {
+			var err error
+			enabled, err = tx.PricesEnabled(org)
+			return err
+		})
 		var next time.Time
-		useCatalog := enabled != 0 || a.openRouterConnected()
+		useCatalog := enabled || a.openRouterConnected()
 		if err == nil && useCatalog {
 			next, err = a.records.refreshPriceCatalog(ctx)
 		}
@@ -96,17 +99,21 @@ func (a *App) refreshPrices(org int64) {
 }
 
 func (s *recordStore) refreshPriceCatalog(ctx context.Context) (time.Time, error) {
-	var old, expires int64
-	var validators catalogValidators
-	err := s.db.QueryRowContext(ctx, `SELECT fetched_ms,expires_ms,etag,modified FROM sha_assistant_price_catalog
-		WHERE installation_id=$1`, s.installation).Scan(&old, &expires, &validators.etag, &validators.lastModified)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	id := store.ID(s.installation)
+	var previous store.PriceCatalog
+	err := s.db.Read(ctx, func(tx *store.Tx) error {
+		var err error
+		previous, _, err = tx.PriceCatalog(id, false)
+		return err
+	})
+	if err != nil {
 		return time.Time{}, err
 	}
 	// another replica may already have refreshed the shared copy
-	if until := time.UnixMilli(expires); time.Now().Before(until) {
+	if until := time.UnixMilli(previous.ExpiresMS); time.Now().Before(until) {
 		return until, nil
 	}
+	validators := catalogValidators{etag: previous.ETag, lastModified: previous.Modified}
 	spec, _ := catalogSpec("openrouter")
 	spec.keyRequired = false
 	endpoint := newModelEndpoint(spec, providerSettings{}, "", discoveryTimeout)
@@ -135,8 +142,7 @@ func (s *recordStore) refreshPriceCatalog(ctx context.Context) (time.Time, error
 		next = now.Add(minCatalogTTL)
 	}
 	v := policy.validators()
-	var statement string
-	args := []any{s.installation, now.UnixMilli(), next.UnixMilli()}
+	catalog := store.PriceCatalog{InstallationID: id, FetchedMS: now.UnixMilli(), ExpiresMS: next.UnixMilli()}
 	switch {
 	case resp.StatusCode == http.StatusNotModified && validators != (catalogValidators{}):
 		if v.etag == "" {
@@ -145,9 +151,6 @@ func (s *recordStore) refreshPriceCatalog(ctx context.Context) (time.Time, error
 		if v.lastModified == "" {
 			v.lastModified = validators.lastModified
 		}
-		statement = `UPDATE sha_assistant_price_catalog SET fetched_ms=$2,expires_ms=$3,etag=$4,modified=$5
-			WHERE installation_id=$1 AND fetched_ms=$6`
-		args = append(args, v.etag, v.lastModified, old)
 	case resp.StatusCode == http.StatusOK:
 		data, readErr := io.ReadAll(io.LimitReader(resp.Body, discoveryBodyLimit+1))
 		if readErr != nil || len(data) > discoveryBodyLimit {
@@ -164,66 +167,51 @@ func (s *recordStore) refreshPriceCatalog(ctx context.Context) (time.Time, error
 		if err != nil {
 			return time.Time{}, err
 		}
-		statement = `INSERT INTO sha_assistant_price_catalog (installation_id,fetched_ms,expires_ms,etag,modified,payload)
-			VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT(installation_id) DO UPDATE SET
-			fetched_ms=excluded.fetched_ms,expires_ms=excluded.expires_ms,etag=excluded.etag,modified=excluded.modified,payload=excluded.payload
-			WHERE sha_assistant_price_catalog.fetched_ms=$7`
-		args = append(args, v.etag, v.lastModified, string(data), old)
+		catalog.Payload = string(data)
 	default:
 		return time.Time{}, errors.New("price catalog unavailable")
 	}
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return time.Time{}, err
-	}
-	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, statement, args...); err != nil {
-		return time.Time{}, err
-	}
-	if err := s.snapshotPrices(ctx, tx, now); err != nil {
-		return time.Time{}, err
-	}
-	return next, tx.Commit()
+	catalog.ETag, catalog.Modified = v.etag, v.lastModified
+	err = s.db.Write(ctx, func(tx *store.Tx) error {
+		applied, err := tx.PutPriceCatalog(catalog, previous.FetchedMS)
+		if err != nil || !applied {
+			return err
+		}
+		return s.snapshotPrices(tx.Context(), tx, now)
+	})
+	return next, err
 }
 
-// the first refresh or request of a utc day pins the whole feed, including
-// model aliases and tiers. never backfill a late write with a newer day's rates.
-func (s *recordStore) snapshotPrices(ctx context.Context, tx *sql.Tx, at time.Time) error {
-	day := at.UTC().Truncate(24 * time.Hour)
-	_, err := tx.ExecContext(ctx, `INSERT INTO sha_assistant_price_snapshot (installation_id,day_ms,payload)
-		SELECT installation_id,CAST($1 AS BIGINT),payload FROM sha_assistant_price_catalog
-		WHERE installation_id=$2 AND fetched_ms<$3 AND NOT EXISTS (
-			SELECT 1 FROM sha_assistant_price_snapshot WHERE installation_id=$2 AND day_ms=$1)
-		ON CONFLICT(installation_id,day_ms) DO NOTHING`, day.UnixMilli(), s.installation, day.AddDate(0, 0, 1).UnixMilli())
-	return err
+func (s *recordStore) snapshotPrices(_ context.Context, tx *store.Tx, at time.Time) error {
+	return tx.SnapshotPrices(store.ID(s.installation), at.UnixMilli())
 }
 
-func (a *App) readCatalogPrices(ctx context.Context, tx *sql.Tx, org int64, out *priceList) (*priceCatalog, error) {
-	var enabled int
+func (a *App) readCatalogPrices(tx *store.Tx, org int64, out *priceList) (*priceCatalog, error) {
 	out.Connected = a.openRouterConnected()
-	if err := tx.QueryRowContext(ctx, priceEnabledSQL, org).Scan(&enabled); err != nil || enabled == 0 && !out.Connected {
+	enabled, err := tx.PricesEnabled(org)
+	if err != nil || !enabled && !out.Connected {
 		return nil, err
 	}
 	out.Enabled = true
-	var expires int64
-	err := tx.QueryRowContext(ctx, "SELECT fetched_ms,expires_ms FROM sha_assistant_price_catalog WHERE installation_id=$1",
-		a.records.installation).Scan(&out.FetchedMS, &expires)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	id := store.ID(a.records.installation)
+	cat, found, err := tx.PriceCatalog(id, false)
+	if err != nil {
 		return nil, err
 	}
-	out.Refreshing = a.schedulePrices(org, expires)
-	if out.FetchedMS == 0 {
+	out.FetchedMS = cat.FetchedMS
+	out.Refreshing = a.schedulePrices(org, cat.ExpiresMS)
+	if !found || cat.FetchedMS == 0 {
 		return nil, nil
 	}
 	f := &a.prices
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.version != out.FetchedMS {
-		var data []byte
-		if err := tx.QueryRowContext(ctx, "SELECT payload FROM sha_assistant_price_catalog WHERE installation_id=$1", a.records.installation).Scan(&data); err != nil {
+		full, _, err := tx.PriceCatalog(id, true)
+		if err != nil {
 			return nil, err
 		}
-		catalog, err := parsePriceCatalog(data)
+		catalog, err := parsePriceCatalog([]byte(full.Payload))
 		if err != nil {
 			return nil, err
 		}

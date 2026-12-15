@@ -10,7 +10,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
-	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -22,6 +21,7 @@ import (
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
 	"github.com/grafana/grafana-plugin-sdk-go/config"
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 type testCaller struct {
@@ -34,10 +34,10 @@ type testCaller struct {
 }
 
 type recordFixture struct {
-	key          *ecdsa.PrivateKey
-	issuer, path string
-	ctx          context.Context
-	app          *App
+	key    *ecdsa.PrivateKey
+	issuer string
+	ctx    context.Context
+	app    *App
 }
 
 func newRecordFixture(t *testing.T) *recordFixture {
@@ -54,12 +54,16 @@ func newRecordFixture(t *testing.T) *recordFixture {
 		json.NewEncoder(w).Encode(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{KeyID: "initial", Key: &key.PublicKey, Use: "sig", Algorithm: "ES256"}}})
 	}))
 	t.Cleanup(server.Close)
-	f := &recordFixture{key: key, issuer: server.URL + "/grafana/", path: filepath.Join(t.TempDir(), "private", "history.db")}
-	f.ctx = config.WithGrafanaConfig(t.Context(), config.NewGrafanaCfg(map[string]string{config.AppURL: f.issuer}))
-	t.Setenv("GF_PLUGIN_DATABASE_PATH", f.path)
+	f := &recordFixture{key: key, issuer: server.URL + "/grafana/"}
+	f.ctx = config.WithGrafanaConfig(fixtureContext(t), config.NewGrafanaCfg(map[string]string{config.AppURL: f.issuer}))
 	t.Setenv("GF_PLUGIN_IDENTITY_ISSUER", "")
 	t.Setenv("GF_PLUGIN_IDENTITY_JWKS_URL", "")
 	f.app = f.open(t)
+	if f.app.records.db == nil {
+		f.app.Dispose()
+		t.Fatal("could not open test storage")
+	}
+	resetFixture(t, f.app)
 	t.Cleanup(f.app.Dispose)
 	return f
 }
@@ -168,7 +172,9 @@ func TestSharedConversationDeletionRequiresConfirmation(t *testing.T) {
 	expectRecord(t, f.app, viewer, "GET", path, "", 200, "")
 	expectRecord(t, f.app, admin, "DELETE", path+"?version=1&permanent=true", "", 204, "")
 	expectRecord(t, f.app, viewer, "GET", path, "", 404, contract.CodeNotFound)
-	if sqliteInt(t, f.app.records.db, "SELECT count(*) FROM sha_assistant_chat_digest") != 0 {
+	var digests int64
+	checkStore(t, fixtureDB(t, f.app).Model(&store.ChatDigest{}).Count(&digests).Error)
+	if digests != 0 {
 		t.Fatal("shared chat generated a personal archive")
 	}
 
@@ -217,20 +223,18 @@ func TestSharedConversationsStripProviderState(t *testing.T) {
 		path := "/v1/conversations/" + id
 		checkStored := func() {
 			t.Helper()
-			var stored string
-			if err := f.app.records.db.QueryRowContext(t.Context(), "SELECT entries FROM sha_assistant_conversations WHERE id=?", id).Scan(&stored); err != nil {
-				t.Fatal(err)
-			}
-			if strings.Contains(stored, `"providerState"`) != private {
+			var stored store.Conversation
+			checkStore(t, f.app.records.db.Read(t.Context(), func(tx *store.Tx) error {
+				return tx.GetRecord(admin.org, store.LongKey(admin.sub), store.ID(id), false, &stored)
+			}))
+			if strings.Contains(stored.Entries, `"providerState"`) != private {
 				t.Fatal("unexpected persisted provider state for conversation scope")
 			}
 		}
 		checkStored()
 		if !private {
 			// a row saved before the write filter may still contain opaque state.
-			if _, err := f.app.records.db.ExecContext(t.Context(), "UPDATE sha_assistant_conversations SET entries=? WHERE id=?", string(jsonBytes(t, fields.Entries)), id); err != nil {
-				t.Fatal(err)
-			}
+			checkStore(t, fixtureDB(t, f.app).Model(&store.Conversation{}).Where("org_id = ? AND id = ?", admin.org, id).Update("entries", string(jsonBytes(t, fields.Entries))).Error)
 			check(expectRecord(t, f.app, viewer, "GET", path, "", 200, ""), false)
 		}
 		update := contract.ConversationUpdate{UpdateMeta: contract.UpdateMeta{Version: 1}, ConversationFields: fields}

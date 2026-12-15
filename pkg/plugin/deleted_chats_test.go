@@ -12,6 +12,7 @@ import (
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
 
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 func saveDigestChat(t *testing.T, app *App, owner testCaller, label string) string {
@@ -42,56 +43,24 @@ func getDeleted(t *testing.T, app *App, caller testCaller, query string) deleted
 	return page
 }
 
-func TestArchiveUpgradeV8DigestCollision(t *testing.T) {
+func TestArchivedChatsCanShareUsageLabel(t *testing.T) {
 	f := newRecordFixture(t)
 	owner := f.caller(t, 1, "user:1", "member", "Viewer")
-	path := saveDigestChat(t, f.app, owner, "")
-	id := strings.TrimPrefix(path, "/v1/conversations/")
-	legacyMS := time.Now().Add(-time.Minute).UnixMilli()
-	db := f.app.records.db
-	if _, err := db.Exec(`DROP INDEX sha_assistant_archive_expiry;
-		ALTER TABLE sha_assistant_conversations DROP COLUMN archived_ms;
-		ALTER TABLE sha_assistant_chat_digest DROP COLUMN usage_id;
-		PRAGMA user_version=8`); err != nil {
-		t.Fatal(err)
+	label := uuid.NewString()
+	first := saveDigestChat(t, f.app, owner, label)
+	second := saveDigestChat(t, f.app, owner, label)
+	for _, path := range []string{first, second} {
+		expectRecord(t, f.app, owner, "DELETE", path+"?version=1", "", 204, "")
 	}
-	if _, err := db.Exec(`INSERT INTO sha_assistant_chat_digest VALUES
-		(1,'user:1',$1,$2,'Old title','Summary','openai','model'),
-		(1,'user:2',$1,$2,'Other owner','','',''),
-		(2,'user:1',$1,$2,'Other org','','','')`, id, legacyMS); err != nil {
-		t.Fatal(err)
-	}
-	if err := migrateRecords(t.Context(), db); err != nil {
-		t.Fatal(err)
-	}
-	expectRecord(t, f.app, owner, "DELETE", path+"?version=1", "", 204, "")
 	items := getDeleted(t, f.app, owner, "").Items
-	if len(items) != 2 || items[0].Conversation != id || !items[0].HasContent {
-		t.Fatalf("missing restorable archive: %+v", items)
+	if len(items) != 2 || !items[0].HasContent || !items[1].HasContent || items[0].Conversation == items[1].Conversation {
+		t.Fatal("shared usage label displaced an archive")
 	}
-	legacy := items[1]
-	if legacy.HasContent || legacy.Conversation == id || uuid.Validate(legacy.Conversation) != nil ||
-		legacy.DeletedMS != legacyMS || legacy.Title != "Old title" || legacy.Digest != "Summary" ||
-		legacy.Provider != "openai" || legacy.Model != "model" {
-		t.Fatalf("legacy summary changed: %+v", legacy)
+	removed, kept := items[0], items[1]
+	expectRecord(t, f.app, owner, "DELETE", "/v1/deleted-chats/"+removed.Conversation+"?deletedMs="+strconv.FormatInt(removed.DeletedMS, 10), "", 204, "")
+	if items := getDeleted(t, f.app, owner, "").Items; len(items) != 1 || items[0].Conversation != kept.Conversation || !items[0].HasContent {
+		t.Fatal("removing one chat affected another archive")
 	}
-	var usageID string
-	if err := db.QueryRow(`SELECT `+usageLabel+` FROM sha_assistant_chat_digest
-		WHERE org_id=1 AND owner_sub='user:1' AND conversation_id=$1`, legacy.Conversation).Scan(&usageID); err != nil || usageID != id {
-		t.Fatalf("legacy usage label changed: %q, %v", usageID, err)
-	}
-	var unchanged int
-	if err := db.QueryRow(`SELECT count(*) FROM sha_assistant_chat_digest
-		WHERE (org_id=1 AND owner_sub='user:2' OR org_id=2 AND owner_sub='user:1')
-		AND conversation_id=$1 AND usage_id=''`, id).Scan(&unchanged); err != nil || unchanged != 2 {
-		t.Fatalf("other owners' digests changed: %d, %v", unchanged, err)
-	}
-	legacyURL := "/v1/deleted-chats/" + legacy.Conversation + "?deletedMs=" + strconv.FormatInt(legacyMS, 10)
-	expectRecord(t, f.app, owner, "GET", legacyURL, "", 404, "")
-	expectRecord(t, f.app, owner, "DELETE", legacyURL, "", 204, "")
-	archiveURL := "/v1/deleted-chats/" + id + "/restore?deletedMs=" + strconv.FormatInt(items[0].DeletedMS, 10)
-	expectRecord(t, f.app, owner, "POST", archiveURL, "", 204, "")
-	expectRecord(t, f.app, owner, "GET", path, "", 200, "")
 }
 
 func TestDeletedChatVersionAndSummary(t *testing.T) {
@@ -120,8 +89,16 @@ func TestDeletedChatVersionAndSummary(t *testing.T) {
 					<-release
 					return
 				case "concurrent edit":
-					if _, err := f.app.records.db.Exec("UPDATE sha_assistant_conversations SET version=2 WHERE title='Latency'"); err != nil {
-						t.Error(err)
+					if err := f.app.records.db.Write(t.Context(), func(tx *store.Tx) error {
+						var chat store.Conversation
+						sub := store.LongKey(owner.sub)
+						id := store.ID(strings.TrimPrefix(path, "/v1/conversations/"))
+						if err := tx.GetRecord(owner.org, sub, id, true, &chat); err != nil {
+							return err
+						}
+						return tx.UpdateRecord(owner.org, sub, &chat)
+					}); err != nil {
+						t.Errorf("concurrent edit failed: %s", store.Class(err))
 					}
 				}
 				eventStream(w, textChunk+finishChunk+done)
@@ -145,8 +122,16 @@ func TestDeletedChatVersionAndSummary(t *testing.T) {
 			}
 			app.usage.close()
 			var got string
-			if err := app.records.db.QueryRow("SELECT conversation_id FROM sha_assistant_usage_ledger WHERE org_id=1 AND owner_sub='user:1' AND purpose='summary'").Scan(&got); err != nil || got != label {
-				t.Fatalf("missing summary usage on original chat: %v", err)
+			checkStore(t, app.records.db.Read(t.Context(), func(tx *store.Tx) error {
+				return tx.StreamUsage(store.UsageFilter{OrgID: owner.org, OwnerSub: store.LongKey(owner.sub), ToMS: time.Now().Add(time.Minute).UnixMilli()}, func(row store.UsageRow) error {
+					if row.Purpose == "summary" && row.Detail {
+						got = string(row.ConversationID)
+					}
+					return nil
+				})
+			}))
+			if got != label {
+				t.Fatal("missing summary usage on original chat")
 			}
 			page := getDeleted(t, app, owner, "")
 			if want == 409 {
@@ -180,12 +165,14 @@ func TestDeletedChatAutomaticPricing(t *testing.T) {
 		{"id":"openai/test-only","pricing":{"prompt":"0.000001","completion":"0.000002"}}
 	]}`
 	expires := time.Now().Add(time.Hour)
-	if _, err := app.records.db.Exec("INSERT INTO sha_assistant_price_settings VALUES (1,1)"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := app.records.db.Exec("INSERT INTO sha_assistant_price_catalog VALUES (?,1,?,'','',?)", app.records.installation, expires.UnixMilli(), rates); err != nil {
-		t.Fatal(err)
-	}
+	checkStore(t, app.records.db.Write(t.Context(), func(tx *store.Tx) error {
+		if err := tx.PutPriceSettings(store.PriceSettings{OrgID: 1, Enabled: true}); err != nil {
+			return err
+		}
+		catalog := store.PriceCatalog{InstallationID: store.ID(app.records.installation), FetchedMS: 1, ExpiresMS: expires.UnixMilli(), Payload: rates}
+		_, err := tx.PutPriceCatalog(catalog, 0)
+		return err
+	}))
 	cached := func(provider string, ids ...string) *modelEndpoint {
 		spec, ok := catalogSpec(provider)
 		if !ok {
@@ -222,19 +209,11 @@ func TestArchivedSummaryCharge(t *testing.T) {
 	path := saveDigestChat(t, f.app, owner, label)
 	expectRecord(t, f.app, owner, "DELETE", path+"?version=1", "", 204, "")
 
-	tx, err := f.app.records.db.BeginTx(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer tx.Rollback()
 	a := usageAttempt{provider: "openrouter", requested: "upstage/solar-mini-4-5", wire: wireCompletions, started: time.Unix(1, 0), id: uuid.NewString(), status: "ok", terminal: true}
 	a.observe([]byte(`{"usage":{"prompt_tokens":538,"completion_tokens":110,"cost":0.00001}}`))
-	if err := a.insert(t.Context(), tx, recordCaller{org: owner.org, sub: owner.sub}, &usageTurn{conversation: label, purpose: "summary"}); err != nil {
-		t.Fatal(err)
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
+	checkStore(t, f.app.records.db.Write(t.Context(), func(tx *store.Tx) error {
+		return a.insert(tx.Context(), tx, recordCaller{org: owner.org, sub: owner.sub}, &usageTurn{conversation: label, purpose: "summary"})
+	}))
 	archived := getDeleted(t, f.app, owner, "").Items[0]
 	if archived.Model != "gpt-6.2-sol" {
 		t.Fatal("the summary replaced the last chat model")
@@ -261,21 +240,16 @@ func testDeletedChatAccess(t *testing.T, app *App, admin, owner, other testCalle
 	t.Helper()
 	label := uuid.NewString()
 	path := saveDigestChat(t, app, owner, label)
-	tx, err := app.records.db.BeginTx(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer tx.Rollback()
-	for _, caller := range []testCaller{owner, admin, other} {
-		a := usageAttempt{provider: "openrouter", requested: "model", wire: wireCompletions, started: time.Unix(864000, 0), id: uuid.NewString(), status: "ok", terminal: true}
-		a.observe([]byte(`{"usage":{"prompt_tokens":9,"completion_tokens":2,"cost":0.001}}`))
-		if err := a.insert(t.Context(), tx, recordCaller{org: caller.org, sub: caller.sub}, &usageTurn{conversation: label, purpose: "chat"}); err != nil {
-			t.Fatal(err)
+	checkStore(t, app.records.db.Write(t.Context(), func(tx *store.Tx) error {
+		for _, caller := range []testCaller{owner, admin, other} {
+			a := usageAttempt{provider: "openrouter", requested: "model", wire: wireCompletions, started: time.Unix(864000, 0), id: uuid.NewString(), status: "ok", terminal: true}
+			a.observe([]byte(`{"usage":{"prompt_tokens":9,"completion_tokens":2,"cost":0.001}}`))
+			if err := a.insert(tx.Context(), tx, recordCaller{org: caller.org, sub: caller.sub}, &usageTurn{conversation: label, purpose: "chat"}); err != nil {
+				return err
+			}
 		}
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
+		return nil
+	}))
 	const window = "?from=864000000&to=867600000"
 	const me = "/v1/usage/me"
 	detail := "/v1/usage/users/" + usageUserID(owner.org, owner.sub)
@@ -365,32 +339,27 @@ func testDeletedChatAccess(t *testing.T, app *App, admin, owner, other testCalle
 	}
 	expectRecord(t, app, owner, "DELETE", reused+"?version=1", "", 204, "")
 	expired := getDeleted(t, app, owner, "").Items[0]
-	for _, query := range []string{
-		"UPDATE sha_assistant_chat_digest SET deleted_ms=1 WHERE org_id=$1 AND owner_sub=$2 AND conversation_id=$3",
-		"UPDATE sha_assistant_conversations SET archived_ms=1 WHERE org_id=$1 AND owner_sub=$2 AND id=$3",
-	} {
-		if _, err := app.records.db.Exec(query, owner.org, owner.sub, expired.Conversation); err != nil {
-			t.Fatal(err)
-		}
-	}
+	db := fixtureDB(t, app)
+	checkStore(t, db.Model(&store.ChatDigest{}).Where("org_id = ? AND owner_sub = ? AND conversation_id = ?", owner.org, store.LongKey(owner.sub), store.ID(expired.Conversation)).Update("deleted_ms", 1).Error)
+	checkStore(t, db.Model(&store.Conversation{}).Where("org_id = ? AND owner_sub = ? AND id = ?", owner.org, store.LongKey(owner.sub), store.ID(expired.Conversation)).Update("archived_ms", 1).Error)
 	expiredURL := "/v1/deleted-chats/" + expired.Conversation
 	expectRecord(t, app, owner, "GET", expiredURL+"?deletedMs=1", "", 404, "")
 	expectRecord(t, app, owner, "POST", expiredURL+"/restore?deletedMs=1", "", 404, "")
 	if getDeleted(t, app, owner, "").Items[0].HasContent {
 		t.Fatal("expired content still available before rollup")
 	}
-	_, pg := app.records.recordDriver.(*postgresRecords)
-	if err := rollupUsage(t.Context(), app.records.db, pg, owner.org, time.UnixMilli(2)); err != nil {
-		t.Fatal(err)
-	}
+	checkStore(t, rollupUsage(t.Context(), app.records.db, owner.org, time.UnixMilli(2)))
 	kept := getDeleted(t, app, owner, "").Items
 	if len(kept) != 1 || kept[0].HasContent || kept[0].Digest != "Source example" || kept[0].Total.Requests != 1 || group(admin, detail).Deleted == nil || group(owner, me).Deleted == nil {
 		t.Fatal("lost archived label or cost")
 	}
-	var charged int
-	if err := app.records.db.QueryRow("SELECT coalesce(sum(conversations),0) FROM sha_assistant_private_usage WHERE org_id=$1 AND owner_sub=$2", owner.org, owner.sub).Scan(&charged); err != nil || charged != 0 {
-		t.Fatalf("archive quota after deletion and expiry: %d, %v", charged, err)
-	}
+	checkStore(t, app.records.db.Read(t.Context(), func(tx *store.Tx) error {
+		quota, err := tx.Quota(owner.org, store.LongKey(owner.sub))
+		if err == nil && quota.Conversations != 0 {
+			t.Errorf("archive quota after deletion and expiry: %d", quota.Conversations)
+		}
+		return err
+	}))
 	expectRecord(t, app, owner, "DELETE", expiredURL+"?deletedMs=1", "", 204, "")
 }
 
@@ -399,16 +368,14 @@ func TestDeletedChatPagingAndWriteFailure(t *testing.T) {
 	f := newRecordFixture(t)
 	owner := f.caller(t, 1, "user:1", "member", "Viewer")
 	path := saveDigestChat(t, f.app, owner, uuid.NewString())
-	db := f.app.records.db
+	db := fixtureDB(t, f.app)
 	ms := time.Now().UnixMilli()
 	for i := range 27 {
 		if i == 26 {
 			ms = 1
 		}
-		if _, err := db.Exec(`INSERT INTO sha_assistant_chat_digest(org_id,owner_sub,conversation_id,deleted_ms,title,digest,provider,model)
-			VALUES(1,'user:1',$1,$2,'Title','','','')`, uuid.NewString(), ms); err != nil {
-			t.Fatal(err)
-		}
+		id := store.ID(uuid.NewString())
+		checkStore(t, db.Create(&store.ChatDigest{OrgID: 1, OwnerSub: "user:1", ConversationID: id, DeletedMS: ms, Title: "Title", UsageID: string(id)}).Error)
 	}
 	first := getDeleted(t, f.app, owner, "")
 	if len(first.Items) != 25 || first.Next == "" {
@@ -419,9 +386,10 @@ func TestDeletedChatPagingAndWriteFailure(t *testing.T) {
 		t.Fatal("repeated or missing archive")
 	}
 	expectRecord(t, f.app, owner, "GET", "/v1/deleted-chats?cursor=invalid", "", 400, "")
-	if _, err := db.Exec(`CREATE TRIGGER reject_digest BEFORE INSERT ON sha_assistant_chat_digest BEGIN SELECT RAISE(ABORT,'reject'); END`); err != nil {
-		t.Fatal(err)
-	}
+	// make the digest write fail without losing the table shared by SQL fixtures.
+	const offline = "kialisto_test_offline_digest"
+	checkStore(t, db.Migrator().RenameTable(&store.ChatDigest{}, offline))
+	defer func() { checkStore(t, db.Migrator().RenameTable(offline, &store.ChatDigest{})) }()
 	expectRecord(t, f.app, owner, "DELETE", path+"?version=1", "", 503, "")
 	expectRecord(t, f.app, owner, "GET", path, "", 200, "")
 }

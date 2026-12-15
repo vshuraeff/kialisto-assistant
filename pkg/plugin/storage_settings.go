@@ -13,6 +13,7 @@ import (
 
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
 	"github.com/vshuraeff/kialisto-assistant/pkg/netpolicy"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 type storageEnvironment struct {
@@ -30,6 +31,8 @@ func readStorageEnvironment() storageEnvironment {
 		allowedHosts: os.Getenv("GF_PLUGIN_STORAGE_ALLOWED_HOSTS"),
 		plaintext:    os.Getenv("GF_PLUGIN_STORAGE_PLAINTEXT"),
 		legacy: os.Getenv("GF_PLUGIN_POSTGRES") != "" ||
+			os.Getenv("GF_PLUGIN_POSTGRES_ALLOWED_HOSTS") != "" ||
+			os.Getenv("GF_PLUGIN_POSTGRES_PLAINTEXT") != "" ||
 			os.Getenv("GF_PLUGIN_POSTGRES_PASSWORD_FILE") != "" ||
 			os.Getenv("GF_PLUGIN_POSTGRES_CA_FILE") != "" ||
 			os.Getenv("GF_PLUGIN_MCP_KEY_FILE") != "" ||
@@ -43,6 +46,12 @@ type storageSettings struct {
 	key          []byte
 	allowedHosts *string // nil only for an operator address
 	plaintext    string
+}
+
+func (s storageSettings) config() store.Config {
+	a := s.address
+	return store.Config{Kind: a.Kind, Host: a.Host, Port: a.Port, Database: a.Database, User: a.User, TLS: a.TLS,
+		Password: s.password, CA: s.ca, Key: s.key, AllowedHosts: s.allowedHosts, Plaintext: s.plaintext}
 }
 
 func storageSummary(a contract.StorageAddress) string {
@@ -157,12 +166,11 @@ func parseStorageSettings(app backend.AppInstanceSettings, env storageEnvironmen
 	if json.Unmarshal([]byte(raw), &bound) != nil || bound.Storage.WithDefaults() != a {
 		return storageSettings{}, storageCredentialInvalid
 	}
-	return env.organizationDatabase(app, contract.StorageTestRequest{Storage: a, Password: bound.Password, CA: bound.CA})
+	return env.organizationDatabase(app.DecryptedSecureJSONData["storageKey"], contract.StorageTestRequest{Storage: a, Password: bound.Password, CA: bound.CA})
 }
 
 // the connection test can supply a new key without changing the saved settings.
-func (env storageEnvironment) organizationDatabase(app backend.AppInstanceSettings, req contract.StorageTestRequest) (storageSettings, storageProblem) {
-	key := app.DecryptedSecureJSONData["storageKey"]
+func (env storageEnvironment) organizationDatabase(key string, req contract.StorageTestRequest) (storageSettings, storageProblem) {
 	if req.Key != nil {
 		key = *req.Key
 	} else if key == "" {

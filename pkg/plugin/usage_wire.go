@@ -113,8 +113,9 @@ func (a *usageAttempt) evidence(raw json.RawMessage, obj usageObject) {
 }
 
 func (o usageObject) number(key string) *int64 {
+	const maxUsageCount = 1_000_000_000 // leave room for sums of many requests per hour
 	v, err := strconv.ParseInt(string(o[key]), 10, 64)
-	if err != nil || v < 0 {
+	if err != nil || v < 0 || v > maxUsageCount {
 		return nil
 	}
 	return &v
@@ -173,9 +174,10 @@ func (a *usageAttempt) normalize(o usageObject) {
 			if !has || err == nil && n >= -100 && n <= 100 {
 				if amount, ok := new(big.Rat).SetString(cost); ok && amount.Sign() >= 0 {
 					c.cost = &cost
-					amount.Mul(amount, big.NewRat(1000000, 1)).Add(amount, big.NewRat(1, 2))
-					if rounded := new(big.Int).Quo(amount.Num(), amount.Denom()); rounded.IsInt64() {
-						v := rounded.Int64()
+					amount.Mul(amount, big.NewRat(1_000_000, 1))
+					if amount.Cmp(big.NewRat(1_000_000_000_000, 1)) <= 0 {
+						amount.Add(amount, big.NewRat(1, 2))
+						v := new(big.Int).Quo(amount.Num(), amount.Denom()).Int64()
 						c.micro = &v
 					}
 				}

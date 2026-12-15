@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"math"
 	"sync"
 	"testing"
 	"time"
@@ -107,6 +108,31 @@ func TestUsageRollup(t *testing.T) {
 		}
 		return err
 	}))
+}
+
+func TestUsageOverflow(t *testing.T) {
+	for _, split := range []bool{false, true} {
+		t.Run(map[bool]string{false: "batch", true: "existing-hour"}[split], func(t *testing.T) {
+			s, org := usageFixture(t)
+			ctx := t.Context()
+			for i, cost := range []int64{math.MaxInt64 - 1, 2, 1} {
+				r := usageRequest(org, int64(i))
+				output := int64(1)
+				r.CostUSDMicro, r.Output = &cost, &output
+				checkUsage(t, s.Write(ctx, func(tx *Tx) error { return tx.InsertUsage(r) }))
+				if split || i == 2 {
+					_, err := s.RollupUsage(ctx, org, 3600000)
+					checkUsage(t, err)
+				}
+			}
+			var h UsageHour
+			checkUsage(t, s.db.Where("org_id = ?", org).Take(&h).Error)
+			if h.Requests != 3 || h.NCost != 2 || h.CostUSDMicro == nil || *h.CostUSDMicro != math.MaxInt64 ||
+				h.NOutput != 3 || h.Output == nil || *h.Output != 3 {
+				t.Fatal("only the overflowing measure should lose coverage")
+			}
+		})
+	}
 }
 
 func TestUsageReportedCost(t *testing.T) {
