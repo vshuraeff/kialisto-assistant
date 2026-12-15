@@ -42,7 +42,8 @@ Both views show the same conversation.
 - The numbers beside Send compare the latest request or an estimate for the next one (~) with the chat’s
   context limit. Point to, focus or tap the numbers to see where the size comes from. When a provider reports
   the model’s limit after an oversized request, the assistant uses it for one hour. Otherwise it uses the model list,
-  then a published OpenAI input limit, then a fallback of 32,768 tokens. The administrator’s setting is a cap.
+  then the [OpenAI model card](model-providers.md#openai-model-cards) for a direct OpenAI connection,
+  then a fallback of 32,768 tokens. The administrator’s setting is a cap.
   It can shorten the window but cannot increase it.
   Older settings that saved 32,768 automatically count as empty. Enter and save that value again to keep it as a cap.
 - A line above the input names the limits of the moment, for example rules that could not be loaded.

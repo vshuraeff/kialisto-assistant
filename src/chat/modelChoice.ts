@@ -4,7 +4,7 @@ import { getBackendSrv } from '@grafana/runtime';
 import type { ModelChoice } from '../agent/session';
 import { BACKEND_LIMIT_MS, inTime } from '../assistant/inTime';
 import { viewer } from '../assistant/viewer';
-import { canChat, isIncompatible, modelName, splitSnapshot } from '../config/modelNames';
+import { canChat, isIncompatible, modelName } from '../config/modelNames';
 import { isProviderId, specOf } from '../config/providers';
 import { PLUGIN_ID } from '../constants';
 import {
@@ -12,6 +12,7 @@ import {
   parseProviderList,
   type ErrorBody,
   type Model,
+  type ModelCard,
   type Provider,
   type ProviderList,
 } from '../contracts';
@@ -31,6 +32,7 @@ export interface ModelChoiceState {
   problem?: ErrorBody;
   /** The models of a provider, once they were read. */
   models: Record<string, Model[]>;
+  openAICard?: ModelCard;
   /** Why the models of a provider could not be read. */
   modelProblems: Record<string, ErrorBody>;
   /** The providers whose list holds only the first models that they offer, so that a model it lacks can still be offered. */
@@ -45,7 +47,7 @@ export interface ModelChoiceState {
 let state: ModelChoiceState = { models: {}, modelProblems: {}, truncated: {} };
 const listeners = new Set<() => void>();
 let readingOffer: Promise<void> | undefined;
-const readingModels = new Map<string, Promise<void>>();
+const readingModels = new Map<string, { model?: string; reading: Promise<void>; refreshAt: number }>();
 /** Limits from this page's chats can precede discovery or name a model past the catalog cutoff. */
 const learned = new Map<string, Model>();
 /** The last choice of this page, for a browser that keeps nothing, and the user and organization it belongs to. */
@@ -121,16 +123,6 @@ export function chosenProvider(): Provider | undefined {
   return choice && offer?.providers.find(({ id }) => id === choice.provider);
 }
 
-// Max input tokens, read 2026-12-12. Omit families that only publish a combined window.
-// https://developers.openai.com/api/docs/models/gpt-6.2-sol
-// https://developers.openai.com/api/docs/models/gpt-6.2-astra
-// https://developers.openai.com/api/docs/models/gpt-6.3-astra
-const openAIInputs = new Map([
-  ['gpt-6.2-sol', 922_000],
-  ['gpt-6.2-astra', 922_000],
-  ['gpt-6.3-astra', 922_000],
-]);
-
 export const UNKNOWN_CONTEXT = 'The size is unknown, so a safe default is used.';
 const ADMIN_CONTEXT = 'The administrator set this size.';
 
@@ -138,8 +130,9 @@ export function modelContext(
   provider: Partial<Pick<Provider, 'id' | 'contextTokens' | 'contextConfigured'>>,
   id?: string,
   model?: Model,
-  local?: Model
-) {
+  local?: Model,
+  card?: ModelCard
+): { tokens: number; source: string; maxInputTokens?: number } {
   const admin = provider.contextConfigured ? provider.contextTokens : undefined;
   const fallback = (provider.contextConfigured ? undefined : provider.contextTokens) ?? 32_768;
   const now = Date.now();
@@ -147,7 +140,7 @@ export function modelContext(
     (row) => row?.reportedTokens && row.reportedTokens >= 8192 && row.contextExpiresAt && row.contextExpiresAt > now
   )?.reportedTokens;
   const listed = model?.contextTokens;
-  const known = provider.id === 'openai' && id ? openAIInputs.get(splitSnapshot(id).alias) : undefined;
+  const known = provider.id === 'openai' && listed === undefined && card?.id === id ? card : undefined;
   let context: { tokens: number; source: string };
   if (reported !== undefined) {
     context = {
@@ -160,11 +153,21 @@ export function modelContext(
   } else if (listed !== undefined) {
     context = { tokens: listed, source: 'This size comes from the provider’s model list.' };
   } else if (known !== undefined) {
-    context = { tokens: known, source: 'OpenAI publishes this input limit.' };
+    context = { tokens: known.contextTokens, source: 'This size comes from the OpenAI model card.' };
   } else {
     context = { tokens: fallback, source: UNKNOWN_CONTEXT };
   }
-  return admin !== undefined && admin <= context.tokens ? { tokens: admin, source: ADMIN_CONTEXT } : context;
+  if (admin !== undefined && admin <= context.tokens) {
+    context = { tokens: admin, source: ADMIN_CONTEXT };
+  }
+  const input = known?.maxInputTokens;
+  return input && input < context.tokens
+    ? {
+        ...context,
+        maxInputTokens: input,
+        source: `${context.source} Maximum input: ${input.toLocaleString('en')} tokens.`,
+      }
+    : context;
 }
 
 export function chosenContext() {
@@ -177,7 +180,8 @@ export function chosenContext() {
     provider,
     id,
     modelsForProvider(state.models, provider.id)?.find((row) => row.id === id),
-    learned.get(JSON.stringify([provider.id, id]))
+    learned.get(JSON.stringify([provider.id, id])),
+    state.openAICard
   );
 }
 
@@ -268,11 +272,13 @@ export function readProviders(): Promise<void> {
   if (pickedBy !== storageKey()) {
     // nothing of another user or organization stays
     pickedBy = storageKey();
-    picked = undefined;
+    // storage is shared across tabs. restore once, then keep this tab's own selection.
+    picked = readStored();
     learned.clear();
     readingModels.clear();
     update({
       offer: undefined,
+      openAICard: undefined,
       problem: undefined,
       models: {},
       modelProblems: {},
@@ -307,7 +313,7 @@ export async function refreshSettings() {
   await readingOffer;
   learned.clear();
   readingModels.clear();
-  update({ offer: undefined, choice: undefined, models: {}, truncated: {}, modelProblems: {} });
+  update({ offer: undefined, choice: undefined, openAICard: undefined, models: {}, truncated: {}, modelProblems: {} });
   await readProviders();
   if (state.choice) {
     await readModels(state.choice.provider);
@@ -316,18 +322,24 @@ export async function refreshSettings() {
 
 export function readModels(provider: string): Promise<void> {
   const known = readingModels.get(provider);
-  if (known) {
-    return known;
+  const selected = provider === 'openai' && state.choice?.provider === provider;
+  const model = selected ? (state.choice?.model ?? chosenProvider()?.defaultModel) : undefined;
+  if (known && (!selected || (known.model === model && Date.now() < known.refreshAt))) {
+    return known.reading;
   }
   const reading = Promise.resolve().then(async () => {
     try {
       const path = `${RESOURCES}/models?provider=${encodeURIComponent(provider)}`;
-      const { items, truncated } = await answer(
-        getBackendSrv().get<unknown>(path, undefined, undefined, requestOptions()),
+      const { items, truncated, card } = await answer(
+        getBackendSrv().get<unknown>(path, model ? { model } : undefined, undefined, requestOptions()),
         parseModelList
       );
-      if (readingModels.get(provider) !== reading) {
+      const current = readingModels.get(provider);
+      if (current?.reading !== reading) {
         return;
+      }
+      if (model && !items.find((row) => row.id === model)?.contextTokens) {
+        current.refreshAt = Date.now() + (card ? 3_600_000 : 60_000);
       }
       for (const model of items) {
         if (model.reportedTokens) {
@@ -335,18 +347,21 @@ export function readModels(provider: string): Promise<void> {
         }
       }
       update({
+        ...(provider === 'openai' && {
+          openAICard: card ?? (state.openAICard?.id === model ? state.openAICard : undefined),
+        }),
         models: { ...state.models, [provider]: items },
         truncated: { ...state.truncated, [provider]: truncated ?? false },
       });
       settle();
     } catch (error) {
-      if (readingModels.get(provider) === reading) {
+      if (readingModels.get(provider)?.reading === reading) {
         readingModels.delete(provider);
         update({ modelProblems: { ...state.modelProblems, [provider]: toProblem(error) } });
       }
     }
   });
-  readingModels.set(provider, reading);
+  readingModels.set(provider, { model, reading, refreshAt: Infinity });
   return reading;
 }
 
@@ -373,7 +388,7 @@ function settle() {
   if (!offer) {
     return;
   }
-  const stored = readStored() ?? picked;
+  const stored = picked;
   const provider = stored && offer.providers.find(({ id }) => id === stored.provider);
   const offered = provider && modelsForProvider(models, provider.id);
   const storedModel = offered?.find(({ id }) => id === stored?.model);
@@ -400,9 +415,12 @@ function settle() {
   const model = !fallback?.otherModels && (!defaultModel || !isIncompatible(defaultModel)) && fallback?.defaultModel;
   const choice = fallback && { provider: fallback.id, ...(model && { model }) };
   if (isGone) {
-    // the notice comes once: from now on the default is what is stored
+    // replace only the missing pick, never a newer choice from another tab.
     picked = choice;
-    store(choice);
+    const shared = readStored();
+    if (shared?.provider === stored.provider && shared.model === stored.model) {
+      store(choice);
+    }
   }
   update({ choice, ...(isGone && { replaced: stored, replacedIncompatible: incompatible }) });
   if (choice) {

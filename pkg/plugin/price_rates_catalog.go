@@ -303,17 +303,7 @@ func (c *priceCatalog) match(provider, model string) *catalogPrice {
 	if entry, ok := c.slugs[prefix+model]; ok {
 		return entry
 	}
-	stem, date := model, ""
-	if loc := snapshotDate.FindStringIndex(model); loc != nil {
-		suffix := model[loc[0]+1:]
-		layout := "2006-01-02"
-		if len(suffix) == 8 {
-			layout = "20060102"
-		}
-		if _, err := time.Parse(layout, suffix); err == nil {
-			stem, date = model[:loc[0]], model[loc[0]:]
-		}
-	}
+	stem, date := splitSnapshot(model)
 	normalized := []byte(stem)
 	for i := 1; i+1 < len(normalized); i++ {
 		if normalized[i] == '-' && '0' <= normalized[i-1] && normalized[i-1] <= '9' &&
@@ -336,4 +326,18 @@ func (c *priceCatalog) match(provider, model string) *catalogPrice {
 		return original
 	}
 	return nil
+}
+
+func splitSnapshot(model string) (string, string) {
+	if loc := snapshotDate.FindStringIndex(model); loc != nil {
+		suffix := model[loc[0]+1:]
+		layout := "2006-01-02"
+		if len(suffix) == 8 {
+			layout = "20060102"
+		}
+		if _, err := time.Parse(layout, suffix); err == nil {
+			return model[:loc[0]], model[loc[0]:]
+		}
+	}
+	return model, ""
 }

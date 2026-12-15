@@ -35,6 +35,7 @@ interface Contents {
   system: string;
   tools: ToolDefinition[];
   limitTokens: number;
+  maxInputTokens?: number;
   /** Where the request goes. Answers of another provider or model go without their provider state. */
   choice?: ModelChoice;
 }
@@ -92,7 +93,8 @@ export class ContextWindow {
     summarize: (conversation: string) => Promise<string | undefined>
   ): Promise<{ messages: ChatMessage[]; compacted: boolean; fits: boolean }> {
     const { entries, turnStart, tools, limitTokens } = contents;
-    const budget = limitTokens - Math.min(MAX_ANSWER_TOKENS, Math.floor(limitTokens / 4));
+    const inputLimit = Math.min(limitTokens, contents.maxInputTokens ?? limitTokens);
+    const budget = Math.min(inputLimit, limitTokens - Math.min(MAX_ANSWER_TOKENS, Math.floor(limitTokens / 4)));
     const target = budget * TARGET_SHARE;
     const size = (start = this.start) => this.tokens([this.messages(contents, start), tools]);
     if (size() <= budget) {
@@ -124,7 +126,7 @@ export class ContextWindow {
     if (compacted) {
       this.writtenAfterCut = entries.length;
     }
-    return { messages: this.messages(contents, this.start, true), compacted, fits: size() <= limitTokens };
+    return { messages: this.messages(contents, this.start, true), compacted, fits: size() <= inputLimit };
   }
 
   /**

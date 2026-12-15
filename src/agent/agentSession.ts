@@ -81,7 +81,7 @@ export interface SessionDependencies {
    * step of a turn that can call tools, so that a state they list, such as the evidence of an investigation, is current. */
   instructions(): string;
   /** Read once at the start of each turn, and for a conversation that is opened. */
-  limits(): { contextTokens: number };
+  limits(): { contextTokens: number; maxInputTokens?: number };
   /** Read once at the start of each turn, after `prepare`. Without it the backend uses its default provider. */
   choice?(): ModelChoice | undefined;
   approvalPolicy?: ApprovalPolicy;
@@ -124,6 +124,7 @@ interface Turn {
   tools: SessionTool[];
   instructions: string;
   limitTokens: number;
+  maxInputTokens?: number;
   choice?: ModelChoice;
   /** Calls of the current round. */
   calls: Call[];
@@ -210,13 +211,14 @@ class Session implements AgentSession {
     try {
       await Promise.resolve();
       const tools = this.dependencies.tools().map(toolDefinition);
-      const { contextTokens: limitTokens } = this.dependencies.limits();
+      const { contextTokens: limitTokens, maxInputTokens } = this.dependencies.limits();
       const usedTokens = await this.window.estimate({
         entries: opened.entries,
         turnStart: opened.entries.length,
         system: systemPrompt(opened.mode, this.dependencies.instructions(), tools.length > 0 ? 'more' : 'none'),
         tools,
         limitTokens,
+        maxInputTokens,
       });
       // a turn, or a change of the conversation, has its own numbers
       if (!this.disposed && !this.turn && this.snapshot.context === opened.context) {
@@ -522,7 +524,9 @@ class Session implements AgentSession {
       this.assertRunning(turn);
       turn.tools = this.dependencies.tools();
       turn.instructions = this.dependencies.instructions();
-      turn.limitTokens = this.dependencies.limits().contextTokens;
+      const limits = this.dependencies.limits();
+      turn.limitTokens = limits.contextTokens;
+      turn.maxInputTokens = limits.maxInputTokens;
       turn.choice = this.dependencies.choice?.();
       await this.converse(turn);
       this.assertRunning(turn);
@@ -596,6 +600,7 @@ class Session implements AgentSession {
         system: systemPrompt(this.snapshot.mode, turn.instructions, tools.length > 0 ? steps : 'none'),
         tools,
         limitTokens,
+        maxInputTokens: turn.maxInputTokens,
         choice: turn.choice,
       },
       (conversation) => this.summarize(turn, conversation)

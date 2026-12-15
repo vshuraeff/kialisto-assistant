@@ -93,6 +93,7 @@ type modelEndpoint struct {
 	readFailing      bool
 	unsupportedTools map[string]time.Time
 	contextLimits    map[string]reportedLimit
+	cards            map[string]*cardRead
 	ollamaPicks      map[string]*ollamaPick
 	ollamaPending    int
 }

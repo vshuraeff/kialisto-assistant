@@ -72,6 +72,14 @@ type Model struct {
 type ModelList struct {
 	Items     List[Model] `json:"items"`
 	Truncated bool        `json:"truncated,omitempty"`
+	Card      *ModelCard  `json:"card,omitempty"`
+}
+
+// the selected model can be outside the first page of a truncated list.
+type ModelCard struct {
+	ID             string `json:"id"`
+	ContextTokens  int    `json:"contextTokens"`
+	MaxInputTokens int    `json:"maxInputTokens,omitempty"`
 }
 
 // ProviderStatus is an item of GET /v1/providers. Like Status, it names no URL and no key.

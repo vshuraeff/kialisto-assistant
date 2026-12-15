@@ -101,6 +101,13 @@ export const parseStatus = object<Status>({
 export interface ModelList {
   items: Model[];
   truncated?: boolean;
+  card?: ModelCard;
+}
+
+export interface ModelCard {
+  id: string;
+  contextTokens: number;
+  maxInputTokens?: number;
 }
 
 export const parseModel = object<Model>({
@@ -118,4 +125,14 @@ export const parseModel = object<Model>({
   wire: tolerant(oneOf(MODEL_WIRES)),
 });
 
-export const parseModelList = object<ModelList>({ items: arrayOf(parseModel), truncated: optional(boolean) });
+export const parseModelList = object<ModelList>({
+  items: arrayOf(parseModel),
+  truncated: optional(boolean),
+  card: tolerant(
+    object<ModelCard>({
+      id: nonEmptyString,
+      contextTokens: positiveInteger,
+      maxInputTokens: optional(positiveInteger),
+    })
+  ),
+});

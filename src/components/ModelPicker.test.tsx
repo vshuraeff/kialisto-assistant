@@ -78,14 +78,15 @@ function search() {
 async function shown() {
   render(<ModelPicker disabled={false} />);
   await waitFor(() => expect(trigger()).toBeInTheDocument());
-  await waitFor(() =>
+  await waitFor(() => {
+    const choice = currentChoice();
     expect(mockGet).toHaveBeenCalledWith(
       expect.stringMatching(/models\?provider=/),
-      undefined,
+      choice?.provider === 'openai' && choice.model ? { model: choice.model } : undefined,
       undefined,
       expect.anything()
-    )
-  );
+    );
+  });
 }
 
 beforeEach(() => {

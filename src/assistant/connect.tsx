@@ -8,6 +8,7 @@ import type { AgentSession, OpenSession } from '../agent/session';
 import { configureAssistant, getChat, subscribeChat, type Readiness } from '../chat/assistant';
 import { answer, backendStorage, requestOptions } from '../chat/backendStorage';
 import {
+  chosenContext,
   chosenContextTokens,
   chosenProvider,
   currentChoice,
@@ -17,6 +18,7 @@ import {
   learnContextLimit,
   modelContext,
   providerEntry,
+  readModels,
   readProviders,
   subscribeModelChoice,
   refreshSettings,
@@ -90,6 +92,7 @@ export function connectAssistant(sources: RegisteredSource[]) {
         }
       },
       async prepare(signal) {
+        const requested = currentChoice();
         // the turn goes to the provider that the user picked, so it waits for the stored pick, which is read once, or
         // again after a failure
         const choosing = isChoicePending() || unconfirmedPick() ? readProviders() : undefined;
@@ -103,9 +106,26 @@ export function connectAssistant(sources: RegisteredSource[]) {
         if (unconfirmed) {
           throw new RequestFailure({ code: unconfirmed.code, message: UNCONFIRMED_PICK });
         }
+        if (currentChoice()?.provider === 'openai') {
+          // a slow card must not prevent a turn with the last known limits.
+          await inTime(readModels('openai'), TURN_WAIT_MS).catch(() => undefined);
+        }
+        const selected = currentChoice();
+        if (
+          requested?.provider === 'openai' &&
+          (selected?.provider !== requested.provider || selected.model !== requested.model)
+        ) {
+          throw new RequestFailure({
+            code: 'model_not_allowed',
+            message: 'The selected model changed before the request was sent. Check the model and try again.',
+          });
+        }
       },
       ...sessionOffer(view, investigation, contextTokens),
-      limits: () => ({ contextTokens: contextTokens() }),
+      limits: () => {
+        const selected = chosenContext();
+        return { contextTokens: selected?.tokens ?? contextTokens(), maxInputTokens: selected?.maxInputTokens };
+      },
       choice: currentChoice,
       groundedQuestions,
     })(initial);
