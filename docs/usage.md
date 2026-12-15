@@ -17,7 +17,10 @@ Both views show the same conversation.
 - Type `@` to name a data source, a dashboard, a metric or a label. Metrics and labels are searched in the first five
   Prometheus data sources, from two characters on. Type `/` for the saved skills.
 - An empty chat shows the saved quickstarts. One of them sets the mode and fills the text field, and you send it.
-- Drag the edge of the chat list to resize it or double-click to reset it. Choose **Archive chat** in an open
+- Drag the inner edge of the chat list or the panels area to resize it. The chat fills the remaining width.
+  Double-click a divider to reset its position. With the divider focused, use the arrow keys to move it or
+  press Enter to reset it. The browser remembers each width separately for your account.
+- Choose **Archive chat** in an open
   personal chat or select several personal chats in **History**. **Undo** cancels the whole batch for five seconds.
   Shared chats cannot be archived. An organization admin can choose **Delete permanently** in
   **History** and confirm to remove a shared chat for everyone. Usage totals remain.

@@ -134,10 +134,7 @@ describe('layout', () => {
     expect(screen.getByRole('button', { name: 'Show conversations' })).toHaveFocus();
   });
 
-  it('resizes a docked conversation list with a pointer and resets it by double-clicking', async () => {
-    await show(900);
-    const handle = screen.getByRole('separator', { name: 'Resize conversation list' });
-    const panel = screen.getByRole('complementary', { name: 'Conversation history' });
+  function startDrag(handle: HTMLElement, x: number) {
     const capture = vi.fn();
     Object.defineProperty(handle, 'setPointerCapture', { value: capture });
     const pointer = (type: string, clientX: number) =>
@@ -146,8 +143,16 @@ describe('layout', () => {
         Object.assign(new MouseEvent(type, { bubbles: true, clientX }), { pointerId: 1, isPrimary: true })
       );
 
-    pointer('pointerdown', 260);
+    pointer('pointerdown', x);
     expect(capture).toHaveBeenCalledWith(1);
+    return pointer;
+  }
+
+  it('resizes a docked conversation list with a pointer and resets it by double-clicking', async () => {
+    await show(900);
+    const handle = screen.getByRole('separator', { name: 'Resize conversation list' });
+    const panel = screen.getByRole('complementary', { name: 'Conversation history' });
+    const pointer = startDrag(handle, 260);
     pointer('pointermove', 330);
     expect(panel).toHaveStyle({ flexBasis: '330px' });
     pointer('pointermove', 30);
@@ -157,6 +162,77 @@ describe('layout', () => {
     pointer('pointerup', 800);
     fireEvent.doubleClick(handle);
     expect(panel).toHaveStyle({ flexBasis: '260px' });
+  });
+
+  it('grows the panels to the left and keeps their width separate from the conversation list', async () => {
+    const original = config.bootData.user;
+    const user = { ...original, isSignedIn: true, id: 213, orgId: 7 };
+    const panels = () => screen.getByRole('separator', { name: 'Resize panels' });
+    try {
+      config.bootData.user = user;
+      const first = await show(1400);
+      const handle = panels();
+      const canvas = screen.getByRole('region', { name: 'Panels' }).parentElement!;
+      expect(handle).toHaveAttribute('aria-controls', canvas.id);
+      expect(canvas).toHaveStyle({ flexBasis: '420px' });
+      const pointer = startDrag(handle, 980);
+      pointer('pointermove', 900);
+      expect(canvas).toHaveStyle({ flexBasis: '500px' });
+      pointer('pointerup', 900);
+      handle.focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(handle).toHaveAttribute('aria-valuenow', '480');
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(handle).toHaveAttribute('aria-valuenow', '500');
+      expect(screen.getByRole('separator', { name: 'Resize conversation list' })).toHaveAttribute(
+        'aria-valuenow',
+        '260'
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Hide panels' }));
+      expect(screen.queryByRole('separator', { name: 'Resize panels' })).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Show panels' }));
+      expect(panels()).toHaveAttribute('aria-valuenow', '500');
+      first.unmount();
+
+      const smaller = await show(1000);
+      expect(panels()).toHaveAttribute('aria-valuenow', '420');
+      const list = screen.getByRole('separator', { name: 'Resize conversation list' });
+      list.focus();
+      await userEvent.keyboard('{End}');
+      expect(list).toHaveAttribute('aria-valuenow', '400');
+      expect(panels()).toHaveAttribute('aria-valuenow', '280');
+      await userEvent.keyboard('{Enter}');
+      await userEvent.click(screen.getByRole('button', { name: 'Hide conversations' }));
+      expect(panels()).toHaveAttribute('aria-valuenow', '500');
+      smaller.unmount();
+      const reloaded = await show(1400);
+      expect(panels()).toHaveAttribute('aria-valuenow', '500');
+      fireEvent.doubleClick(panels());
+      expect(panels()).toHaveAttribute('aria-valuenow', '420');
+      reloaded.unmount();
+      await show(999);
+      await userEvent.click(screen.getByRole('radio', { name: 'Panels' }));
+      expect(screen.queryByRole('separator', { name: 'Resize panels' })).toBeNull();
+      expect(screen.getByRole('region', { name: 'Panels' }).parentElement!.style.flexBasis).toBe('');
+    } finally {
+      config.bootData.user = original;
+      localStorage.removeItem(`${PLUGIN_ID}:panels-width:${user.id}`);
+      localStorage.removeItem(`${PLUGIN_ID}:conversation-list-width:${user.id}`);
+    }
+  });
+
+  it('ends a drag if the divider disappears before the pointer is released', async () => {
+    await show(1400);
+    const handle = () => screen.getByRole('separator', { name: 'Resize panels' });
+    const pointer = startDrag(handle(), 980);
+    pointer('pointermove', 920);
+    await userEvent.click(screen.getByRole('button', { name: 'Hide panels' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show panels' }));
+    fireEvent(
+      handle(),
+      Object.assign(new MouseEvent('pointermove', { bubbles: true, clientX: 922 }), { pointerId: 1 })
+    );
+    expect(handle().getAttribute('aria-valuenow')).toBe('480');
   });
 
   it('persists keyboard resizing per user and clamps it to the available width', async () => {

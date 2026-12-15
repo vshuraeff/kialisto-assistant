@@ -300,8 +300,6 @@ const getStyles = (theme: GrafanaTheme2) => ({
     flexDirection: 'column',
     gap: theme.spacing(1.5),
     minHeight: '100%',
-    maxWidth: 800,
-    margin: '0 auto',
     padding: theme.spacing(2),
   }),
   toEnd: css({

@@ -23,8 +23,6 @@ export function SourceProblems() {
 const getStyles = (theme: GrafanaTheme2) => ({
   region: css({ flexShrink: 0, maxHeight: '20%', overflowY: 'auto' }),
   problem: css({
-    maxWidth: 800,
-    margin: '0 auto',
     padding: theme.spacing(0.5, 2),
     color: theme.colors.text.secondary,
     fontSize: theme.typography.sm.fontSize,

@@ -345,8 +345,6 @@ const getStyles = (theme: GrafanaTheme2) => ({
   composer: css({
     position: 'relative',
     width: '100%',
-    maxWidth: 800,
-    margin: '0 auto',
     padding: theme.spacing(1, 2, 1.5),
   }),
   screenReaderOnly: getScreenReaderOnlyStyle(),

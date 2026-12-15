@@ -20,7 +20,7 @@ import type { PanelDisplay } from '../contracts';
 import { coverPanel } from '../shell/panelState';
 import { leaveWorkspace } from '../shell/previousPage';
 import { useChatUrl } from './useChatUrl';
-import { useConversationListWidth } from './useConversationListWidth';
+import { MIN_PANELS_WIDTH, useSidebarWidth } from './useSidebarWidth';
 
 // React caches a rejected import on the lazy component. Give each opening a fresh attempt.
 const loadManagement = () => lazy(() => import('../management/Management'));
@@ -28,6 +28,7 @@ const loadManagement = () => lazy(() => import('../management/Management'));
 /** From this width on the list, the chat and the canvas fit side by side. */
 const WIDE_PX = 1000;
 const DOCK_LIST_PX = 900;
+const MIN_CHAT_WIDTH = 320;
 
 type Area = 'chat' | 'canvas';
 
@@ -43,8 +44,8 @@ export default function WorkspacePage() {
   const { link, dialog } = useChatUrl(!!session);
   const [rootRef, width] = useElementWidth<HTMLDivElement>();
   const pageViewer = viewer();
-  const { width: listWidth, resizeHandle } = useConversationListWidth(width, pageViewer?.userId);
   const listId = useId();
+  const canvasId = useId();
   const listPanel = useRef<HTMLElement>(null);
   const listButton = useRef<HTMLButtonElement>(null);
   const [listOpen, setListOpen] = useState(true);
@@ -66,6 +67,17 @@ export default function WorkspacePage() {
   const listDocked = width >= DOCK_LIST_PX;
   const listShown = listDocked ? listOpen : overlayOpen;
   const listOverlays = !listDocked && overlayOpen;
+  const panelsDocked = wide && canvasOpen && !!session;
+  const list = useSidebarWidth(
+    'conversation-list',
+    pageViewer?.userId,
+    panelsDocked ? Math.min(width / 2, width - MIN_CHAT_WIDTH - MIN_PANELS_WIDTH) : width / 2
+  );
+  const panels = useSidebarWidth(
+    'panels',
+    pageViewer?.userId,
+    Math.min(width / 2, width - MIN_CHAT_WIDTH - (listShown ? list.width : 0))
+  );
   const isShown = (area: Area) => (wide ? area !== 'canvas' || canvasOpen : area === narrowArea);
   const closeOverlay = () => {
     setOverlayOpen(false);
@@ -243,7 +255,7 @@ export default function WorkspacePage() {
               tabIndex={-1}
               hidden={!listShown}
               className={cx(styles.area, styles.list, !listDocked && styles.overlay)}
-              style={listDocked ? { flexBasis: listWidth } : undefined}
+              style={listDocked ? { flexBasis: list.width } : undefined}
               onKeyDown={(event) => {
                 if (
                   listOverlays &&
@@ -261,13 +273,9 @@ export default function WorkspacePage() {
               {listDocked && listShown && (
                 <div
                   className={styles.resizeHandle}
-                  role="separator"
                   aria-label="Resize conversation list"
                   aria-controls={listId}
-                  aria-orientation="vertical"
-                  tabIndex={0}
-                  title="Drag to resize. Double-click to reset."
-                  {...resizeHandle}
+                  {...list.resizeHandle}
                 />
               )}
             </aside>
@@ -278,9 +286,19 @@ export default function WorkspacePage() {
             {/* stays in the page too, because a panel that comes back would run its queries again */}
             {session && (
               <div
+                id={canvasId}
                 className={cx(styles.area, wide && styles.canvas, !isShown('canvas') && styles.hidden)}
+                style={wide ? { flexBasis: panels.width } : undefined}
                 inert={listOverlays}
               >
+                {panelsDocked && (
+                  <div
+                    className={styles.resizeHandle}
+                    aria-label="Resize panels"
+                    aria-controls={canvasId}
+                    {...panels.resizeHandle}
+                  />
+                )}
                 <PanelCanvas
                   key={conversationKey}
                   session={session}
@@ -317,10 +335,12 @@ const getStyles = (theme: GrafanaTheme2) => ({
     position: 'relative',
     zIndex: 1,
     borderRight: `1px solid ${theme.colors.border.weak}`,
+    '& > [role="separator"]': { right: -4 },
   }),
   resizeHandle: css({
     position: 'absolute',
-    inset: '0 -4px 0 auto',
+    top: 0,
+    bottom: 0,
     width: 8,
     cursor: 'col-resize',
     touchAction: 'none',
@@ -341,5 +361,10 @@ const getStyles = (theme: GrafanaTheme2) => ({
     opacity: 0.6,
     zIndex: 1,
   }),
-  canvas: css({ borderLeft: `1px solid ${theme.colors.border.weak}` }),
+  canvas: css({
+    flex: '0 0 auto',
+    position: 'relative',
+    borderLeft: `1px solid ${theme.colors.border.weak}`,
+    '& > [role="separator"]': { left: -4 },
+  }),
 });
