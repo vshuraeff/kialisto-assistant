@@ -3,6 +3,11 @@
 Open Kialisto from the top bar of Grafana to chat beside any page, or from **More apps** for a full page.
 Both views show the same conversation.
 
+Expand a group of tool calls to inspect the results. Select a tool name to filter the list.
+On wide screens, you can view live panels beside the conversation.
+
+![A resource check with 16 tool calls and live CPU and memory charts](https://raw.githubusercontent.com/vshuraeff/kialisto-assistant/master/docs/img/tool-calls.png)
+
 - The answer appears while the model writes it. **Stop** ends it, **Retry** repeats a turn that failed or
   was stopped.
 - The assistant finds and reads metrics, logs, traces and PostgreSQL tables by itself and shows the result as a live

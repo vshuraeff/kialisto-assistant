@@ -191,6 +191,9 @@ If prices are missing, a warning explains which charges the subtotal excludes.
 
 Select **View usage** in the details or **Usage** next to **Manage assistant** to see costs and
 token counts by chat, provider and model. Select **Back to assistant** to return.
+
+![My usage with daily totals and a breakdown by chat, provider and model](https://raw.githubusercontent.com/vshuraeff/kialisto-assistant/master/docs/img/usage.png)
+
 The selected period includes today and starts at midnight UTC. A chat can make several requests. Model checks count toward
 your total but have no chat ID. **≈** marks every estimate, including totals with missing prices.
 For example, **≈ $0.24** with **+ 1 request on your Ollama plan (not included)** covers only
