@@ -1,5 +1,12 @@
 # Installation
 
+## Select storage before the first start
+
+Kialisto keeps data in memory by default. A plugin restart removes it.
+For persistent history or multiple replicas, [configure PostgreSQL or MySQL](storage.md) before you start.
+If you use 0.2.x, [back up and replace the old settings](storage.md#upgrade-from-02x) first.
+Version 0.3.0 starts with an empty store.
+
 ## Releases
 
 Download the plugin ZIP and its `.sha1` and `.sha256` checksums from
