@@ -20,6 +20,13 @@ it('shows the restart warning for volatile storage without the settings-only not
   expect(screen.queryByText(/Grafana replica/)).not.toBeInTheDocument();
 });
 
+it('shows only the short restart warning in the conversation list', async () => {
+  get.mockResolvedValue({ ...base, storage: { ready: true, kind: 'memory', volatile: true } });
+  render(<VolatileStorageNotice page="conversations" />);
+  expect(await screen.findByText('Chats are lost when Grafana restarts.')).toBeVisible();
+  expect(screen.queryByText(/usage and billing data/)).not.toBeInTheDocument();
+});
+
 it.each([{ ready: true }, { ready: true, kind: 'mysql', volatile: false }])(
   'accepts old and persistent storage status responses',
   async (storage) => {

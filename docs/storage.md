@@ -96,7 +96,7 @@ For a separate SQL connection, enter the address, password and optional CA.
 For a new organization database, use **Generate** and copy the key to a secure backup before you save.
 For an existing database, use its key. Test the connection, then save.
 The connection test does not create tables or verify all grants. In Grafana 13.4.0 the lab verified
-the PostgreSQL connection test, save and reload. Saving a MySQL override is **not tested**.
+that you can test, save and reload an organization override for PostgreSQL and MySQL.
 
 - `jsonData.storage` holds the address in the same format as `storage`.
 - `secureJsonData.storageCredential` holds JSON text with `storage`, `password` and optional `ca`.

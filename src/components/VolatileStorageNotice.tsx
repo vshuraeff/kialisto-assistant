@@ -6,7 +6,7 @@ import { requestOptions } from '../chat/backendStorage';
 import { PLUGIN_ID } from '../constants';
 import { parseStatus } from '../contracts';
 
-export function VolatileStorageNotice({ settings = false }: { settings?: boolean }) {
+export function VolatileStorageNotice({ page = 'usage' }: { page?: 'usage' | 'conversations' | 'settings' }) {
   const [volatile, setVolatile] = useState(false);
   useEffect(() => {
     let active = true;
@@ -32,11 +32,20 @@ export function VolatileStorageNotice({ settings = false }: { settings?: boolean
   if (!volatile) {
     return null;
   }
+  if (page === 'conversations') {
+    return (
+      <div>
+        <Banner variant="warning" title="Temporary storage">
+          Chats are lost when Grafana restarts.
+        </Banner>
+      </div>
+    );
+  }
   return (
     <Banner variant="warning" title="Temporary storage">
       Chats, usage and billing data are kept in memory. They are lost when Grafana or the plugin restarts. An
       administrator can select a database in the plugin settings.
-      {settings && ' Do not use this mode with more than one Grafana replica.'}
+      {page === 'settings' && ' Do not use this mode with more than one Grafana replica.'}
     </Banner>
   );
 }

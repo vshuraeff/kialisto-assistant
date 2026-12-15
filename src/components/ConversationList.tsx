@@ -102,7 +102,7 @@ export function ConversationList({ onOpen }: Props) {
           </Button>
         )}
       </header>
-      <VolatileStorageNotice />
+      <VolatileStorageNotice page="conversations" />
       {failure && (
         <div role="alert" className={styles.failure}>
           {failure}

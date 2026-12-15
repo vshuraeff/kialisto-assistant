@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { OrgRole, type AppPluginMeta, type PluginConfigPageProps } from '@grafana/data';
 import { config, getBackendSrv } from '@grafana/runtime';
 import { defaultRetentionDays, loadPluginSettings, savePluginSettings } from './pluginSettings';
-import { Banner, Button, Checkbox, Field, Input, RadioButtonList, Stack, TextArea } from '@grafana/ui';
+import { Banner, Box, Button, Checkbox, Field, Input, RadioButtonList, Stack, TextArea } from '@grafana/ui';
 import { viewer } from '../assistant/viewer';
 import { VolatileStorageNotice } from '../components/VolatileStorageNotice';
 import type { StorageKind } from '../contracts';
@@ -205,7 +205,7 @@ export default function StorageSettings({ plugin }: PluginConfigPageProps<AppPlu
     <Stack direction="column" gap={2}>
       <OpenAssistant />
       <h3>Conversation and settings storage</h3>
-      <VolatileStorageNotice settings key={savedChoice(meta)} />
+      <VolatileStorageNotice page="settings" key={savedChoice(meta)} />
       <p>Choose where this organization saves its records. Changing storage leaves existing records where they are.</p>
       <RadioButtonList<Choice>
         name="storage-kind"
@@ -317,16 +317,18 @@ export default function StorageSettings({ plugin }: PluginConfigPageProps<AppPlu
           )}
           <details>
             <summary>Advanced</summary>
-            <Checkbox
-              label="Verify the server certificate with TLS"
-              checked={storage.tls === 'verify'}
-              disabled={busy}
-              onChange={(event) => {
-                setStorage({ ...storage, tls: event.currentTarget.checked ? 'verify' : 'off' });
-                setCA('');
-                resetCheck();
-              }}
-            />
+            <Box marginTop={1} marginBottom={2}>
+              <Checkbox
+                label="Verify the server certificate with TLS"
+                checked={storage.tls === 'verify'}
+                disabled={busy}
+                onChange={(event) => {
+                  setStorage({ ...storage, tls: event.currentTarget.checked ? 'verify' : 'off' });
+                  setCA('');
+                  resetCheck();
+                }}
+              />
+            </Box>
             {storage.tls === 'off' ? (
               <Banner variant="warning" title="The connection will be unencrypted.">
                 Your server administrator must allow this server and port for unencrypted connections.
@@ -363,7 +365,9 @@ export default function StorageSettings({ plugin }: PluginConfigPageProps<AppPlu
           Save storage settings
         </Button>
       </Stack>
-      <h3>Usage history</h3>
+      <Box marginTop={2}>
+        <h3>Usage history</h3>
+      </Box>
       <Field
         label="Request retention (days)"
         description="You can read and restore archived chats during this period. After it ends, hourly usage totals and chat summaries remain available."
