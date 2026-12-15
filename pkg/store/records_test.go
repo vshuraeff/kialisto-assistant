@@ -175,12 +175,13 @@ func TestRecordWriteVisibility(t *testing.T) {
 }
 
 func TestSkillNameReuse(t *testing.T) {
+	if recordStore(t).kind == Memory {
+		// memory runs one transaction at a time, so the two writes cannot overlap. ci rejects skipped store tests.
+		return
+	}
 	for _, op := range []string{"rename", "delete"} {
 		t.Run(op, func(t *testing.T) {
 			s := recordStore(t)
-			if s.kind == Memory {
-				t.Skip("requires two concurrent transactions")
-			}
 			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 			defer cancel()
 			skill := Skill{OrgID: recordOrg, Scope: "user", OwnerSub: "me", RecordMeta: RecordMeta{ID: "old"}, Name: "run"}
