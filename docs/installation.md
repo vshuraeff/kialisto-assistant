@@ -27,8 +27,8 @@ The `plugin-validator` artifact contains the raw JSON reports.
 
 ## Build
 
-Bun 1.4.5 or newer and Go are required. The backend build reads the plugin id from `dist/plugin.json`, so the frontend
-goes first.
+Use Bun 1.4.5 or later and Go 1.27.5 or later.
+Build the frontend first because the backend build reads the plugin id from `dist/plugin.json`.
 
 ```sh
 bun install --frozen-lockfile

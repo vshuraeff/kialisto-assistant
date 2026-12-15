@@ -91,8 +91,9 @@ Without `LAB_MODEL` the lab already has a route out, and `LAB_ONLINE` changes no
 
 ## With an MCP server
 
-`LAB_MCP=1` builds the small server in `lab/mcp` with Go, starts it in the network of the lab and allows its origin for the
-plugin. Use the variable for `down` too. Register it in the workspace under **Manage assistant** with the URL
+`LAB_MCP=1` builds the server in `lab/mcp` with Go 1.27.5 or later.
+It starts the server in the lab network and allows its origin for the plugin.
+Use the variable for `down` too. Register the server in the workspace under **Manage assistant** with the URL
 `http://mcp:8080/mcp`. It has two tools: `get_on_call` tells who is on call for an invented service, and `set_on_call`
 changes that in the memory of the server. `bun run lab logs mcp` shows each change that arrived.
 

@@ -22,7 +22,7 @@ The name means “the why specialist” in Esperanto, from *kial* (“why”) an
 ## Requirements
 
 Kialisto requires self-managed Grafana 13.4.0 or later. You don’t need Grafana Cloud.
-To build from source, you need Bun 1.4.5 or later and Go.
+To build from source, you need Bun 1.4.5 or later and Go 1.27.5 or later.
 
 Kialisto keeps data in memory by default. To keep history across restarts, configure PostgreSQL or MySQL.
 Read the [storage guide](https://github.com/vshuraeff/kialisto-assistant/blob/master/docs/storage.md) before upgrading from 0.2.x.

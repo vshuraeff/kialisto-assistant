@@ -1,8 +1,6 @@
 module github.com/vshuraeff/kialisto-assistant
 
-go 1.27.3
-
-toolchain go1.27.5
+go 1.27.5
 
 require (
 	github.com/glebarez/go-sqlite v1.23.0
