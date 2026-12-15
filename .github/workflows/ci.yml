@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  go-security:
+  govulncheck:
     if: github.event_name != 'push' || !github.event.deleted
     runs-on: ubuntu-latest
     steps:
@@ -27,6 +27,18 @@ jobs:
       # reachable known vulnerabilities fail the build, as they would block a catalog submission
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  gosec:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
       - name: Test gosec report policy
         run: bash scripts/test-gosec-report.sh
       - name: gosec (fail on HIGH)
@@ -58,14 +70,10 @@ jobs:
         env:
           KIALISTO_TEST_WORKERS: '4'
 
-  backend:
-    name: "Backend: ${{ matrix.check }}"
+  vet:
+    name: "Backend: vet"
     if: github.event_name != 'push' || !github.event.deleted
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        check: [vet, test]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,10 +82,77 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - if: matrix.check == 'vet'
-        run: go vet ./...
-      - if: matrix.check == 'test'
-        run: go test ./pkg/... ./cmd/...
+      - run: go vet ./...
+
+  backend:
+    name: "Backend: ${{ matrix.name }}"
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: In-memory
+            backend: memory
+            image: ''
+          - name: PostgreSQL 17
+            backend: postgres
+            image: postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+          - name: MySQL 8.0
+            backend: mysql
+            image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+          - name: MySQL 8.4
+            backend: mysql
+            image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    services:
+      postgres:
+        image: ${{ matrix.backend == 'postgres' && matrix.image || '' }}
+        env:
+          POSTGRES_DB: kialisto_test
+          POSTGRES_USER: kialisto
+          POSTGRES_PASSWORD: disposable-ci-only
+        ports: ['5432']
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U kialisto -d kialisto_test"
+          --health-interval 5s --health-timeout 4s --health-retries 30
+      mysql:
+        image: ${{ matrix.backend == 'mysql' && matrix.image || '' }}
+        env:
+          MYSQL_DATABASE: kialisto_test
+          MYSQL_USER: kialisto
+          MYSQL_PASSWORD: disposable-ci-only
+          MYSQL_ROOT_PASSWORD: disposable-ci-root
+        ports: ['3306']
+        options: >-
+          --health-cmd "mysqladmin ping --silent --host=127.0.0.1"
+          --health-interval 5s --health-timeout 4s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run backend tests and verify store coverage
+        shell: bash
+        env:
+          KIALISTO_TEST_BACKEND: ${{ matrix.backend }}
+          KIALISTO_TEST_PORT: ${{ job.services.postgres.ports['5432'] || job.services.mysql.ports['3306'] }}
+          KIALISTO_TEST_PASSWORD: disposable-ci-only
+        run: |
+          # packages share one disposable database, so run them in sequence
+          report="$RUNNER_TEMP/backend.json"
+          if ! go test -p 1 -count=1 -race -json ./pkg/... ./cmd/... > "$report"; then
+            jq -r 'select(.Output) | .Output' "$report"
+            exit 1
+          fi
+          jq -es --arg backend "$KIALISTO_TEST_BACKEND" '
+            map(select(.Package == "github.com/vshuraeff/kialisto-assistant/pkg/store")) |
+            any(.Test == "TestStore" and .Action == "pass") and
+            any(.Test == "TestStore" and ((.Output // "") | endswith("backend " + $backend + "\n"))) and
+            all(.Action != "skip")
+          ' "$report" || { echo "Store tests skipped or missing for $KIALISTO_TEST_BACKEND" >&2; exit 1; }
 
   build:
     name: Build plugin
