@@ -37,7 +37,7 @@ func appWith(t *testing.T, settings modelSettings, credential modelCredential) *
 	t.Helper()
 	appSettings := backend.AppInstanceSettings{
 		JSONData:                jsonBytes(t, settings),
-		DecryptedSecureJSONData: map[string]string{modelCredentialField: string(jsonBytes(t, credential))},
+		DecryptedSecureJSONData: map[string]string{legacyModelField: string(jsonBytes(t, credential))},
 	}
 	instance, err := NewApp(t.Context(), appSettings)
 	if err != nil {
@@ -114,8 +114,12 @@ func TestUnconfiguredStatusAndHealth(t *testing.T) {
 		t.Fatal(err)
 	}
 	var expected, actual contract.Status
-	if json.Unmarshal(fixture, &expected) != nil || json.Unmarshal(body, &actual) != nil ||
-		status != http.StatusOK || !reflect.DeepEqual(actual, expected) {
+	if json.Unmarshal(fixture, &expected) != nil || json.Unmarshal(body, &actual) != nil {
+		t.Fatal("invalid status JSON")
+	}
+	// the browser fixture predates the optional storage fields.
+	expected.Storage.Kind, expected.Storage.Volatile = "memory", true
+	if status != http.StatusOK || !reflect.DeepEqual(actual, expected) {
 		t.Fatal("unconfigured status differs from the browser parser fixture")
 	}
 	health, err := app.CheckHealth(t.Context(), nil)

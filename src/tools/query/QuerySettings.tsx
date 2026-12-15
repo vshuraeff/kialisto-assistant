@@ -1,8 +1,9 @@
 import React, { useMemo, useState, type SubmitEvent } from 'react';
 import type { AppPluginMeta, PluginConfigPageProps } from '@grafana/data';
-import { getBackendSrv, getDataSourceSrv, updateAppPluginSettings } from '@grafana/runtime';
+import { getDataSourceSrv } from '@grafana/runtime';
 import { Banner, Button, Checkbox, Stack } from '@grafana/ui';
 import { OpenAssistant } from '../../config/OpenAssistant';
+import { loadPluginSettings, savePluginSettings } from '../../config/pluginSettings';
 
 import { parseReadOnlySqlSources, SQL_SOURCE_TYPES } from './policy';
 
@@ -34,16 +35,7 @@ export default function QuerySettings({ plugin }: PluginConfigPageProps<AppPlugi
     event.preventDefault();
     setSaving(true);
     try {
-      // the public settings reader caches, and every settings tab replaces jsonData as a whole.
-      const latest = await getBackendSrv().get<AppPluginMeta>(
-        `/api/plugins/${meta.id}/settings`,
-        undefined,
-        undefined,
-        {
-          showErrorAlert: false,
-          validatePath: true,
-        }
-      );
+      const latest = await loadPluginSettings(meta.id);
       const latestMarked = parseReadOnlySqlSources(latest.jsonData);
       if (!sameSet(latestMarked, parseReadOnlySqlSources(meta.jsonData))) {
         setMeta(latest);
@@ -54,7 +46,7 @@ export default function QuerySettings({ plugin }: PluginConfigPageProps<AppPlugi
         });
         return;
       }
-      const updated = await updateAppPluginSettings(meta.id, {
+      const updated = await savePluginSettings(meta.id, {
         enabled: latest.enabled ?? false,
         jsonData: { ...latest.jsonData, readOnlySqlSources: marked },
       });
@@ -62,7 +54,10 @@ export default function QuerySettings({ plugin }: PluginConfigPageProps<AppPlugi
       setMarked(parseReadOnlySqlSources(updated.jsonData));
       setNotice({ message: 'Query settings saved.', success: true });
     } catch {
-      setNotice({ message: 'Grafana could not save the query settings.', success: false });
+      setNotice({
+        message: 'Could not confirm that the query settings were saved. Reload the page before making more changes.',
+        success: false,
+      });
     } finally {
       setSaving(false);
     }

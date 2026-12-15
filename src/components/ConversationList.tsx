@@ -10,6 +10,7 @@ import { toProblem } from '../chat/recorder';
 import type { ConversationSummary } from '../contracts';
 import { ArchiveIcon } from './ArchiveIcon';
 import { ArchivedHistory } from './ArchivedHistory';
+import { VolatileStorageNotice } from './VolatileStorageNotice';
 import { explainHistoryOff, titleOf } from './historyProblem';
 import { useChat } from './useChat';
 import { useConversationList } from './useConversationList';
@@ -101,6 +102,7 @@ export function ConversationList({ onOpen }: Props) {
           </Button>
         )}
       </header>
+      <VolatileStorageNotice page="conversations" />
       {failure && (
         <div role="alert" className={styles.failure}>
           {failure}

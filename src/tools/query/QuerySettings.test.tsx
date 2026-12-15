@@ -143,12 +143,25 @@ it('saves nothing when the stored list changed meanwhile', async () => {
   expect(box(/Alpha/)).not.toBeChecked();
 });
 
+it('keeps the edits when Grafana acknowledges but does not store the marked sources', async () => {
+  show();
+  update.mockImplementationOnce(async (_, data) => ({ ...META, ...data }));
+  fireEvent.click(box(/Alpha/));
+  fireEvent.click(saveButton());
+  await screen.findByText(
+    'Could not confirm that the query settings were saved. Reload the page before making more changes.'
+  );
+  expect(saveButton()).toBeEnabled();
+});
+
 it('reports a failed save and keeps the edits', async () => {
   show();
   update.mockRejectedValueOnce(new Error('fixture failure'));
   fireEvent.click(box(/Alpha/));
   fireEvent.click(saveButton());
-  await screen.findByText('Grafana could not save the query settings.');
+  await screen.findByText(
+    'Could not confirm that the query settings were saved. Reload the page before making more changes.'
+  );
   expect(box(/Alpha/)).toBeChecked();
   expect(saveButton()).toBeEnabled();
 });
@@ -168,7 +181,13 @@ it('disables the button while saving', async () => {
   show();
   let finish: () => void = () => {};
   const saved: AppPluginMeta = { ...META, jsonData: { readOnlySqlSources: ['alpha'] } };
-  update.mockImplementationOnce(() => new Promise((resolve) => (finish = () => resolve(saved))));
+  update.mockImplementationOnce(async () => {
+    await new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    mockGet.mockResolvedValue(saved);
+    return saved;
+  });
   fireEvent.click(box(/Alpha/));
   fireEvent.click(saveButton());
   await waitFor(() => expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled());

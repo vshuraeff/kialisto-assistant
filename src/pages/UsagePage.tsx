@@ -5,6 +5,7 @@ import { config, getBackendSrv, PluginPage } from '@grafana/runtime';
 import { Banner, Button, RadioButtonGroup, Combobox, LinkButton, Spinner, Text } from '@grafana/ui';
 import { viewer } from '../assistant/viewer';
 import { loadUsage, type UsageReport } from '../chat/usage';
+import { VolatileStorageNotice } from '../components/VolatileStorageNotice';
 import { SETTINGS_PATH, WORKSPACE_PATH } from '../components/workspace';
 import { coverPanel } from '../shell/panelState';
 import { UsagePanels } from './UsagePanels';
@@ -132,6 +133,7 @@ function Usage({ org, admin }: { org: number; admin: boolean }) {
   };
   return (
     <>
+      {data && <VolatileStorageNotice />}
       <div className={row}>
         {admin && (
           <RadioButtonGroup

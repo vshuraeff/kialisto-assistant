@@ -2,10 +2,10 @@ package plugin
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -18,6 +18,7 @@ import (
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
 
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 func TestUsageWire(t *testing.T) {
@@ -91,9 +92,43 @@ func TestUsageWire(t *testing.T) {
 	}
 }
 
-func testUsageRollup(t *testing.T, db *sql.DB, pg bool) {
+func TestUsageCountLimit(t *testing.T) {
+	a := usageAttempt{wire: wireMessages, provider: "anthropic"}
+	a.observe([]byte(`{"type":"message_start","message":{"usage":{"input_tokens":1000000000,"cache_read_input_tokens":1000000001,"cache_creation_input_tokens":9223372036854775807,"output_tokens":1000000001}}}`))
+	if a.counts.input == nil || *a.counts.input != 1_000_000_000 {
+		t.Fatal("lost the largest accepted count")
+	}
+	if a.counts.read != nil || a.counts.write != nil || a.counts.output != nil {
+		t.Fatal("kept an oversized token count")
+	}
+	b := usageAttempt{wire: wireCompletions, provider: "openrouter"}
+	b.observe([]byte(`{"usage":{"cost":1000000}}`))
+	if b.counts.micro == nil || *b.counts.micro != 1_000_000_000_000 {
+		t.Fatal("lost the largest accepted cost")
+	}
+	for _, cost := range []string{"1000000.0000001", "1000000.000001", "9e12"} {
+		b.observe([]byte(`{"usage":{"cost":` + cost + `}}`))
+		if b.counts.micro != nil || b.counts.cost == nil || *b.counts.cost != cost || !strings.Contains(b.raw, cost) {
+			t.Fatal("oversized cost must remain evidence only")
+		}
+	}
+}
+
+func readUsageFixture(t *testing.T, db *store.Store, prices *usagePrices, c recordCaller, q usageQuery) usageReport {
 	t.Helper()
-	testUsageTokenBillingRollup(t, db, pg)
+	var report usageReport
+	checkStore(t, db.Read(t.Context(), func(tx *store.Tx) error {
+		var err error
+		report, err = readUsageRows(tx.Context(), tx, prices, c, q)
+		return err
+	}))
+	return report
+}
+
+func TestUsageRollup(t *testing.T) {
+	f := newRecordFixture(t)
+	db := f.app.records.db
+	inspect := fixtureDB(t, f.app)
 	ctx := t.Context()
 	cutoff := time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC)
 	add := func(org int64, stamp time.Time, known bool) {
@@ -104,31 +139,32 @@ func testUsageRollup(t *testing.T, db *sql.DB, pg bool) {
 		} else {
 			a.observe([]byte(`{"usage":{"cost":0.01}}`))
 		}
-		tx, err := db.BeginTx(ctx, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer tx.Rollback()
-		if err := a.insert(ctx, tx, recordCaller{org: org, sub: "user:1"}, &usageTurn{purpose: "chat", conversation: "one"}); err != nil {
-			t.Fatal(err)
-		}
-		if err := tx.Commit(); err != nil {
-			t.Fatal(err)
-		}
+		checkStore(t, db.Write(ctx, func(tx *store.Tx) error {
+			return a.insert(tx.Context(), tx, recordCaller{org: org, sub: "user:1"}, &usageTurn{purpose: "chat", conversation: "one"})
+		}))
 	}
 	run := func() {
-		if err := rollupUsage(ctx, db, pg, 17, cutoff.Add(time.Minute)); err != nil {
-			t.Fatal(err)
+		t.Helper()
+		checkStore(t, rollupUsage(ctx, db, 17, cutoff.Add(time.Minute)))
+	}
+	checkStore(t, db.Write(ctx, func(tx *store.Tx) error {
+		for _, gap := range []store.UsageGap{
+			{OrgID: 17, StartedMS: 1, EndedMS: 2},
+			{OrgID: 18, StartedMS: 1, EndedMS: 2},
+			{OrgID: 17, StartedMS: 3, EndedMS: cutoff.Add(time.Hour).UnixMilli()},
+		} {
+			if err := tx.PutUsageGap(gap); err != nil {
+				return err
+			}
 		}
-	}
-	if _, err := db.ExecContext(ctx, "INSERT INTO sha_assistant_usage_gap VALUES (17,1,2),(18,1,2),(17,3,$1)", cutoff.Add(time.Hour).UnixMilli()); err != nil {
-		t.Fatal(err)
-	}
+		return nil
+	}))
 	run()
 	for _, gap := range []struct{ org, start, want int }{{17, 1, 0}, {18, 1, 1}, {17, 3, 1}} {
-		var got int
-		if err := db.QueryRowContext(ctx, "SELECT count(*) FROM sha_assistant_usage_gap WHERE org_id=$1 AND started_ms=$2", gap.org, gap.start).Scan(&got); err != nil || got != gap.want {
-			t.Errorf("gap org=%d start=%d count=%d err=%v", gap.org, gap.start, got, err)
+		var got int64
+		checkStore(t, inspect.Model(&store.UsageGap{}).Where("org_id = ? AND started_ms = ?", gap.org, gap.start).Count(&got).Error)
+		if got != int64(gap.want) {
+			t.Errorf("gap org=%d start=%d count=%d", gap.org, gap.start, got)
 		}
 	}
 	add(17, cutoff, true)
@@ -138,68 +174,49 @@ func testUsageRollup(t *testing.T, db *sql.DB, pg bool) {
 	run()
 	add(17, cutoff.Add(-time.Second), true)
 	run()
-	var requests, input, known, cost, hour, raw int64
-	var output sql.NullInt64
-	if err := db.QueryRow("SELECT requests,input_uncached,n_input,cost_usd_micro,hour_ms,output FROM sha_assistant_usage_hour WHERE org_id=17").Scan(&requests, &input, &known, &cost, &hour, &output); err != nil {
-		t.Fatal(err)
+	var hour store.UsageHour
+	checkStore(t, inspect.Where("org_id = ?", 17).Take(&hour).Error)
+	var raw int64
+	checkStore(t, inspect.Model(&store.UsageLedger{}).Where("org_id IN ?", []int64{17, 18}).Count(&raw).Error)
+	report := readUsageFixture(t, db, nil, recordCaller{org: 17, sub: "user:1"}, usageQuery{from: cutoff.Add(-time.Hour).UnixMilli(), to: cutoff.Add(time.Hour).UnixMilli(), interval: usageHourMS})
+	if report.Total.Requests != 3 || report.Total.Known["inputUncached"] != 2 || len(report.Series) != 2 || len(report.Conversations) != 1 {
+		t.Fatalf("combined usage %v", report)
 	}
-	if err := db.QueryRow("SELECT count(*) FROM sha_assistant_usage_ledger WHERE org_id IN (17,18)").Scan(&raw); err != nil {
-		t.Fatal(err)
-	}
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer tx.Rollback()
-	report, err := readUsageRows(ctx, tx, nil, recordCaller{org: 17, sub: "user:1"}, usageQuery{from: cutoff.Add(-time.Hour).UnixMilli(), to: cutoff.Add(time.Hour).UnixMilli(), interval: usageHourMS})
-	if err != nil || report.Total.Requests != 3 || report.Total.Known["inputUncached"] != 2 || len(report.Series) != 2 || len(report.Conversations) != 1 {
-		t.Fatalf("combined usage %v %v", report, err)
-	}
-	if requests != 2 || input != 7 || known != 1 || cost != 20000 || hour != cutoff.Add(-time.Hour).UnixMilli() || output.Valid || raw != 2 {
-		t.Fatalf("rollup %d %d %d %d %d %v %d", requests, input, known, cost, hour, output, raw)
+	if hour.Requests != 2 || hour.InputUncached == nil || *hour.InputUncached != 7 || hour.NInput != 1 ||
+		hour.CostUSDMicro == nil || *hour.CostUSDMicro != 20000 || hour.HourMS != cutoff.Add(-time.Hour).UnixMilli() || hour.Output != nil || raw != 2 {
+		t.Fatalf("rollup %+v, detail rows %d", hour, raw)
 	}
 }
 
-func testUsageTokenBillingRollup(t *testing.T, db *sql.DB, pg bool) {
-	t.Helper()
+func TestUsageTokenBillingRollup(t *testing.T) {
+	f := newRecordFixture(t)
+	db := f.app.records.db
 	ctx := t.Context()
 	c := recordCaller{org: 171, sub: "user:1"}
 	cutoff := time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC)
 	stamp := cutoff.Add(-time.Hour)
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer tx.Rollback()
 	turn := &usageTurn{conversation: "one", purpose: "chat"}
-	for _, raw := range []string{
-		`{"usage":{"prompt_tokens":19,"completion_tokens":7,"cost":0e-8}}`,
-		`{"usage":{"prompt_tokens":11,"completion_tokens":3,"cost":0.00000001}}`,
-		`{"usage":{"prompt_tokens":23,"completion_tokens":5,"cost":0.01}}`,
-	} {
-		a := usageAttempt{
-			id: uuid.NewString(), started: stamp, wire: wireCompletions, provider: "openrouter",
-			requested: "vendor/model:free", status: "ok", terminal: true,
+	checkStore(t, db.Write(ctx, func(tx *store.Tx) error {
+		for _, raw := range []string{
+			`{"usage":{"prompt_tokens":19,"completion_tokens":7,"cost":0e-8}}`,
+			`{"usage":{"prompt_tokens":11,"completion_tokens":3,"cost":0.00000001}}`,
+			`{"usage":{"prompt_tokens":23,"completion_tokens":5,"cost":0.01}}`,
+		} {
+			a := usageAttempt{
+				id: uuid.NewString(), started: stamp, wire: wireCompletions, provider: "openrouter",
+				requested: "vendor/model:free", status: "ok", terminal: true,
+			}
+			a.observe([]byte(raw))
+			if err := a.insert(tx.Context(), tx, c, turn); err != nil {
+				return err
+			}
 		}
-		a.observe([]byte(raw))
-		if err := a.insert(ctx, tx, c, turn); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
+		return nil
+	}))
 	for _, interval := range []int64{usageHourMS, billDayMS} {
-		tx, err := db.BeginTx(ctx, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		report, err := readUsageRows(ctx, tx, nil, c, usageQuery{from: stamp.UnixMilli(), to: cutoff.UnixMilli(), interval: interval})
-		if rollbackErr := tx.Rollback(); rollbackErr != nil {
-			t.Fatal(rollbackErr)
-		}
-		if err != nil || len(report.Series) != 1 || report.Total.Requests != 3 {
-			t.Fatalf("billing usage after interval %d: %v %v", interval, report, err)
+		report := readUsageFixture(t, db, nil, c, usageQuery{from: stamp.UnixMilli(), to: cutoff.UnixMilli(), interval: interval})
+		if len(report.Series) != 1 || report.Total.Requests != 3 {
+			t.Fatalf("billing usage after interval %d: %v", interval, report)
 		}
 		got := report.Series[0]
 		want := [4]string{"34", "19", "8", "7"}
@@ -209,86 +226,117 @@ func testUsageTokenBillingRollup(t *testing.T, db *sql.DB, pg bool) {
 			}
 		}
 		if interval == usageHourMS {
-			if err := rollupUsage(ctx, db, pg, c.org, cutoff); err != nil {
-				t.Fatal(err)
-			}
+			checkStore(t, rollupUsage(ctx, db, c.org, cutoff))
 			var rolled int64
-			if err := db.QueryRowContext(ctx, "SELECT count(*) FROM sha_assistant_usage_hour WHERE org_id=$1", c.org).Scan(&rolled); err != nil || rolled != 2 {
-				t.Fatalf("got %d hourly rows, want 2: %v", rolled, err)
+			checkStore(t, fixtureDB(t, f.app).Model(&store.UsageHour{}).Where("org_id = ?", c.org).Count(&rolled).Error)
+			if rolled != 2 {
+				t.Fatalf("got %d hourly rows, want 2", rolled)
 			}
 		}
 	}
 }
 
-func TestUsageSQLite(t *testing.T) {
-	f := newRecordFixture(t)
-	db := f.app.records.db
-	testUsageRollup(t, db, false)
-	for _, table := range usageTables {
-		if _, err := db.Exec("DROP TABLE " + table.name); err != nil {
-			t.Fatal(err)
+type busyMaintenance struct {
+	rollups, writes []context.Context
+	alwaysBusy      bool
+}
+
+func (b *busyMaintenance) RollupUsage(ctx context.Context, _, _ int64) (int, error) {
+	b.rollups = append(b.rollups, ctx)
+	if b.alwaysBusy || len(b.rollups) == 1 {
+		return 0, store.ErrBusy
+	}
+	return 0, nil
+}
+
+func (b *busyMaintenance) Write(ctx context.Context, _ func(*store.Tx) error) error {
+	b.writes = append(b.writes, ctx)
+	if b.alwaysBusy || len(b.writes)%2 == 1 {
+		return store.ErrBusy
+	}
+	return nil
+}
+
+func TestUsageMaintenanceRetry(t *testing.T) {
+	for _, persistent := range []bool{false, true} {
+		b := &busyMaintenance{alwaysBusy: persistent}
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		start := time.Now()
+		err := rollupUsage(ctx, b, 1, start)
+		if len(b.rollups) != 2 || len(b.writes) != 4 || (err != nil) != persistent {
+			t.Fatalf("persistent=%t rollup attempts=%d write attempts=%d failure=%s", persistent, len(b.rollups), len(b.writes), store.Class(err))
 		}
-	}
-	dropTestSchemaAfterV4(t, db)
-	if _, err := db.Exec("PRAGMA user_version=3"); err != nil {
-		t.Fatal(err)
-	}
-	if err := migrateRecords(t.Context(), db); err != nil {
-		t.Fatal(err)
-	}
-	if sqliteInt(t, db, "PRAGMA user_version") != recordsSchemaVersion {
-		t.Fatal("upgrade failed")
+		seen := make(map[context.Context]bool)
+		for _, attempt := range append(b.rollups, b.writes...) {
+			deadline, ok := attempt.Deadline()
+			if seen[attempt] || !ok || deadline.Before(start.Add(5*time.Second)) || deadline.After(time.Now().Add(5*time.Second)) || attempt.Err() != context.Canceled {
+				t.Fatal("each attempt needs a fresh five-second context and must release it")
+			}
+			seen[attempt] = true
+		}
 	}
 }
 
 func TestUsageCleanupRollbackAndLimit(t *testing.T) {
-	db := newRecordFixture(t).app.records.db
+	f := newRecordFixture(t)
+	db := f.app.records.db
+	inspect := fixtureDB(t, f.app)
 	ctx := t.Context()
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer tx.Rollback()
 	c := recordCaller{org: 17, sub: "user:1"}
-	for range 257 {
-		a := usageAttempt{id: uuid.NewString(), started: time.Unix(1, 0), provider: "openai", raw: `[{"service_tier":"batch"}]`}
-		if err := a.insert(ctx, tx, c, &usageTurn{purpose: "chat"}); err != nil {
-			t.Fatal(err)
+	owner := store.LongKey(c.sub)
+	archived := &store.Conversation{
+		OrgID: c.org, OwnerSub: owner, Scope: "user",
+		RecordMeta: store.RecordMeta{ID: store.ID(uuid.NewString()), CreatedUS: 1, UpdatedUS: 1},
+		Title:      "Title", Mode: "chat", Entries: "[]",
+	}
+	checkStore(t, db.Write(ctx, func(tx *store.Tx) error {
+		for i := range 257 {
+			count := int64(1)
+			a := usageAttempt{id: uuid.NewString(), started: time.Unix(2, 0), provider: "openai", raw: `[{"service_tier":"batch"}]`}
+			if i == 0 {
+				a.started, count = time.Unix(1, 0), math.MaxInt64
+			}
+			a.counts.input = &count
+			if err := a.insert(tx.Context(), tx, c, &usageTurn{purpose: "chat"}); err != nil {
+				return err
+			}
 		}
+		if err := tx.InsertRecord(archived); err != nil {
+			return err
+		}
+		digest := store.ChatDigest{OrgID: c.org, OwnerSub: owner, ConversationID: archived.ID, DeletedMS: 1}
+		if err := tx.Archive(c.org, owner, digest, 1); err != nil {
+			return err
+		}
+		return tx.PutUsageGap(store.UsageGap{OrgID: c.org, StartedMS: 1, EndedMS: 2})
+	}))
+	cutoff := time.Unix(3600, 0)
+	func() {
+		const offline = "kialisto_test_offline_hour"
+		checkStore(t, inspect.Migrator().RenameTable(&store.UsageHour{}, offline))
+		defer func() { checkStore(t, inspect.Migrator().RenameTable(offline, &store.UsageHour{})) }()
+		if rollupUsage(ctx, db, c.org, cutoff) == nil {
+			t.Fatal("expected a failed hour write")
+		}
+	}()
+	var detail, hours, archives, digests, gaps int64
+	checkStore(t, inspect.Model(&store.UsageLedger{}).Where("org_id = ?", c.org).Count(&detail).Error)
+	checkStore(t, inspect.Model(&store.UsageHour{}).Where("org_id = ?", c.org).Count(&hours).Error)
+	checkStore(t, inspect.Model(&store.Conversation{}).Where("org_id = ?", c.org).Count(&archives).Error)
+	checkStore(t, inspect.Model(&store.ChatDigest{}).Where("org_id = ?", c.org).Count(&digests).Error)
+	checkStore(t, inspect.Model(&store.UsageGap{}).Where("org_id = ?", c.org).Count(&gaps).Error)
+	if detail != 257 || hours != 0 || archives != 0 || digests != 1 || gaps != 0 {
+		t.Fatalf("after failure: detail=%d hours=%d archives=%d digests=%d gaps=%d", detail, hours, archives, digests, gaps)
 	}
-	if _, err := tx.ExecContext(ctx, "UPDATE sha_assistant_usage_ledger SET cost_source='none' WHERE org_id=$1", c.org); err != nil {
-		t.Fatal(err)
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.Exec("INSERT INTO sha_assistant_chat_digest ("+chatDigestColumns+") VALUES (?, ?, 'cleanup', 1, 'Title', '', '', '')", c.org, c.sub); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.Exec("CREATE TRIGGER fail_delete BEFORE DELETE ON sha_assistant_usage_ledger BEGIN SELECT RAISE(ABORT,'test'); END"); err != nil {
-		t.Fatal(err)
-	}
-	if rollupUsage(ctx, db, false, c.org, time.Now()) == nil {
-		t.Fatal("expected delete failure")
-	}
-	if sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_usage_hour") != 0 ||
-		sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_usage_ledger WHERE cost_source='none'") != 257 ||
-		sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_chat_digest") != 1 {
-		t.Fatal("partial rollup committed")
-	}
-	if _, err := db.Exec("DROP TRIGGER fail_delete"); err != nil {
-		t.Fatal(err)
-	}
-	if err := rollupUsage(ctx, db, false, c.org, time.Now()); err != nil {
-		t.Fatal(err)
-	}
-	if sqliteInt(t, db, "SELECT requests FROM sha_assistant_usage_hour WHERE cost_source='batch'") != 256 ||
-		sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_usage_ledger") != 1 ||
-		sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_usage_ledger WHERE cost_source='none'") != 1 {
-		t.Fatal("cleanup exceeded or missed the batch limit")
-	}
-	if sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_chat_digest") != 1 {
-		t.Fatal("cleanup removed an archived summary")
+	expired, cancel := context.WithCancel(ctx)
+	cancel()
+	checkStore(t, rollupUsage(expired, db, c.org, cutoff))
+	var hour store.UsageHour
+	checkStore(t, inspect.Where("org_id = ? AND cost_source = ?", c.org, "batch").Take(&hour).Error)
+	checkStore(t, inspect.Model(&store.UsageLedger{}).Where("org_id = ?", c.org).Count(&detail).Error)
+	if hour.Requests != 256 || detail != 1 || hour.NInput != 1 || hour.InputUncached == nil || *hour.InputUncached != math.MaxInt64 {
+		t.Fatalf("cleanup batch: rolled=%d detail=%d", hour.Requests, detail)
 	}
 }
 
@@ -329,20 +377,13 @@ func TestUsageStreamEnd(t *testing.T) {
 			if tc.name != "no done" {
 				return
 			}
-			tx, err := f.app.records.db.BeginTx(t.Context(), nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer tx.Rollback()
+			db := f.app.records.db
 			caller := recordCaller{org: 1, sub: "user:1"}
-			if err := a.insert(t.Context(), tx, caller, &usageTurn{purpose: "chat", conversation: "one"}); err != nil {
-				t.Fatal(err)
-			}
+			checkStore(t, db.Write(t.Context(), func(tx *store.Tx) error {
+				return a.insert(tx.Context(), tx, caller, &usageTurn{purpose: "chat", conversation: "one"})
+			}))
 			prices := &usagePrices{overrides: map[priceKey]priceOverride{{tc.provider, modelID}: {rates: priceRates{Input: "1", Output: "2"}}}}
-			report, err := readUsageRows(t.Context(), tx, prices, caller, usageQuery{conversation: "one"})
-			if err != nil {
-				t.Fatal(err)
-			}
+			report := readUsageFixture(t, db, prices, caller, usageQuery{conversation: "one"})
 			total := report.Total
 			if amount := total.Values["estimatedMicroUSD"]; total.Partial != 0 || amount == nil || *amount != "15" {
 				t.Fatalf("partial=%d estimate=%v", total.Partial, amount)
@@ -372,9 +413,10 @@ func TestUsageSavedOllamaCheck(t *testing.T) {
 	f.app.providers = newProviderSet(backend.AppInstanceSettings{JSONData: jsonBytes(t, settings)})
 	expectRecord(t, f.app, c, "POST", "/v1/providers/test", `{"provider":"ollama-local","model":"fixture-model"}`, 200, "")
 	f.app.usage.close()
-	var source, status string
-	if err := f.app.records.db.QueryRow("SELECT cost_source,status FROM sha_assistant_usage_ledger WHERE purpose='check' AND instance_id='ollama-local'").Scan(&source, &status); err != nil || source != "plan" || status != "ok" {
-		t.Fatalf("saved check source=%q status=%q err=%v", source, status, err)
+	var row store.UsageLedger
+	checkStore(t, fixtureDB(t, f.app).Where("purpose = ? AND instance_id = ?", "check", "ollama-local").Take(&row).Error)
+	if row.CostSource != "plan" || row.Status != "ok" {
+		t.Fatalf("saved check source=%q status=%q", row.CostSource, row.Status)
 	}
 }
 
@@ -415,7 +457,9 @@ func TestUsageKeyGap(t *testing.T) {
 			if open != tc.wantGap || gap["endedMs"] != nil {
 				t.Errorf("unexpected usage gap: %v", gap)
 			}
-			if sqliteInt(t, f.app.records.db, "SELECT count(*) FROM sha_assistant_usage_ledger") != 0 {
+			var count int64
+			checkStore(t, fixtureDB(t, f.app).Model(&store.UsageLedger{}).Count(&count).Error)
+			if count != 0 {
 				t.Fatal("wrote unattributed usage")
 			}
 		})
@@ -496,19 +540,27 @@ func TestUsageProxy(t *testing.T) {
 	send(true)
 	expectRecord(t, f.app, c, "POST", "/v1/providers/test", `{"provider":"custom","model":"fixture-model"}`, 200, "")
 	f.app.usage.close()
-	db := f.app.records.db
-	if sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_usage_ledger WHERE purpose='check' AND conversation_id=''") != 1 || sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_usage_ledger WHERE status='cancelled' AND partial=1") != 1 {
+	inspect := fixtureDB(t, f.app)
+	var checks, cancelled int64
+	checkStore(t, inspect.Model(&store.UsageLedger{}).Where("purpose = ? AND conversation_id = ?", "check", "").Count(&checks).Error)
+	checkStore(t, inspect.Model(&store.UsageLedger{}).Where("status = ? AND partial = ?", "cancelled", true).Count(&cancelled).Error)
+	if checks != 1 || cancelled != 1 {
 		t.Fatal("missing check or cancellation")
 	}
-	var got, raw string
-	if err := db.QueryRow("SELECT conversation_id,usage_json FROM sha_assistant_usage_ledger WHERE org_id=1 AND owner_sub='user:1' AND purpose='summary' AND status='ok' AND input_uncached=9 AND output=3 AND reported_model='routed'").Scan(&got, &raw); err != nil || got != label || strings.Contains(raw, "fixture") {
-		t.Fatalf("missing or unsafe usage %v", err)
-	}
-	if _, err := db.Exec("ALTER TABLE sha_assistant_usage_ledger RENAME TO offline"); err != nil {
-		t.Fatal(err)
+	var row store.UsageLedger
+	checkStore(t, inspect.Where("org_id = ? AND owner_sub = ? AND purpose = ? AND status = ? AND input_uncached = ? AND output = ? AND reported_model = ?",
+		1, "user:1", "summary", "ok", 9, 3, "routed").Take(&row).Error)
+	if row.ConversationID != store.Label(label) || row.UsageJSON == nil || strings.Contains(*row.UsageJSON, "fixture") {
+		t.Fatal("missing or unsafe usage")
 	}
 	f.app.usage = newUsageWriter(f.app.records, nil)
-	send(false)
+	// a duplicate ledger id makes the batch fail on every backend.
+	batch := &usageBatch{ctx: t.Context(), org: row.OrgID, caller: make(chan recordCaller, 1), turn: &usageTurn{
+		purpose: row.Purpose, conversation: label,
+		attempts: []*usageAttempt{{id: string(row.RequestID), started: time.Unix(1, 0)}},
+	}}
+	f.app.usage.resolve(batch, recordCaller{org: row.OrgID, sub: string(row.OwnerSub)})
+	f.app.usage.enqueue(batch)
 	deadline := time.Now().Add(2 * time.Second)
 	for {
 		result := expectRecord(t, f.app, c, "GET", "/v1/status", "", 200, "")
@@ -520,24 +572,18 @@ func TestUsageProxy(t *testing.T) {
 		}
 		time.Sleep(time.Millisecond)
 	}
-	if _, err := db.Exec("ALTER TABLE offline RENAME TO sha_assistant_usage_ledger"); err != nil {
-		t.Fatal(err)
-	}
 	send(false)
 	f.app.usage.close()
-	if _, err := db.Exec("UPDATE sha_assistant_usage_gap SET started_ms=1"); err != nil {
-		t.Fatal(err)
-	}
 	result := expectRecord(t, f.app, c, "GET", "/v1/status", "", 200, "")
 	if gap, ok := result["usageGap"].(map[string]any); !ok || gap["endedMs"] == nil {
 		t.Fatal("missing recovered status")
 	}
-	if sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_usage_gap WHERE org_id=1 AND ended_ms>=started_ms") != 1 {
+	var gaps int64
+	checkStore(t, inspect.Model(&store.UsageGap{}).Where("org_id = ? AND ended_ms >= started_ms", row.OrgID).Count(&gaps).Error)
+	if gaps != 1 {
 		t.Fatal("missing recovery interval")
 	}
-	if _, err := db.Exec("UPDATE sha_assistant_usage_gap SET ended_ms=?", time.Now().Add(-25*time.Hour).UnixMilli()); err != nil {
-		t.Fatal(err)
-	}
+	checkStore(t, inspect.Model(&store.UsageGap{}).Where("org_id = ?", row.OrgID).Update("ended_ms", time.Now().Add(-25*time.Hour).UnixMilli()).Error)
 	if expectRecord(t, f.app, c, "GET", "/v1/status", "", 200, "")["usageGap"] != nil {
 		t.Error("expired gap still visible")
 	}

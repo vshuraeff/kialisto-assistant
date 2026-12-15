@@ -1,7 +1,8 @@
 import { css } from '@emotion/css';
 import React, { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
 import type { AppPluginMeta, GrafanaTheme2, KeyValue, PluginConfigPageProps } from '@grafana/data';
-import { getBackendSrv, updateAppPluginSettings } from '@grafana/runtime';
+import { getBackendSrv } from '@grafana/runtime';
+import { loadPluginSettings, savePluginSettings } from './pluginSettings';
 import {
   Banner,
   Button,
@@ -680,13 +681,7 @@ function ModelSettingsForm({ plugin }: PluginConfigPageProps<AppPluginMeta>) {
     }
     setSaving(true);
     try {
-      // the public settings reader caches, while both settings tabs replace jsonData.
-      const latest = await getBackendSrv().get<AppPluginMeta>(
-        `/api/plugins/${meta.id}/settings`,
-        undefined,
-        undefined,
-        { showErrorAlert: false, validatePath: true }
-      );
+      const latest = await loadPluginSettings(meta.id);
       if (JSON.stringify(saved) !== JSON.stringify(readForm(latest)) || storedKeys(meta) !== storedKeys(latest)) {
         for (const { id } of PROVIDERS) {
           forgetCheck(id);
@@ -768,7 +763,7 @@ function ModelSettingsForm({ plugin }: PluginConfigPageProps<AppPluginMeta>) {
       if (Object.keys(secureJsonData).length > 0) {
         data.secureJsonData = secureJsonData;
       }
-      const updated = await updateAppPluginSettings(meta.id, data);
+      const updated = await savePluginSettings(meta.id, data);
       for (const { id } of PROVIDERS) {
         forgetCheck(id);
       }
@@ -781,7 +776,10 @@ function ModelSettingsForm({ plugin }: PluginConfigPageProps<AppPluginMeta>) {
       setKeysBound({});
       setNotice({ message: 'Model settings saved.', success: true });
     } catch {
-      setNotice({ message: 'Grafana could not save the model settings.', success: false });
+      setNotice({
+        message: 'Could not confirm that the model settings were saved. Reload the page before making more changes.',
+        success: false,
+      });
     } finally {
       setSaving(false);
     }

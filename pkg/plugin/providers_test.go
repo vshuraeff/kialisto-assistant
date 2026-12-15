@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -13,9 +14,32 @@ import (
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
 
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/netpolicy"
 )
 
 const providerKey = "fixture-provider-key-0123456789"
+
+func TestModelRequestChecksClientOrigin_G704(t *testing.T) {
+	client, err := netpolicy.New(netpolicy.Config{Endpoint: "https://models.example.org/v1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := modelEndpoint{client: client, baseURL: &url.URL{Scheme: "https", Host: "models.example.org"}}
+	req, problem := m.newRequest(t.Context(), http.MethodGet, "models", url.Values{"page": {"2"}}, "application/json", nil)
+	if problem != nil || req.URL.RequestURI() != "/models?page=2" {
+		t.Fatal("lost the root path or query on the approved origin")
+	}
+	for _, raw := range []string{"https://other.example.org", "https://10.0.0.1", "https://127.0.0.1", "http://models.example.org", "https://models.example.org:8080"} {
+		base, err := url.Parse(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m.baseURL = base
+		if req, problem := m.newRequest(t.Context(), http.MethodGet, "models", nil, "application/json", nil); problem == nil || req != nil {
+			t.Errorf("constructed a request outside the approved origin %s", raw)
+		}
+	}
+}
 
 // completionsUpstream is a fake chat completions API under /v1.
 func completionsUpstream(t *testing.T, check func(r *http.Request, body []byte)) (*httptest.Server, *atomic.Int64) {
@@ -281,16 +305,16 @@ func TestLegacyKeyIsTheKeyOfCustom(t *testing.T) {
 		want   string
 	}{
 		{"legacy key", func(origin string) map[string]string {
-			return map[string]string{modelCredentialField: credentialFor(t, origin, providerKey)}
+			return map[string]string{"modelCredential": credentialFor(t, origin, providerKey)}
 		}, providerKey},
 		{"saved key wins", func(origin string) map[string]string {
 			return map[string]string{
-				modelCredentialField:               credentialFor(t, origin, providerKey),
+				legacyModelField:                   credentialFor(t, origin, providerKey),
 				providerCredentialField + "custom": credentialFor(t, origin, newKey),
 			}
 		}, newKey},
 		{"legacy key of another origin", func(string) map[string]string {
-			return map[string]string{modelCredentialField: credentialFor(t, "https://models.example.com", providerKey)}
+			return map[string]string{legacyModelField: credentialFor(t, "https://models.example.com", providerKey)}
 		}, ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

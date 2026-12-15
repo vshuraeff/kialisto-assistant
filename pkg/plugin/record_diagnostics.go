@@ -1,14 +1,10 @@
 package plugin
 
 import (
-	"context"
-	"errors"
-	"os"
 	"sync"
 	"time"
 
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
-	"modernc.org/sqlite"
 )
 
 var recordWarnings = struct {
@@ -28,33 +24,4 @@ func warnRecordFailure(operation, class string) {
 	recordWarnings.next[key] = now.Add(time.Minute)
 	recordWarnings.Unlock()
 	backend.Logger.Warn("Assistant record operation failed", "operation", operation, "class", class)
-}
-
-func storageFailureClass(err error) string {
-	switch {
-	case errors.Is(err, os.ErrPermission):
-		return "permission"
-	case errors.Is(err, errSchema):
-		return "schema"
-	case errors.Is(err, context.DeadlineExceeded):
-		return "timeout"
-	case errors.Is(err, context.Canceled):
-		return "cancelled"
-	}
-	var dbErr *sqlite.Error
-	if errors.As(err, &dbErr) {
-		switch dbErr.Code() & 0xff {
-		case 5, 6:
-			return "busy"
-		case 8, 23:
-			return "permission"
-		case 13:
-			return "full"
-		case 11, 26:
-			return "schema"
-		default:
-			return "database"
-		}
-	}
-	return "file"
 }

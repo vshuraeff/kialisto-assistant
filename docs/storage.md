@@ -1,19 +1,174 @@
-# Saved records
+# Storage and billing
 
-By default the backend stores conversations, rules, skills, quickstarts and MCP server registrations in
-`/var/lib/grafana/kialisto/records.db`. Keep this directory on the Grafana data volume across
-restarts and plugin updates. The backend creates its directory with mode `0700` and the database with
-mode `0600`. For a different location, use an absolute path in a directory writable by the Grafana process.
-Group permissions are supported for volumes with a trusted group, including Kubernetes `fsGroup`. Access
-for others must be disabled on the directory and the database.
+**Version 0.3.0 starts with an empty store.** If you use 0.2.x, follow the [upgrade steps](#upgrade-from-02x) first.
 
-These optional keys belong in the same [plugin section](#postgresql-for-shared-storage) of the Grafana ini file. Restart Grafana after editing them.
+## Choose a store
 
-| Key                 | Default and purpose                                                                                                                                                                                                     |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `database_path`     | Overrides the SQLite file path above.                                                                                                                                                                                   |
-| `identity_issuer`   | Defaults to Grafana's configured app URL. Its exact value, including any trailing slash, must match the issuer of Grafana's signed user tokens. A change to Grafana's root URL preserves ownership of existing records. |
-| `identity_jwks_url` | Defaults to `api/signing-keys/keys` below the app URL or issuer override. Set the full URL of the same Grafana installation's signing keys when the backend needs a different address to reach them.                    |
+Kialisto keeps conversations, archived chats, rules, skills, quickstarts, MCP servers, usage, prices and billing data together.
+The limits for private records apply to each user in each organization.
+
+| Backend | When to use it | Private conversations | Private records |
+| --- | --- | ---: | ---: |
+| In-memory (default) | One process, temporary data | 200 | 16 MiB |
+| PostgreSQL | Persistent data or multiple replicas. Tested with PostgreSQL 17. | 2,000 | 256 MiB |
+| MySQL | Persistent data or multiple replicas. Requires MySQL 8.0.17 or later. Tested with 8.0 and 8.4. | 2,000 | 256 MiB |
+
+In-memory uses SQLite in the plugin process. The entire database has a 64 MiB limit across all organizations.
+When the store is full, delete records to free space.
+When Grafana or the plugin restarts, you lose the data and the temporary encryption key.
+**Do not use In-memory with multiple Grafana replicas.** Each process has a separate store.
+
+For MySQL, set `max_allowed_packet` to at least 32 MiB. The plugin creates InnoDB tables with
+`utf8mb4_0900_bin` collation. MariaDB is not supported.
+For PostgreSQL, use a UTF-8 database. Leave `PGSERVICE` unset in the Grafana process.
+
+## Set the installation default
+
+For the default In-memory store, omit the storage settings or set `storage = {"kind":"memory"}`.
+For SQL, create a database account and [prepare the database](#database-accounts).
+Set the following options in `grafana.ini` on each replica. Replace the example address and secret locations.
+If you changed the plugin ID, use that ID in the section name.
+
+```ini
+[plugin.vshuraeff-kialisto-app]
+storage = {"kind":"postgres","host":"db.example.org","port":5432,"database":"assistant","user":"assistant","tls":"verify"}
+storage_password = $__file{/run/secrets/kialisto-password}
+storage_key = $__file{/run/secrets/kialisto-key}
+```
+
+For MySQL, replace the `storage` line with the following line.
+
+```ini
+storage = {"kind":"mysql","host":"db.example.org","port":3306,"database":"assistant","user":"assistant","tls":"verify"}
+```
+
+Restart each replica. Check that **Storage** shows the selected backend before users save data.
+In the lab, Grafana 13.4.0 expanded `$__file{}` in this section and passed the password, key and
+multiline PEM certificate to the plugin. Avoid leading and trailing whitespace in secrets.
+Grafana also expanded `storage = $__env{KIALISTO_STORAGE}` when the variable contained a JSON address.
+The plugin reads the values from its environment. Keep passwords and keys out of logs and command arguments.
+
+| INI key | Backend variable | Value |
+| --- | --- | --- |
+| `storage` | `GF_PLUGIN_STORAGE` | JSON address. Use a numeric port. An omitted kind with a host selects PostgreSQL. |
+| `storage_password` | `GF_PLUGIN_STORAGE_PASSWORD` | Database password |
+| `storage_ca` | `GF_PLUGIN_STORAGE_CA` | Optional PEM certificates, for example `$__file{/run/secrets/kialisto-ca}`. These replace the system roots. |
+| `storage_key` | `GF_PLUGIN_STORAGE_KEY` | Standard base64 text for 32 random bytes |
+| `storage_allowed_hosts` | `GF_PLUGIN_STORAGE_ALLOWED_HOSTS` | Comma-separated destinations for organization connections and tests |
+| `storage_plaintext` | `GF_PLUGIN_STORAGE_PLAINTEXT` | Comma-separated exact host and port pairs where the operator permits TLS off |
+
+TLS defaults to `verify`. Keep it on. For an isolated lab, the operator can permit `"tls":"off"`
+with an exact entry such as `storage_plaintext = db.example.org:3306`. Omit the CA in this case.
+This applies to both installation and organization connections. With TLS off, MySQL can perform the RSA
+password exchange over a plaintext connection. The exchange does not protect the rest of the session.
+
+## Protect the storage key
+
+Generate one key for a new SQL database. For example, in a private directory, use
+`openssl rand -base64 -out kialisto-key 32` with a `077` umask. Copy the single line of base64 text to your secret manager.
+When you supply the key as an environment value, omit the line break.
+Use the same key for **every organization and replica that uses that database**. Never generate a new key at startup.
+Back up the key separately with restricted access. Anyone with the key and database can decrypt the MCP headers.
+
+The plugin checks the key when it opens the database. A missing or incorrect key makes the store unavailable.
+Restore the matching key from backup. A replacement key cannot open that store. In-memory ignores configured keys.
+A failed SQL connection does not switch to In-memory.
+
+## Select a store for one organization
+
+The organization setting overrides the installation default. Changing the selection does not move records.
+Clear the override to use the default again. Only the operator key applies to an installation database.
+
+The operator must allow organization database addresses before an administrator can test or use them.
+For example, add this line to the plugin section.
+
+```ini
+storage_allowed_hosts = db.example.org:5432, 192.0.2.0/24:5432
+```
+
+List the DNS name and every permitted IP address or CIDR with its port. The backend rejects the entire
+DNS answer if any address is outside the list. Address entries also permit direct IP connections.
+Use brackets for IPv6, for example `[2001:db8::7]:5432`. Loopback requires an explicit single address.
+The installation address is independent of this list.
+
+On **Storage**, select the installation default, In-memory, PostgreSQL or MySQL.
+For a separate SQL connection, enter the address, password and optional CA.
+For a new organization database, use **Generate** and copy the key to a secure backup before you save.
+For an existing database, use its key. Test the connection, then save.
+The connection test does not create tables or verify all grants. In Grafana 13.4.0 the lab verified
+that you can test, save and reload an organization override for PostgreSQL and MySQL.
+
+- `jsonData.storage` holds the address in the same format as `storage`.
+- `secureJsonData.storageCredential` holds JSON text with `storage`, `password` and optional `ca`.
+  The two addresses must match after defaults. Enter the password and CA again when you change the address.
+- `secureJsonData.storageKey` supplies the organization key. If it is absent, the plugin uses `GF_PLUGIN_STORAGE_KEY`.
+
+## Database accounts
+
+Use a separate account for Kialisto. To share Grafana's database, enter its host, port and database name
+with the Kialisto account. The plugin does not read Grafana's database credentials.
+Keep the tables in one Grafana installation. Anyone with direct access to these tables can read data
+from all organizations. Database-wide access can also expose Grafana sessions and secrets.
+
+### PostgreSQL
+
+Create the login role `assistant` with a password through your database administration tool.
+Connect to the target database as its owner. Replace `grafana` if you use a different name.
+
+```sql
+GRANT CONNECT ON DATABASE grafana TO assistant;
+GRANT USAGE, CREATE ON SCHEMA public TO assistant;
+```
+
+The role owns the tables it creates. Keep write access to the schema limited to trusted roles.
+Check inherited rights and grants to `PUBLIC`. The role needs no access to Grafana tables.
+
+### MySQL
+
+Create the `assistant` account with a password. Replace `grafana` with the database name.
+Replace `%` with the account's restricted client host. Grant access to the 17 tables individually.
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_installation TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_private_usage TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_conversations TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_rules TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_skills TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_quickstarts TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_mcp_servers TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_chat_digest TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_usage_ledger TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_usage_hour TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_usage_gap TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_price_catalog TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_price_snapshot TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_price_override TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_price_settings TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_billing_sync TO 'assistant'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON grafana.kialisto_billing_cost TO 'assistant'@'%';
+```
+
+Keep `DROP` for removal only. If a future version adds tables, check the grants before you upgrade.
+
+### Shared database risks
+
+- Each SQL store can open four connections. Allow for all organizations and replicas. Plugin writes lock
+  plugin rows. A shared server also shares CPU, storage and backup capacity.
+- The `kialisto_` prefix separates the names. Grafana upgrades with these tables present are **not tested**.
+  Test upgrades on a copy first.
+- A shared database backup includes the plugin tables. Allow for growth. Restore the database, the storage key
+  and the original Grafana users and organizations together. A different Grafana installation can reuse IDs
+  and give records to the wrong users. Use a fresh store for a separate installation.
+
+## Record access
+
+In the same plugin section, use these optional identity settings if the defaults do not match your installation.
+The lab verified private record access with Grafana 13.4.0 and the default settings.
+Custom issuer and signing key URLs are **not tested**.
+
+- `identity_issuer` defaults to the Grafana app URL. Include any trailing slash in the exact token issuer.
+- `identity_jwks_url` defaults to `api/signing-keys/keys` under the app URL or issuer override.
+  Set the full URL of the signing keys for the same Grafana installation if necessary.
 
 Personal records require a verified user in the active organization. When verification is unavailable,
 chat can continue without saved history. A signed-in organization member can still list shared records by
@@ -25,82 +180,10 @@ records or MCP tools with `identity_changed`, and `/v1/status` reports that code
 chat then asks to sign in again as the user of the page.
 MCP tools in chat also require a verified Grafana user. When verification is unavailable, shared servers can still
 be discovered in MCP settings. A Grafana administrator can check the identity configuration above.
-Each user may keep up to 2000 private conversations and 256 MiB of private records per organization.
-After reaching either limit, delete old records to free space. The backend admits four concurrent record
-writes across organizations, including at most two per caller. A busy client can retry after a write finishes.
-
-Use SQLite on one Grafana instance with a persistent disk. The first start upgrades schema versions
-1 through 8 to version 9 in one transaction. Upgrades from versions 1 and 2 copy the records to tables with the prefix
-`sha_assistant_` and include the organization in each record key. Allow space for the copy and the
-write-ahead log. Stop old plugin instances before upgrading. Older versions need a pre-upgrade snapshot
-to roll back.
-
-Before an upgrade, take a consistent SQLite snapshot. With the database open, run `VACUUM INTO` through
-SQLite using a new destination in a private directory and a `077` umask. This includes committed changes
-from the write-ahead log. Verify the snapshot with `PRAGMA integrity_check`, `PRAGMA user_version` and
-representative record versions. To restore, stop Grafana, retain the old database and its `-wal` and
-`-shm` files together, then put the verified snapshot in a clean directory with the appropriate permissions.
-Restore the plugin store, its credential key when configured, and the original Grafana user and organization
-database as one installation. Ownership uses Grafana's internal account and organization IDs, which an
-independently initialized Grafana database may reuse. Start a fresh plugin store for a separate installation.
-Start Grafana and check the saved records.
-
-## PostgreSQL for shared storage
-
-For several Grafana replicas, create a separate UTF-8 database beside Grafana's database. Give the
-plugin its own role with permission to create tables and indexes in `public`. You can use Grafana's
-database with a separate role. Keep the schema writable only by trusted operators. All organizations
-that share one database must belong to the same Grafana installation. The plugin filters by organization
-and owner. People with direct SQL access to the tables can read records across organizations, so keep
-shared database credentials with the operator.
-
-Mount the same random 32-byte binary MCP key read-only on every replica before using PostgreSQL.
-Restrict access to Grafana and back up the key separately. The plugin checks the key when opening
-the database. A missing or different key prevents opening it. For an import use the existing SQLite
-key if headers have been saved. Never generate a key at pod startup.
-
-Set the installation default in Grafana's ini file and restart each replica. Replace the plugin ID
-and the example host, database, role and file paths.
-
-```ini
-[plugin.vshuraeff-kialisto-app]
-postgres = {"host":"db.example.org","port":5432,"database":"assistant","user":"assistant"}
-postgres_password_file = /run/secrets/assistant-login
-mcp_key_file = /run/secrets/assistant-key
-```
-
-Grafana passes these keys to the backend as `GF_PLUGIN_POSTGRES`, `GF_PLUGIN_POSTGRES_PASSWORD_FILE`
-and `GF_PLUGIN_MCP_KEY_FILE`. For environment overrides, declare each corresponding key in the plugin
-section. For an organization-only connection, set `mcp_key_file` and `postgres_allowed_hosts` there.
-By default, connections check the server name and certificate against system roots. Set
-`postgres_ca_file` (`GF_PLUGIN_POSTGRES_CA_FILE`) to a PEM file to trust only those certificates for
-the operator connection. All connections check every resolved address against the outbound policy.
-The isolated lab uses `postgres_plaintext` for one exact host and port. Leave it unset in production.
-
-Organization connections and tests are off until the operator sets `postgres_allowed_hosts`
-(`GF_PLUGIN_POSTGRES_ALLOWED_HOSTS`). **Before upgrading**, allow any existing overrides or they
-will become unavailable. The operator default is independent of this list. For example, to allow
-`db.example.org` on port 5432 with addresses in a private subnet, add this to the plugin section.
-
-```ini
-postgres_allowed_hosts = db.example.org:5432, 10.20.30.0/24:5432
-```
-
-List the exact DNS name and every permitted IP address or CIDR, each with its port. The plugin rejects
-the entire DNS answer if any address falls outside those entries. Address entries also allow direct
-IP connections on that port. Use brackets for IPv6, for example `[fd00::7]:5432`. Loopback requires
-an explicit single address. Use the narrowest ranges possible.
-
-An organization administrator can open the plugin's **Storage** tab, choose a separate connection,
-enter the details under **Advanced**, then **Test connection** and save. The test rolls back schema
-creation. Grafana stores the address in `jsonData.storage`. It binds the password and optional PEM CA
-to that address in `secureJsonData.storageCredential`. Re-enter both when editing. An organization CA
-replaces system roots for that connection. Clearing the override restores the installation default.
-Switching connections moves no records. If the selected database
-fails, `/v1/status` reports unavailable storage. Chat can continue without history. The plugin never
-redirects failed PostgreSQL writes to SQLite.
 
 ## Usage history
+
+The retention periods below apply while the store exists. An In-memory store loses all history on restart.
 
 Select **Usage** next to **Manage assistant** or select the token count above the chat box
 to see costs and token counts by chat, provider and model. Select **Back to assistant** to return.
@@ -130,13 +213,11 @@ when available. If the archive cannot be saved, the chat stays in the list.
 Open **Archived** to read a chat or **Restore** it. Messages count toward your storage limit
 until removed. The detailed usage retention period (90 days by default) starts at archiving.
 After it ends, the chat opens as a summary and the next usage rollups remove the messages.
-The title, summary, last model and lifetime cost stay in **Archived**. Summaries from earlier
-versions appear there without messages. The owner and organization administrators can see
+The title, summary, last model and lifetime cost stay in **Archived**. The owner and organization administrators can see
 the title and summary in Usage. **Delete permanently** in the archived chat menu removes
 the chat and its summary after confirmation. Usage totals remain.
 
-The first start upgrades PostgreSQL and SQLite stores to version 9. The backend records each
-generation request, including summaries, retries, tool follow-ups and the test prompt in model
+The backend records each generation request, including summaries, retries, tool follow-ups and the test prompt in model
 settings. Model discovery and tool execution do not count. The organization and owner come from
 Grafana. A conversation label groups requests and grants no access. Deleting a conversation or
 user leaves usage totals in place.
@@ -161,11 +242,9 @@ known charges in the estimate. The note explains which charges are missing.
 Under **Storage**, an organization administrator can change **Request retention (days)**
 from the default of 90. After a successful batch, the writer moves up to 256 expired requests into
 hourly UTC totals in one transaction. Only complete hours older than the cutoff qualify. Backlogs
-drain over subsequent batches. Hourly totals retain the owner and conversation label indefinitely.
+drain over subsequent batches. Hourly totals retain the owner and conversation label for the life of the store.
 They keep separate totals by service tier, speed and inference region for direct OpenAI and
-Anthropic requests. When the plugin rolls up individual requests recorded before the upgrade,
-it recovers these details from the saved usage data. Hours already rolled up before the upgrade
-lack these details and count as unpriced because the standard rate can exceed a discounted rate.
+Anthropic requests.
 
 Chat continues if identity verification or accounting fails. A bounded queue buffers completed
 turns in memory. A full queue or failed write opens an approximate gap in `/v1/status` on that
@@ -207,21 +286,19 @@ for a free category. **Advanced** shows the OpenRouter model ID and whether pric
 **Applies from** defaults to today in UTC. Choose an earlier date to reprice past requests.
 Saving replaces the organization's override for that model. It applies from midnight UTC on
 the selected date. Earlier requests skip that override. **Reset** removes the
-override. Stored usage and reported charges stay unchanged. Overrides from version 5 keep
-their original coverage from January 1, 1970.
+override. Stored usage and reported charges stay unchanged.
 
 The first successful catalog refresh or request with a saved catalog each UTC day fixes that
 day's prices for the installation. Later refreshes update the settings table. Usage and chat
 use the snapshot for the day each request started, including after hourly rollup. For a day
 without a snapshot, they use the most recent earlier snapshot. Requests that predate all
-snapshots use the earliest one available. Upgrading or importing version 5 preserves the
-last saved catalog as the first snapshot, dated by its download time.
+snapshots use the earliest one available.
 
 When OpenRouter is connected, the plugin uses its public catalog automatically. Otherwise
 **Get default prices from OpenRouter** is on by default. The first enabled price lookup starts
 background downloads of the public `https://openrouter.ai/api/v1/models` list without credentials.
-The operator's `GF_PLUGIN_MODEL_ALLOWED_ORIGINS` policy applies. Each installation keeps its last
-valid copy across restarts. Refreshes follow the server's cache lifetime, bounded to one minute
+The operator's `GF_PLUGIN_MODEL_ALLOWED_ORIGINS` policy applies. SQL stores keep the last valid copy
+across restarts. Refreshes follow the server's cache lifetime, bounded to one minute
 through 24 hours, with an hour as the default. A failed download retries after one minute.
 With OpenRouter disconnected, turning off the option disables catalog estimates for your organization. Other organizations
 can still refresh the shared copy.
@@ -234,31 +311,46 @@ the plugin matches OpenAI, Anthropic and OpenRouter model IDs and applies eligib
 at request time. An unmatched model or insufficient usage detail leaves the estimate unknown.
 For example, hourly totals can lose the individual prompt lengths needed to select a tier.
 
-## Move or remove a store
+## Upgrade from 0.2.x
 
-Stop writers first. Back up the store and key. Run the commands from the repository root. For PostgreSQL
-set the three backend environment variables above in the command's environment. The tool reads the
-password and key from the mounted files.
+**Data is not carried over.** Version 0.3.0 creates schema version 1 with the prefix `kialisto_`.
+It ignores old `sha_assistant_` tables. There is no import or in-place upgrade.
 
-1. Upgrade SQLite to version 9 and take a private offline `VACUUM INTO` snapshot as described above.
-   Keep the original database and key for rollback. Leave the target database uninitialized by the plugin.
-2. Run `go run ./cmd/assistant-store -import /absolute/path/snapshot.db`. This imports **all organizations**
-   together. It reads the snapshot without writing sidecars, checks integrity and preserves the installation
-   ID, ownership, versions, timestamps and quotas. It checks table counts and decrypts stored headers
-   before committing. A failed import rolls back. Resolve the cause and rerun against an empty target.
-3. Point replicas at PostgreSQL and check history and an MCP server before resuming writes.
-   To roll back, stop the replicas and restore the original settings and SQLite files on a single node.
-   Writes made after cutover remain in PostgreSQL.
+1. Stop all replicas. Back up Grafana, the old store, settings and key together for rollback.
+2. Remove the old INI keys and environment variables in the table below. Clear old organization storage
+   overrides and database credentials before you select the new store. If a legacy variable has a value and
+   `GF_PLUGIN_STORAGE` is empty, storage is unavailable.
+3. Choose In-memory for temporary data or configure a clean SQL store and its key.
+   Set the new values on all replicas. Start the plugin and check the selected backend.
+   Save and reopen a test conversation. For SQL, check it again after a restart.
+4. Keep the old data until you no longer need rollback. Then remove only the old plugin's SQLite database,
+   its `-wal` and `-shm` files and its old key, or the verified legacy `sha_assistant_` tables.
+   Keep any secrets still in use. Never delete Grafana's own database.
 
-For permanent removal, stop every replica and verify the installation ID and schema version against
-your backup. Read `SELECT id,version FROM sha_assistant_installation` on PostgreSQL, or
-`SELECT id FROM sha_assistant_installation` and `PRAGMA user_version` on SQLite.
-Run `go run ./cmd/assistant-store -cleanup UUID -version 9`, adding `-sqlite /absolute/path/records.db`
-for SQLite. This deletes records for **every organization** in the store. The transaction checks both
-values and drops only the tables with prefix `sha_assistant_` and suffixes `conversations`, `rules`,
-`skills`, `quickstarts`, `mcp_servers`, `private_usage`, `installation`, `usage_ledger`, `usage_hour`, `usage_gap`,
-`price_catalog`, `price_snapshot`, `price_override`, `price_settings`, `billing_sync`, `billing_cost` and `chat_digest`.
-It leaves the key files in place. Pass the matching `-version` for older stores.
-Cleanup omits `chat_digest` before version 8, the billing tables before version 7,
-`price_snapshot` before version 6, all price tables before version 5 and the usage tables for version 3.
-Import accepts snapshots of versions 3 through 9 and creates a version 9 target.
+| Remove INI key | Remove variable | Replacement |
+| --- | --- | --- |
+| `database_path` | `GF_PLUGIN_DATABASE_PATH` | None |
+| `postgres` | `GF_PLUGIN_POSTGRES` | `storage` |
+| `postgres_password_file` | `GF_PLUGIN_POSTGRES_PASSWORD_FILE` | `storage_password` with the password value |
+| `postgres_ca_file` | `GF_PLUGIN_POSTGRES_CA_FILE` | `storage_ca` with PEM text |
+| `mcp_key_file` | `GF_PLUGIN_MCP_KEY_FILE` | `storage_key` with base64 text |
+| `postgres_allowed_hosts` | `GF_PLUGIN_POSTGRES_ALLOWED_HOSTS` | `storage_allowed_hosts` |
+| `postgres_plaintext` | `GF_PLUGIN_POSTGRES_PLAINTEXT` | `storage_plaintext` |
+
+## Remove an installation
+
+**Cleanup permanently removes all 17 plugin tables for every organization in the SQL database.**
+For In-memory, stop the plugin process to discard the store.
+
+1. Stop all writers. Back up the database and key. Remove the plugin configuration that would recreate the tables.
+2. Run `SELECT id, version FROM kialisto_installation;` on the target. Compare the UUID and version with your backup.
+   Use the tool from the matching release. For PostgreSQL, use the table owner. For MySQL, grant
+   `DROP` on each of the 17 tables for this operation.
+3. Supply `GF_PLUGIN_STORAGE`, `GF_PLUGIN_STORAGE_PASSWORD`, `GF_PLUGIN_STORAGE_KEY` and, if needed,
+   `GF_PLUGIN_STORAGE_CA` to the command as values. For TLS off, also set `GF_PLUGIN_STORAGE_PLAINTEXT`.
+   Leave `PGSERVICE` unset. The command does not read Grafana settings.
+4. From the repository root, run `go build -o assistant-store ./cmd/assistant-store`.
+   Replace `UUID` with the verified ID and run `./assistant-store -cleanup UUID`.
+5. Verify removal and revoke temporary grants. The command checks the key, ID and schema version before any drop.
+   PostgreSQL uses one transaction. MySQL can leave a partial result. If a drop fails, keep writers stopped,
+   correct the cause and check the installation row before retrying. The command drops that table last.

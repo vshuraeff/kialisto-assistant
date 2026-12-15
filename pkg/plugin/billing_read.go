@@ -3,9 +3,10 @@ package plugin
 import (
 	"cmp"
 	"context"
-	"database/sql"
 	"math/big"
 	"slices"
+
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 const billDayMS = 24 * usageHourMS
@@ -50,38 +51,27 @@ func (b *billingSummary) estimate(a *usageSample) {
 	}
 	row := b.day(billingDay{a.stamp / billDayMS * billDayMS, cmp.Or(a.Reported, a.Requested)})
 	for _, i := range []int{reportedSlot, estimatedSlot} {
-		row.estimated.Add(&row.estimated, big.NewInt(a.values[i].Int64))
+		if v := a.values[i]; v != nil {
+			row.estimated.Add(&row.estimated, big.NewInt(*v))
+		}
 	}
 	row.Unknown += a.unpricedRequests()
 }
 
-func (j *billingJob) summary(ctx context.Context, tx *sql.Tx, org int64, q usageQuery) (*billingSummary, error) {
+func (j *billingJob) summary(_ context.Context, tx *store.Tx, org int64, q usageQuery) (*billingSummary, error) {
 	b := &billingSummary{days: make(map[billingDay]*billingComparison)}
-	err := tx.QueryRowContext(ctx, `SELECT checked_ms,refreshed_ms,status FROM sha_assistant_billing_sync WHERE org_id=$1 AND provider=$2 AND scope_id=$3`, org, j.provider, j.scopeID).Scan(&b.Checked, &b.Refreshed, &b.Status)
-	if err == sql.ErrNoRows {
-		b.Status = "running"
-		return b, nil
-	}
-	if err != nil || b.Checked == 0 {
-		return b, err
-	}
-	b.Legacy = b.Status == "legacy"
-	rows, err := tx.QueryContext(ctx, `SELECT day_ms,model,amount,list_amount FROM sha_assistant_billing_cost WHERE org_id=$1 AND provider=$2 AND day_ms>=$3 AND day_ms<$4`, org, j.provider, q.from, q.to)
+	state, err := tx.ReadBilling(org, store.Label(j.provider), j.scopeID, q.from, q.to, func(cost store.BillingCost) error {
+		row := b.day(billingDay{cost.DayMS, cost.Model})
+		row.amount.Add(&row.amount, big.NewInt(cost.Amount))
+		row.list.Add(&row.list, big.NewInt(cost.ListAmount))
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var key billingDay
-		var amount, list int64
-		if err = rows.Scan(&key.Day, &key.Model, &amount, &list); err != nil {
-			return nil, err
-		}
-		row := b.day(key)
-		row.amount.Add(&row.amount, big.NewInt(amount))
-		row.list.Add(&row.list, big.NewInt(list))
-	}
-	return b, rows.Err()
+	b.Checked, b.Refreshed, b.Status = state.CheckedMS, state.RefreshedMS, state.Status
+	b.Legacy = b.Checked != 0 && b.Status == "legacy"
+	return b, nil
 }
 
 func billDollars(n *big.Int) *string {

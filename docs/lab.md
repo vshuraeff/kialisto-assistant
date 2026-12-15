@@ -7,7 +7,11 @@ bun run lab up -d --wait   # http://127.0.0.1:13310, admin / admin
 bun run lab down
 ```
 
-Named Docker volumes keep Grafana settings, encrypted API keys, conversations, dashboards and the data stack across restarts, container replacement and `down`. Plugin provisioning runs only when the Grafana database is new. Change providers and default models in the UI after that.
+Named volumes keep Grafana settings, encrypted API keys, dashboards and the data stack across restarts
+and `down`. The default In-memory store loses conversations when the plugin stops.
+Use a [storage lab](#check-shared-storage-in-the-lab) to test persistence.
+The startup script skips plugin provisioning when it finds the local Grafana database.
+The MySQL lab uses a separate database service, so Grafana can reapply provisioned settings on restart.
 
 The lab serves a [snapshot of the plugin](../lab/README.md#plugin-snapshots). Rebuilding `dist/` leaves the running lab unchanged. To load a new build, run `bun run lab up -d --wait --force-recreate --no-deps grafana` with the same lab variables, then reload the page. A restart keeps the previous build.
 
@@ -94,15 +98,33 @@ changes that in the memory of the server. `bun run lab logs mcp` shows each chan
 
 ## Check shared storage in the lab
 
-Use `LAB_STORAGE=1 bun run lab up -d --wait` after building. This uses the separate project
-`shassist-storage` and loopback port 13316. The PostgreSQL service has no published port. Use only
-synthetic data because the lab credentials and MCP key are public fixtures. Stop with
-`LAB_STORAGE=1 bun run lab down`. To run the Go integration test, set `ASSISTANT_TEST_POSTGRES_PORT`
-to the port of a disposable local PostgreSQL cluster with the role `assistant`, database `postgres`
-and local trust authentication, then run `go test -count=1 ./pkg/plugin -run '^TestPostgresStorage$'`.
+Build the plugin first. Use synthetic data only. The passwords and the storage key are public fixtures.
+Only Grafana publishes a port. Use the same `LAB_STORAGE` value for startup and shutdown.
 
-For a two-replica deployment test, use two Grafana processes sharing Grafana's own database, signing
-configuration, plugin settings and mounted key. Route requests to each process in turn under the same
-public URL. Create a private conversation and shared rule on the first and read them on the second.
-Update the same version through both and expect one conflict. Switch organizations and verify neither
-record appears. Stop PostgreSQL and check storage status on both, then restart it and check the same IDs.
+| Value | Compose project | Grafana URL | Database |
+| --- | --- | --- | --- |
+| `postgres` or `1` | `shassist-storage` | http://127.0.0.1:13316 | PostgreSQL 17 for the plugin |
+| `mysql` | `shassist-mysql` | http://127.0.0.1:13317 | MySQL 8.4 for Grafana and a separate plugin account |
+
+```sh
+LAB_STORAGE=postgres bun run lab up -d --wait
+LAB_STORAGE=postgres bun run lab down
+LAB_STORAGE=mysql bun run lab up -d --wait
+LAB_STORAGE=mysql bun run lab down
+```
+
+On Grafana 13.4.0, both stacks kept conversations, rules, skills, MCP headers and usage through a Grafana restart.
+To check this, save a conversation, restart the Grafana service and reopen the conversation.
+Add `LAB_MCP=1` to the startup and shutdown commands to test tool discovery with stored headers.
+For MySQL, check that the plugin account has rights only on the 17 [plugin tables](storage.md#mysql).
+
+To test a storage outage, stop the separate PostgreSQL service. Expect unavailable storage and a failed save.
+Start PostgreSQL again and check the saved records without restarting Grafana. In the MySQL lab, Grafana
+also needs the database for authentication. A database outage can return HTTP 401 before the plugin runs.
+
+For a two-replica test (**not tested**), use two Grafana processes with the same Grafana database,
+signing configuration, plugin settings and storage key. Route requests to each under the same public URL.
+Create a private conversation and a shared rule on the first. Read them on the second.
+Update the same version on both and check for one conflict. Switch organizations and check that neither
+record appears. With a separate plugin database, stop that database and check both replicas for an error.
+Restart the database and check that the record IDs are the same.

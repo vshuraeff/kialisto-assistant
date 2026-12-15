@@ -31,8 +31,12 @@ if (command?.value === 'reset') {
 }
 const up = command?.value === 'up' || command?.value === 'create';
 const composeFiles = ['docker-compose.yaml'];
-const storage = process.env.LAB_STORAGE === '1';
-if (storage) {
+const storage = process.env.LAB_STORAGE;
+const mysql = storage === 'mysql';
+const postgres = storage === 'postgres' || storage === '1';
+if (mysql) {
+  composeFiles.push('docker-compose.storage-mysql.yaml');
+} else if (postgres) {
   composeFiles.push('docker-compose.storage.yaml');
 }
 
@@ -43,7 +47,8 @@ if (process.env.LAB_DATA === '1') {
 
 // LAB_MCP=1 adds an mcp server with two tools. it is a go module of its own, so its sdk is no part of the plugin
 if (process.env.LAB_MCP === '1') {
-  composeFiles.push('docker-compose.mcp.yaml');
+  // The storage overlays also mount grafana.ini. Apply them last and include the MCP origin there.
+  composeFiles.splice(1, 0, 'docker-compose.mcp.yaml');
   if (up) {
     const build = spawnSync('go', ['build', '-trimpath', '-o', 'lab-mcp', '.'], {
       cwd: path.join(import.meta.dirname, 'mcp'),
@@ -72,10 +77,14 @@ const dist = path.join(import.meta.dirname, '../dist');
 const manifest = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
 const env = {
   ...process.env,
-  ...(storage
-    ? { LAB_PROJECT: process.env.LAB_PROJECT || 'shassist-storage', LAB_PORT: process.env.LAB_PORT || '13316' }
+  ...(mysql || postgres
+    ? {
+        LAB_PROJECT: process.env.LAB_PROJECT || (mysql ? 'shassist-mysql' : 'shassist-storage'),
+        LAB_PORT: process.env.LAB_PORT || (mysql ? '13317' : '13316'),
+      }
     : {}),
   COMPOSE_PROFILES: profiles.join(','),
+  LAB_MCP_ORIGIN: process.env.LAB_MCP === '1' ? 'http://mcp:8080' : '',
   LAB_INTERNAL: String(withModel),
 };
 

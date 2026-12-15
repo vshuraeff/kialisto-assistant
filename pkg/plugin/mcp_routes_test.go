@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 const serverPath = "/v1/mcp/servers"
@@ -166,13 +166,12 @@ func TestRegisteredMCPApprovalAndCredentials(t *testing.T) {
 	if up.requests.Load() != 0 {
 		t.Fatal("CRUD contacted endpoint")
 	}
-	var encoded []byte
-	if err := f.app.records.db.QueryRow("SELECT headers FROM sha_assistant_mcp_servers WHERE id=?", id).Scan(&encoded); err != nil || bytes.Contains(encoded, []byte(up.header)) {
+	var stored store.MCPServer
+	checkStore(t, f.app.records.db.Read(t.Context(), func(tx *store.Tx) error {
+		return tx.GetRecord(owner.org, store.LongKey(owner.sub), store.ID(id), false, &stored)
+	}))
+	if bytes.Contains([]byte(stored.Headers), []byte(up.header)) {
 		t.Fatal("header did not stay sealed")
-	}
-	info, err := os.Stat(f.path + ".key")
-	if err != nil || info.Mode().Perm() != 0600 {
-		t.Fatal("unexpected key permissions")
 	}
 	for _, foreign := range []testCaller{other, cross} {
 		expectRecord(t, f.app, foreign, "GET", path, "", 404, contract.CodeNotFound)
@@ -244,9 +243,6 @@ func TestMCPSharedVisibilityAndPerServerFailures(t *testing.T) {
 	bad := expectRecord(t, f.app, admin, "POST", serverPath, create(denied.url), 201, "")
 	path := serverPath + "/" + good["id"].(string)
 	expectRecord(t, f.app, member, "POST", "/v1/mcp/call", unitsCall(t, member, bad, "describe_units", "", true), 403, contract.CodeDestinationDenied)
-	if _, err := os.Stat(f.path + ".key"); !os.IsNotExist(err) {
-		t.Fatal("key created for a server with no headers")
-	}
 	set := expectRecord(t, f.app, member, "GET", "/v1/mcp/tools", "", 200, "")
 	items := set["items"].([]any)
 	failures := set["failures"].([]any)

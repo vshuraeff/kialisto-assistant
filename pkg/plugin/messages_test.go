@@ -19,6 +19,7 @@ import (
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
 
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 var updateGolden = flag.Bool("update", false, "write the golden files of the tests")
@@ -495,10 +496,11 @@ func TestMessagesReplayIsDroppedWhenRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.app.usage.close()
-	db := f.app.records.db
-	if sqliteInt(t, db, "SELECT count(DISTINCT request_id) FROM sha_assistant_usage_ledger WHERE org_id=1") != 2 ||
-		sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_usage_ledger WHERE org_id=1 AND status='error' AND input_uncached IS NULL") != 1 ||
-		sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_usage_ledger WHERE org_id=1 AND status='ok' AND input_uncached=5") != 1 {
+	var attempts []store.UsageLedger
+	checkStore(t, fixtureDB(t, f.app).Where("org_id = ?", 1).Order("status").Find(&attempts).Error)
+	if len(attempts) != 2 || attempts[0].RequestID == attempts[1].RequestID ||
+		attempts[0].Status != "error" || attempts[0].InputUncached != nil ||
+		attempts[1].Status != "ok" || attempts[1].InputUncached == nil || *attempts[1].InputUncached != 5 {
 		t.Fatal("replay attempts were not accounted separately")
 	}
 	if turn := readTurn(t, output); status != http.StatusOK || !turn.done || chats.Load() != 2 ||

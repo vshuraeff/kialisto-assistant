@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { type AppPluginMeta, OrgRole } from '@grafana/data';
-import { config, getBackendSrv, updateAppPluginSettings } from '@grafana/runtime';
+import { config, getBackendSrv } from '@grafana/runtime';
+import { loadPluginSettings, savePluginSettings } from './pluginSettings';
 import { Button, Checkbox, Field, Input, Stack, Text } from '@grafana/ui';
 import { viewer } from '../assistant/viewer';
 import { requestOptions } from '../chat/backendStorage';
@@ -60,12 +61,7 @@ function BillingForm({ initial, identity }: { initial: Settings; identity: strin
     setBusy(true);
     setMessage('');
     try {
-      const latest = await getBackendSrv().get<AppPluginMeta>(
-        '/api/plugins/' + meta.id + '/settings',
-        undefined,
-        undefined,
-        { showErrorAlert: false, validatePath: true }
-      );
+      const latest = await loadPluginSettings(meta.id);
       if (
         viewer()?.key !== identity ||
         JSON.stringify(latest.jsonData?.anthropicBilling) !== JSON.stringify(meta.jsonData?.anthropicBilling) ||
@@ -80,7 +76,7 @@ function BillingForm({ initial, identity }: { initial: Settings; identity: strin
       } else {
         jsonData.anthropicBilling = scope;
       }
-      const result = await updateAppPluginSettings(meta.id, {
+      const result = await savePluginSettings(meta.id, {
         enabled: latest.enabled ?? false,
         jsonData,
         ...((remove || key.trim()) && { secureJsonData: { anthropicAdminKey: remove ? '' : key.trim() } }),
@@ -90,7 +86,7 @@ function BillingForm({ initial, identity }: { initial: Settings; identity: strin
       setOptions(undefined);
       setMessage(remove ? 'Billing sync stopped. The Admin API key was removed.' : 'Billing settings saved.');
     } catch {
-      setMessage('Grafana could not save billing settings.');
+      setMessage('Could not confirm that billing settings were saved. Reload the page before making more changes.');
     } finally {
       setBusy(false);
     }

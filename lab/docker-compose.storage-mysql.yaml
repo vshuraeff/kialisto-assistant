@@ -1,0 +1,55 @@
+# public fixtures only. grafana and the plugin use separate accounts in one database.
+services:
+  grafana:
+    depends_on:
+      assistant-db:
+        condition: service_healthy
+    environment:
+      GF_DATABASE_TYPE: mysql
+      GF_DATABASE_HOST: assistant-db:3306
+      GF_DATABASE_NAME: grafana
+      GF_DATABASE_USER: grafana
+      GF_DATABASE_PASSWORD: grafana-lab-only
+    configs:
+      - source: storage-ini
+        target: /etc/grafana/grafana.ini
+      - source: storage-login
+        target: /run/assistant-login
+      - source: storage-key
+        target: /run/assistant-key
+  assistant-db:
+    image: mysql:8.4@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    cpus: 0.5
+    mem_limit: 1g
+    environment:
+      MYSQL_DATABASE: grafana
+      MYSQL_USER: grafana
+      MYSQL_PASSWORD: grafana-lab-only
+      MYSQL_ROOT_PASSWORD: root-lab-only
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./storage/mysql/01-grants.sql:/docker-entrypoint-initdb.d/01-grants.sql:ro
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '--silent', '--host=127.0.0.1']
+      start_period: 3m
+      start_interval: 3s
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+configs:
+  storage-ini:
+    content: |
+      [plugin.${PLUGIN_ID}]
+      storage = {"kind":"mysql","host":"assistant-db","port":3306,"database":"grafana","user":"assistant","tls":"off"}
+      storage_password = $$__file{/run/assistant-login}
+      storage_key = $$__file{/run/assistant-key}
+      storage_plaintext = assistant-db:3306
+      mcp_allowed_origins = ${LAB_MCP_ORIGIN}
+  storage-login:
+    content: 'storage-lab-only'
+  storage-key:
+    content: 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY='
+
+volumes:
+  mysql-data: {}

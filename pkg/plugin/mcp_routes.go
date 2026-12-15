@@ -17,6 +17,7 @@ import (
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
 	"github.com/vshuraeff/kialisto-assistant/pkg/mcpclient"
 	"github.com/vshuraeff/kialisto-assistant/pkg/netpolicy"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 var processMCPLists = chatAdmission{processLimit: 16, userLimit: 2}
@@ -108,10 +109,21 @@ func mcpActor(c recordCaller) string {
 }
 
 func (s *recordStore) enabledServer(ctx context.Context, c recordCaller, id string, version int64) (savedServer, error) {
-	row := s.db.QueryRowContext(ctx, "SELECT "+recordMetaColumns+","+serverTable.columns+" FROM sha_assistant_mcp_servers WHERE enabled AND "+recordVisible+" AND id=$3", c.org, c.sub, id)
-	saved, err := s.readServer(row)
+	if len(id) > recordIDLimit {
+		return savedServer{}, recordError(c.lookupError(store.ErrRecordMissing))
+	}
+	var row store.MCPServer
+	err := s.db.Read(ctx, func(tx *store.Tx) error {
+		var err error
+		row, err = tx.EnabledServer(c.org, store.LongKey(c.sub), store.ID(id))
+		return err
+	})
 	if err != nil {
 		return savedServer{}, recordError(c.lookupError(err))
+	}
+	saved, err := s.readServer(row)
+	if err != nil {
+		return savedServer{}, recordError(err)
 	}
 	if version != 0 && saved.record.Version != version {
 		return savedServer{}, errRecordConflict
@@ -126,21 +138,13 @@ func (s *recordStore) mcpTools(ctx context.Context, c recordCaller, allowed []st
 	var out contract.MCPToolsResponse
 	ctx, cancel := context.WithTimeout(ctx, 65*time.Second)
 	defer cancel()
-	rows, err := s.db.QueryContext(ctx, "SELECT id FROM sha_assistant_mcp_servers WHERE enabled AND "+recordVisible+" ORDER BY updated_at DESC,id LIMIT $3", c.org, c.sub, 2*maxServersPerScope+1)
+	var ids []store.ID
+	err := s.db.Read(ctx, func(tx *store.Tx) error {
+		var err error
+		ids, err = tx.EnabledServerIDs(c.org, store.LongKey(c.sub), 2*maxServersPerScope+1)
+		return err
+	})
 	if err != nil {
-		return out, recordError(err)
-	}
-	var ids []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return out, recordError(err)
-		}
-		ids = append(ids, id)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
 		return out, recordError(err)
 	}
 	if len(ids) > 2*maxServersPerScope {
@@ -151,14 +155,14 @@ func (s *recordStore) mcpTools(ctx context.Context, c recordCaller, allowed []st
 	for start := range min(4, len(ids)) {
 		workers.Go(func() {
 			for i := start; i < len(ids); i += 4 {
-				results[i] = s.discoverServer(ctx, c, ids[i], allowed)
+				results[i] = s.discoverServer(ctx, c, string(ids[i]), allowed)
 			}
 		})
 	}
 	workers.Wait()
 	for i, result := range results {
 		if result.err != nil {
-			out.Failures = append(out.Failures, contract.MCPFailure{ServerID: ids[i], Error: *result.err})
+			out.Failures = append(out.Failures, contract.MCPFailure{ServerID: string(ids[i]), Error: *result.err})
 		} else {
 			out.Items = append(out.Items, result.tools...)
 		}

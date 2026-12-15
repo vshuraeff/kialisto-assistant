@@ -29,7 +29,11 @@
     },
     "links": [
       { "name": "Repository", "url": "https://github.com/vshuraeff/kialisto-assistant" },
-      { "name": "Issues", "url": "https://github.com/vshuraeff/kialisto-assistant/issues" },
+      { "name": "Support", "url": "https://github.com/vshuraeff/kialisto-assistant/issues" },
+      {
+        "name": "Privacy Policy",
+        "url": "https://github.com/vshuraeff/kialisto-assistant/blob/master/docs/privacy.md"
+      },
       { "name": "License", "url": "https://github.com/vshuraeff/kialisto-assistant/blob/master/LICENSE" }
     ],
     "logos": {

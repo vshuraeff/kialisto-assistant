@@ -12,8 +12,8 @@ services:
       - source: storage-key
         target: /run/assistant-key
   assistant-db:
-    image: postgres:17.12
-    cpus: 1
+    image: postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    cpus: 0.5
     mem_limit: 1g
     command: ['postgres', '-c', 'shared_buffers=32MB', '-c', 'max_connections=30']
     environment:
@@ -37,14 +37,15 @@ configs:
   storage-ini:
     content: |
       [plugin.${PLUGIN_ID}]
-      postgres = {"host":"assistant-db","port":5432,"database":"assistant","user":"assistant"}
-      postgres_password_file = /run/assistant-login
-      postgres_plaintext = assistant-db:5432
-      mcp_key_file = /run/assistant-key
+      storage = {"kind":"postgres","host":"assistant-db","port":5432,"database":"assistant","user":"assistant","tls":"off"}
+      storage_password = $$__file{/run/assistant-login}
+      storage_key = $$__file{/run/assistant-key}
+      storage_plaintext = assistant-db:5432
+      mcp_allowed_origins = ${LAB_MCP_ORIGIN}
   storage-login:
     content: 'storage-lab-only'
   storage-key:
-    content: '0123456789abcdef0123456789abcdef'
+    content: 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY='
 
 volumes:
   assistant-data: {}

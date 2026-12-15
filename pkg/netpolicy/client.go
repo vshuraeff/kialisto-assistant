@@ -56,6 +56,7 @@ type Config struct {
 // client sends requests to the configured origin and is safe for concurrent use.
 type Client struct {
 	destination      origin
+	baseOrigin       url.URL
 	kind             Kind
 	authenticate     func(http.Header)
 	transport        *http.Transport
@@ -165,6 +166,7 @@ func newClient(cfg Config, lookup lookupIP, dial dialIP) (*Client, error) {
 	}
 	client := &Client{
 		destination:      destination,
+		baseOrigin:       url.URL{Scheme: endpoint.Scheme, Host: endpoint.Host},
 		kind:             cfg.Kind,
 		authenticate:     authenticate,
 		transport:        transport,
@@ -173,6 +175,33 @@ func newClient(cfg Config, lookup lookupIP, dial dialIP) (*Client, error) {
 		maxResponseBytes: cfg.MaxResponseBytes,
 	}
 	return client, nil
+}
+
+// NewRequest uses the approved origin and copies only the path and query.
+// Do checks the origin again in case the caller changes the request.
+func (c *Client) NewRequest(ctx context.Context, method string, target url.URL, body io.Reader) (*http.Request, error) {
+	if err := c.checkOrigin(&target); err != nil {
+		return nil, err
+	}
+	u := c.baseOrigin
+	u.Path, u.RawPath = target.Path, target.RawPath
+	u.RawQuery, u.ForceQuery = target.RawQuery, target.ForceQuery
+	req, err := http.NewRequestWithContext(ctx, method, u.String(), body)
+	if err != nil {
+		return nil, ErrInvalidRequest
+	}
+	return req, nil
+}
+
+func (c *Client) checkOrigin(u *url.URL) error {
+	destination, err := parseOrigin(u)
+	if err == ErrInvalidConfig {
+		return ErrInvalidRequest
+	}
+	if err != nil || destination != c.destination {
+		return ErrDestinationDenied
+	}
+	return nil
 }
 
 // do streams an HTTP request and response within the configured limits. The
@@ -188,12 +217,8 @@ func (c *Client) Do(req *http.Request) (*http.Response, error) {
 			body.Close()
 		}
 	}()
-	destination, err := parseOrigin(req.URL)
-	if err == ErrInvalidConfig {
-		return nil, ErrInvalidRequest
-	}
-	if err != nil || destination != c.destination {
-		return nil, ErrDestinationDenied
+	if err := c.checkOrigin(req.URL); err != nil {
+		return nil, err
 	}
 	if strings.EqualFold(req.Method, http.MethodConnect) {
 		return nil, ErrInvalidRequest
@@ -217,7 +242,7 @@ func (c *Client) Do(req *http.Request) (*http.Response, error) {
 	ctx, cancel := context.WithTimeout(requestLifetime{req.Context()}, c.timeout)
 	forwardContext := context.WithValue(ctx, dialRequestContextKey{}, ctx)
 	target := *req.URL
-	target.Scheme = destination.scheme
+	target.Scheme = c.destination.scheme
 	outbound := (&http.Request{
 		Method: req.Method,
 		URL:    &target,

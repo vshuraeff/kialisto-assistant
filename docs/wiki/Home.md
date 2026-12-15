@@ -5,7 +5,7 @@ The canonical guides are in [docs/](https://github.com/vshuraeff/kialisto-assist
 - [Installation](Installation) — Build the plugin and allow the unsigned plugin ID.
 - [Model providers](Model-providers) — Set up a provider, select models and restrict outbound requests.
 - [Using Kialisto](Usage) — Start a chat, review tool requests and work with live panels.
-- [Storage and billing](Storage) — Configure SQLite or PostgreSQL, track costs and move a store.
+- [Storage and billing](Storage) — Choose In-memory, PostgreSQL or MySQL and track costs.
 - [MCP servers](MCP-servers) — Allow server origins and manage tool approvals.
 - [Query tools](Query-tools) — Configure SQL approval rules for each data source.
 - [Dashboards](Dashboards) — Review panel queries, approve edits and undo a change.

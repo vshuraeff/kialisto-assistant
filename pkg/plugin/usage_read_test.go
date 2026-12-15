@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 func TestUsageRoutes(t *testing.T) {
@@ -18,42 +19,30 @@ func TestUsageRoutes(t *testing.T) {
 	viewer := f.caller(t, 1, "user:2", "member", "Viewer")
 	db := f.app.records.db
 	chat := uuid.NewString()
-	tx, err := db.BeginTx(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer tx.Rollback()
-	for _, c := range []recordCaller{{org: 1, sub: "user:1"}, {org: 1, sub: "user:2"}, {org: 2, sub: "user:2"}} {
-		a := usageAttempt{provider: "openrouter", requested: "model", wire: wireCompletions, started: time.Unix(1, 0), id: uuid.NewString(), status: "ok", terminal: true}
-		a.observe([]byte(`{"usage":{"prompt_tokens":9,"completion_tokens":2,"cost":0}}`))
-		if err := a.insert(t.Context(), tx, c, &usageTurn{conversation: chat, purpose: "summary"}); err != nil {
-			t.Fatal(err)
+	checkStore(t, db.Write(t.Context(), func(tx *store.Tx) error {
+		for _, c := range []recordCaller{{org: 1, sub: "user:1"}, {org: 1, sub: "user:2"}, {org: 2, sub: "user:2"}} {
+			a := usageAttempt{provider: "openrouter", requested: "model", wire: wireCompletions, started: time.Unix(1, 0), id: uuid.NewString(), status: "ok", terminal: true}
+			a.observe([]byte(`{"usage":{"prompt_tokens":9,"completion_tokens":2,"cost":0}}`))
+			if err := a.insert(tx.Context(), tx, c, &usageTurn{conversation: chat, purpose: "summary"}); err != nil {
+				return err
+			}
 		}
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
-	if err := rollupUsage(t.Context(), db, false, 1, time.Unix(3600, 0)); err != nil {
-		t.Fatal(err)
-	}
-	tx, err = db.BeginTx(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer tx.Rollback()
-	for i := range 52 {
-		label := uuid.NewString()
-		if i == 0 {
-			label = chat
+		return nil
+	}))
+	checkStore(t, rollupUsage(t.Context(), db, 1, time.Unix(3600, 0)))
+	checkStore(t, db.Write(t.Context(), func(tx *store.Tx) error {
+		for i := range 52 {
+			label := uuid.NewString()
+			if i == 0 {
+				label = chat
+			}
+			a := usageAttempt{provider: "ollama", started: time.Unix(3600, 0), id: uuid.NewString(), status: "cancelled"}
+			if err := a.insert(tx.Context(), tx, recordCaller{org: 1, sub: "user:2"}, &usageTurn{conversation: label, purpose: "chat"}); err != nil {
+				return err
+			}
 		}
-		a := usageAttempt{provider: "ollama", started: time.Unix(3600, 0), id: uuid.NewString(), status: "cancelled"}
-		if err := a.insert(t.Context(), tx, recordCaller{org: 1, sub: "user:2"}, &usageTurn{conversation: label, purpose: "chat"}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
+		return nil
+	}))
 	const window = "?from=0&to=7200000&interval=hour"
 	const users = "/v1/usage/users"
 	const me = "/v1/usage/me"
@@ -152,21 +141,40 @@ func strValue(v *string) string {
 	return *v
 }
 
-func testUsageLabelsPostgres(t *testing.T, s *recordStore) {
-	t.Helper()
+func TestUsageLabels(t *testing.T) {
+	db := newRecordFixture(t).app.records.db
 	id := uuid.NewString()
 	label := uuid.NewString()
 	c := recordCaller{org: 17, sub: "user:1"}
-	if _, err := s.db.ExecContext(t.Context(), `INSERT INTO sha_assistant_conversations(id,org_id,scope,owner_sub,version,created_at,updated_at,title,mode,entries)
- VALUES($1,17,'user','user:1',1,1,1,'Private title','chat',$2)`, id, `[{"usageId":"`+label+`"}]`); err != nil {
-		t.Fatal(err)
+	row := &store.Conversation{
+		OrgID: c.org, OwnerSub: store.LongKey(c.sub), Scope: "user",
+		RecordMeta: store.RecordMeta{ID: store.ID(id), CreatedUS: 1, UpdatedUS: 1},
+		Title:      " Private title ", Mode: "chat", Entries: `[{"usageId":"` + label + `"}]`,
 	}
+	a := usageAttempt{id: uuid.NewString(), started: time.Unix(3601, 0)}
+	checkStore(t, db.Write(t.Context(), func(tx *store.Tx) error {
+		if err := tx.InsertRecord(row); err != nil {
+			return err
+		}
+		return a.insert(tx.Context(), tx, c, &usageTurn{conversation: "one", purpose: "chat"})
+	}))
 	mine := &usageGroup{Conversation: label}
-	if err := s.labelUsage(t.Context(), c, usageQuery{}, []*usageGroup{mine}); err != nil || mine.Record == nil || mine.Record.ID != id {
-		t.Fatalf("personal label %v %v", mine.Record, err)
+	live := &usageGroup{Conversation: label, owner: c.sub}
+	untitled := &usageGroup{Conversation: "one", owner: c.sub}
+	checkStore(t, db.Read(t.Context(), func(tx *store.Tx) error {
+		if err := labelUsage(tx, c, usageQuery{}, []*usageGroup{mine}); err != nil {
+			return err
+		}
+		admin := recordCaller{org: c.org, sub: "admin:1", admin: true}
+		return labelUsage(tx, admin, usageQuery{admin: true}, []*usageGroup{live, untitled})
+	}))
+	if mine.Record == nil || mine.Record.ID != id || mine.Record.Title != " Private title " {
+		t.Fatalf("personal label %v", mine.Record)
 	}
-	group := &usageGroup{Conversation: "one", owner: c.sub}
-	if err := s.labelUsage(t.Context(), c, usageQuery{admin: true}, []*usageGroup{group}); err != nil || group.Start == nil || group.Record != nil {
-		t.Fatalf("admin date %v %v", group.Start, err)
+	if live.Title != "Private title" || live.Record != nil || live.Start != nil {
+		t.Fatalf("admin live label %v", live)
+	}
+	if untitled.Start == nil || *untitled.Start != a.started.UnixMilli() || untitled.Record != nil {
+		t.Fatalf("admin date %v", untitled.Start)
 	}
 }

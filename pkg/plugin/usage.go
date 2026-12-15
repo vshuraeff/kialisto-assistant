@@ -2,7 +2,6 @@ package plugin
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
@@ -16,6 +15,7 @@ import (
 	"github.com/grafana/grafana-plugin-sdk-go/backend/log"
 
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 type usageAttempt struct {
@@ -249,32 +249,30 @@ func (w *usageWriter) write(b usageBatch, c recordCaller) bool {
 		return false
 	}
 	db := w.store.db
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		return false
-	}
-	defer tx.Rollback()
-	var pinned time.Time
-	for _, a := range b.turn.attempts {
-		if day := a.started.UTC().Truncate(24 * time.Hour); !day.Equal(pinned) {
-			if err := w.store.snapshotPrices(ctx, tx, day); err != nil {
-				return false
+	var start int64
+	err := db.Write(ctx, func(tx *store.Tx) error {
+		ctx := tx.Context()
+		var pinned time.Time
+		for _, a := range b.turn.attempts {
+			if day := a.started.UTC().Truncate(24 * time.Hour); !day.Equal(pinned) {
+				if err := w.store.snapshotPrices(ctx, tx, day); err != nil {
+					return err
+				}
+				pinned = day
 			}
-			pinned = day
+			if err := a.insert(ctx, tx, c, b.turn); err != nil {
+				return err
+			}
 		}
-		if err := a.insert(ctx, tx, c, b.turn); err != nil {
-			return false
+		w.mu.Lock()
+		start = w.gaps[c.org]
+		w.mu.Unlock()
+		if start != 0 {
+			return tx.PutUsageGap(store.UsageGap{OrgID: c.org, StartedMS: start, EndedMS: time.Now().UnixMilli()})
 		}
-	}
-	w.mu.Lock()
-	start := w.gaps[c.org]
-	w.mu.Unlock()
-	if start != 0 {
-		if _, err := tx.ExecContext(ctx, "INSERT INTO sha_assistant_usage_gap VALUES ($1,$2,$3) ON CONFLICT(org_id,started_ms) DO UPDATE SET ended_ms=excluded.ended_ms", c.org, start, time.Now().UnixMilli()); err != nil {
-			return false
-		}
-	}
-	if tx.Commit() != nil {
+		return nil
+	})
+	if err != nil {
 		return false
 	}
 	if start != 0 {
@@ -284,14 +282,13 @@ func (w *usageWriter) write(b usageBatch, c recordCaller) bool {
 		}
 		w.mu.Unlock()
 	}
-	_, pg := w.store.recordDriver.(*postgresRecords)
-	if err := rollupUsage(ctx, db, pg, c.org, time.Now().UTC().AddDate(0, 0, -w.retention)); err != nil {
-		warnRecordFailure("usage_rollup", storageFailureClass(err))
+	if err := rollupUsage(ctx, db, c.org, time.Now().UTC().AddDate(0, 0, -w.retention)); err != nil {
+		warnRecordFailure("usage_rollup", store.Class(err))
 	}
 	return true
 }
 
-func (a *usageAttempt) insert(ctx context.Context, tx *sql.Tx, c recordCaller, turn *usageTurn) error {
+func (a *usageAttempt) insert(_ context.Context, tx *store.Tx, c recordCaller, turn *usageTurn) error {
 	source := "none"
 	if a.counts.micro != nil {
 		source = "reported"
@@ -300,18 +297,24 @@ func (a *usageAttempt) insert(ctx context.Context, tx *sql.Tx, c recordCaller, t
 	} else if a.provider == "openai" || a.provider == "anthropic" {
 		source = a.rollupRate()
 	}
-	partial := 0
-	if !a.terminal {
-		partial = 1
-	}
 	var raw *string
 	if a.raw != "" {
 		raw = &a.raw
 	}
 	v := a.counts
-	_, err := tx.ExecContext(ctx, "INSERT INTO sha_assistant_usage_ledger ("+ledgerColumns+") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)",
-		a.id, a.started.UnixMilli(), a.duration, c.org, c.sub, turn.conversation, a.provider, a.instance, a.requested, a.reported, string(a.wire), turn.purpose, a.status, partial, source, v.input, v.read, v.write, v.output, v.reasoning, v.micro, raw, v.cost)
-	return err
+	return tx.InsertUsage(store.UsageLedger{
+		RequestID: store.ID(a.id), StartedMS: a.started.UnixMilli(), DurationMS: a.duration,
+		OrgID: c.org, OwnerSub: store.LongKey(c.sub), ConversationID: store.Label(turn.conversation),
+		UsageDimensions: store.UsageDimensions{
+			ProviderKind: a.provider, InstanceID: a.instance, RequestedModel: a.requested, ReportedModel: a.reported,
+			Wire: string(a.wire), Purpose: turn.purpose, Status: a.status, Partial: !a.terminal, CostSource: source,
+		},
+		UsageMeasures: store.UsageMeasures{
+			InputUncached: v.input, CacheRead: v.read, CacheWrite: v.write, Output: v.output,
+			Reasoning: v.reasoning, CostUSDMicro: v.micro,
+		},
+		UsageJSON: raw, ReportedCost: v.cost,
+	})
 }
 
 func (w *usageWriter) gap(r *http.Request) *contract.UsageGap {
@@ -331,7 +334,16 @@ func (w *usageWriter) gap(r *http.Request) *contract.UsageGap {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 250*time.Millisecond)
 	defer cancel()
-	if db.QueryRowContext(ctx, "SELECT started_ms,ended_ms FROM sha_assistant_usage_gap WHERE org_id=$1 AND ended_ms>$2 ORDER BY ended_ms DESC,started_ms DESC LIMIT 1", org, time.Now().Add(-24*time.Hour).UnixMilli()).Scan(&gap.StartedMS, &gap.EndedMS) != nil {
+	err := db.Read(ctx, func(tx *store.Tx) error {
+		row, found, err := tx.LatestUsageGap(org, time.Now().Add(-24*time.Hour).UnixMilli())
+		if found {
+			gap.StartedMS, gap.EndedMS = row.StartedMS, row.EndedMS
+		} else {
+			gap = nil
+		}
+		return err
+	})
+	if err != nil {
 		return nil
 	}
 	return gap

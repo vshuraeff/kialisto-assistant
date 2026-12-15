@@ -31,7 +31,7 @@ const (
 	// a failed read without a list is tried again after this
 	failedDiscoveryTTL   = 2 * time.Second
 	chatBodyLimit        = 16 << 20
-	modelCredentialField = "modelCredential"
+	legacyModelField     = "modelCredential"
 	minScreenedKeyLength = 16
 	// pages of the model list of the Messages API, of up to 1000 models each
 	maxCatalogPages = 5
@@ -619,7 +619,7 @@ func (m *modelEndpoint) send(ctx context.Context, method, path string, query url
 func (m *modelEndpoint) newRequest(ctx context.Context, method, path string, query url.Values, accept string, body io.Reader) (*http.Request, *contract.Error) {
 	target := m.baseURL.JoinPath(path)
 	target.RawQuery = query.Encode()
-	req, err := http.NewRequestWithContext(ctx, method, target.String(), body)
+	req, err := m.client.NewRequest(ctx, method, *target, body)
 	if err != nil {
 		return nil, &contract.Error{Code: contract.CodeNotConfigured, Message: "The model request URL could not be constructed."}
 	}
