@@ -10,8 +10,10 @@ import {
   learnContextLimit,
   listedModelName,
   modelContext,
+  readModels,
   readProviders,
 } from './modelChoice';
+import { deferred } from './scriptedSession';
 
 const mockGet = vi.fn();
 mock.module('@grafana/runtime', () => ({
@@ -41,13 +43,56 @@ it('uses a catalog name only from an own model array', () => {
 describe('context size', () => {
   const openai = { id: 'openai', label: 'OpenAI', ready: true, keySet: true, contextTokens: 32768 };
   const id = 'gpt-6.2-sol';
-  it.each([id, 'gpt-6.2-astra', 'gpt-6.3-astra', 'gpt-6.2-sol-2026-10-31'])(
-    'uses the published input limit for %s',
-    (name) => {
-      expect(modelContext(openai, name)).toEqual({ tokens: 922000, source: 'OpenAI publishes this input limit.' });
+  const card = { id, contextTokens: 765432, maxInputTokens: 654321 };
+  it('keeps the latest pick when another card arrives late and retries a missing card', async () => {
+    Object.assign(config.bootData.user, { id: 37 });
+    const first = deferred<unknown>();
+    const items = [{ id }, { id: 'other' }];
+    let attempts = 0;
+    mockGet.mockImplementation(async (path: string) => {
+      if (path.endsWith('/providers')) {
+        return { defaultProvider: 'openai', providers: [{ ...openai, defaultModel: id }] };
+      }
+      if (path.endsWith(`/models?provider=openai&model=${id}`)) {
+        return first.promise;
+      }
+      return ++attempts === 1 ? { items } : { items, card: { id: 'other', contextTokens: 80000 } };
+    });
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    try {
+      await readProviders();
+      const initial = readModels('openai');
+      choose({ provider: 'openai', model: 'other' });
+      await readModels('openai');
+      expect(mockGet).toHaveBeenCalledWith(
+        expect.stringMatching(/\/models\?provider=openai&model=other$/),
+        undefined,
+        undefined,
+        expect.anything()
+      );
+      expect(chosenContextTokens()).toBe(32768);
+      clock.mockReturnValue(61000);
+      await readModels('openai');
+      expect(chosenContextTokens()).toBe(80000);
+      first.resolve({ items, card });
+      await initial;
+      expect(chosenContextTokens()).toBe(80000);
+      expect(attempts).toBe(2);
+    } finally {
+      clock.mockRestore();
     }
-  );
-  it.each(['unknown', 'gpt-6.2-sol-mini', 'gpt-6.2-sol-2026-02-31', 'vendor/gpt-6.2-sol'])(
+  });
+
+  it('uses only the matching OpenAI card and keeps the input limit separate', () => {
+    expect(modelContext(openai, id, { id }, undefined, card)).toEqual({
+      tokens: 765432,
+      maxInputTokens: 654321,
+      source: 'This size comes from the OpenAI model card. Maximum input: 654,321 tokens.',
+    });
+    expect(modelContext(openai, 'other', undefined, undefined, card).tokens).toBe(32768);
+    expect(modelContext({ id: 'custom' }, id, undefined, undefined, card).tokens).toBe(32768);
+  });
+  it.each([id, 'gpt-6.2-astra', 'gpt-6.3-astra', 'gpt-6.2-sol-2026-10-31', 'unknown'])(
     'uses a safe default for %s',
     (name) => {
       expect(modelContext(openai, name)).toEqual({
@@ -115,8 +160,8 @@ describe('context size', () => {
       clock.mockRestore();
     }
   });
-  it('prefers the catalog to the table', () => {
-    expect(modelContext(openai, id, { id, contextTokens: 170000 })).toEqual({
+  it('prefers the catalog to the card', () => {
+    expect(modelContext(openai, id, { id, contextTokens: 170000 }, undefined, card)).toEqual({
       tokens: 170000,
       source: 'This size comes from the provider’s model list.',
     });
@@ -145,10 +190,13 @@ describe('context size', () => {
       source: 'The size is unknown, so a safe default is used.',
     });
   });
-  it('uses the published input window when it is below the administrator cap', () => {
-    expect(modelContext({ ...openai, contextConfigured: true, contextTokens: 1000000 }, id)).toEqual({
-      tokens: 922000,
-      source: 'OpenAI publishes this input limit.',
+  it('caps the card window without losing a lower input limit', () => {
+    expect(
+      modelContext({ ...openai, contextConfigured: true, contextTokens: 700000 }, id, undefined, undefined, card)
+    ).toEqual({
+      tokens: 700000,
+      maxInputTokens: 654321,
+      source: 'The administrator set this size. Maximum input: 654,321 tokens.',
     });
   });
 });

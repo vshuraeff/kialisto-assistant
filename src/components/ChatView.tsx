@@ -29,34 +29,15 @@ interface Props {
 /** The chat that the docked panel and the workspace page share. It fills its parent. */
 export default function ChatView({ autoFocus = false, renderPanel }: Props) {
   const styles = useStyles2(getStyles);
-  const { session, conversationKey, archiveTarget, config, deletion } = useChat();
+  const { session, conversationKey, config } = useChat();
   return (
     <div className={styles.chat}>
       {/* the page has only a first level above the chat, and answers start at the third */}
       <h2 className={styles.screenReaderOnly}>Conversation</h2>
       <UnsavedConversations />
       <ReadinessNotice />
-      {archiveTarget && historyStorage(config) && (
-        <div className={styles.actions}>
-          <Button
-            icon={<ArchiveIcon />}
-            size="sm"
-            variant="secondary"
-            fill="text"
-            disabled={!!deletion}
-            onClick={() => queueDeletion([archiveTarget])}
-          >
-            Archive chat
-          </Button>
-        </div>
-      )}
       {session && (
-        <OpenConversation
-          key={conversationKey}
-          session={session}
-          autoFocus={autoFocus}
-          renderPanel={renderPanel ?? config.renderPanel}
-        />
+        <OpenConversation key={conversationKey} session={session} autoFocus={autoFocus} renderPanel={renderPanel} />
       )}
       {!session && !config.readiness && <EmptyConversation available={false} />}
     </div>
@@ -71,12 +52,29 @@ interface OpenConversationProps {
 
 function OpenConversation({ session, autoFocus, renderPanel }: OpenConversationProps) {
   const styles = useStyles2(getStyles);
-  const { historyProblem, usageNote } = useChat();
+  const { historyProblem, usageNote, archiveTarget, config, deletion } = useChat();
   const snapshot = useSnapshot(session);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
   return (
     <>
+      <div role="group" aria-label="Chat actions" className={styles.actions}>
+        {session.usageId && snapshot.entries.length > 0 && (
+          <ChatUsage id={session.usageId} idle={snapshot.phase === 'idle'} />
+        )}
+        {archiveTarget && historyStorage(config) && (
+          <Button
+            icon={<ArchiveIcon />}
+            size="sm"
+            variant="secondary"
+            fill="text"
+            disabled={!!deletion}
+            onClick={() => queueDeletion([archiveTarget])}
+          >
+            Archive chat
+          </Button>
+        )}
+      </div>
       <Timeline
         session={session}
         snapshot={snapshot}
@@ -87,9 +85,6 @@ function OpenConversation({ session, autoFocus, renderPanel }: OpenConversationP
         {announcement(snapshot)}
       </div>
       <SourceProblems />
-      {session.usageId && snapshot.entries.length > 0 && (
-        <ChatUsage id={session.usageId} idle={snapshot.phase === 'idle'} />
-      )}
       {usageNote && <div className={styles.history}>{usageNote}</div>}
       {historyProblem && <div className={styles.history}>{explainUnsaved(historyProblem)}</div>}
       <Composer session={session} snapshot={snapshot} autoFocus={autoFocus} textRef={textRef} />
@@ -135,7 +130,14 @@ function announcement({ phase, items, error, canRetry }: SessionSnapshot) {
 const getStyles = (theme: GrafanaTheme2) => ({
   chat: css({ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }),
   screenReaderOnly: getScreenReaderOnlyStyle(),
-  actions: css({ display: 'flex', justifyContent: 'flex-end', padding: theme.spacing(0.5, 2) }),
+  actions: css({
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: theme.spacing(1),
+    padding: theme.spacing(0.5, 2),
+    '&:empty': { display: 'none' },
+  }),
   history: css({
     padding: theme.spacing(0.5, 2),
     borderTop: `1px solid ${theme.colors.border.weak}`,

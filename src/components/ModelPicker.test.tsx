@@ -49,12 +49,16 @@ function storageKey(id = user, orgId = 1) {
   return `vshuraeff-kialisto-app:model-choice:${id}:${orgId}`;
 }
 
+function requestedProvider(path: string) {
+  return new URL(path, 'http://localhost').searchParams.get('provider') ?? '';
+}
+
 function serve(list: ProviderList = offer, failing: string[] = []) {
   mockGet.mockImplementation(async (path: string) => {
     if (path.endsWith('/providers')) {
       return list;
     }
-    const provider = /models\?provider=(.+)$/.exec(path)?.[1] ?? '';
+    const provider = requestedProvider(path);
     if (failing.includes(provider)) {
       throw { status: 502, data: { error: { code: 'upstream_error', message: 'down' } } };
     }
@@ -78,14 +82,14 @@ function search() {
 async function shown() {
   render(<ModelPicker disabled={false} />);
   await waitFor(() => expect(trigger()).toBeInTheDocument());
-  await waitFor(() =>
+  await waitFor(() => {
     expect(mockGet).toHaveBeenCalledWith(
       expect.stringMatching(/models\?provider=/),
       undefined,
       undefined,
       expect.anything()
-    )
-  );
+    );
+  });
 }
 
 beforeEach(() => {
@@ -294,9 +298,7 @@ it('distinguishes duplicate names and searches all six providers without mountin
     })
   );
   mockGet.mockImplementation(async (path: string) =>
-    path.endsWith('/providers')
-      ? { providers, defaultProvider: 'custom' }
-      : { items: lists[path.split('provider=')[1]] }
+    path.endsWith('/providers') ? { providers, defaultProvider: 'custom' } : { items: lists[requestedProvider(path)] }
   );
   window.localStorage.setItem(storageKey(), JSON.stringify({ provider: 'custom', model: 'vendor/alias' }));
   render(<ModelPicker disabled={false} compact />);
@@ -370,7 +372,8 @@ it('keeps the search as a late catalog adds a shared name', async () => {
     if (path.endsWith('/providers')) {
       return offer;
     }
-    return path.endsWith('anthropic') ? late.promise : { items: path.endsWith('openai') ? models.openai : [] };
+    const provider = requestedProvider(path);
+    return provider === 'anthropic' ? late.promise : { items: models[provider] ?? [] };
   });
   render(<ModelPicker disabled={false} compact />);
   await waitFor(() => expect(trigger()).toHaveTextContent(/^GPT Default$/));
@@ -389,7 +392,7 @@ it('ignores Enter when a catalog refresh removes the highlighted last model', as
     if (path.endsWith('/providers')) {
       return offer;
     }
-    return path.endsWith('openai') ? refresh.promise : { items: [] };
+    return requestedProvider(path) === 'openai' ? refresh.promise : { items: [] };
   });
   const list = await openList();
   const last = await within(list).findByRole('option', { name: 'GPT Other' });
@@ -460,7 +463,7 @@ it('keeps a pick that a list of only the first models of its provider lacks, and
     if (path.endsWith('/providers')) {
       return offer;
     }
-    const provider = /models\?provider=(.+)$/.exec(path)?.[1] ?? '';
+    const provider = requestedProvider(path);
     return { items: models[provider] ?? [], truncated: provider === 'anthropic' };
   });
   window.localStorage.setItem(storageKey(), JSON.stringify({ provider: 'anthropic', model: 'claude-later' }));
@@ -498,7 +501,7 @@ it('lists the models newest first, with each dated snapshot after its alias and 
     ],
   };
   mockGet.mockImplementation(async (path: string) =>
-    path.endsWith('/providers') ? offer : { items: listed[/models\?provider=(.+)$/.exec(path)?.[1] ?? ''] ?? [] }
+    path.endsWith('/providers') ? offer : { items: listed[requestedProvider(path)] ?? [] }
   );
   await shown();
   const list = await openList();
@@ -525,7 +528,7 @@ function allProviders(readyAll = true) {
   mockGet.mockImplementation(async (path: string) =>
     path.endsWith('/providers')
       ? { providers, defaultProvider: 'openai' }
-      : { items: [{ id: `${path.split('provider=')[1]}-model` }] }
+      : { items: [{ id: `${requestedProvider(path)}-model` }] }
   );
   return providers;
 }

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import type { ConversationEntry } from '../contracts';
-import { estimateTokens } from './contextWindow';
+import { ContextWindow, estimateTokens } from './contextWindow';
 import {
   calls,
   findTool,
@@ -32,6 +32,13 @@ afterEach(() => {
 
 const find = () => findTool(async ({ text }) => ok(text.repeat(3000)));
 const tokens = (request: object) => JSON.stringify(request).length / 3;
+
+test('a prompt must fit the input limit even when the combined window has space', async () => {
+  const contents = { entries: [], turnStart: 0, system: 's'.repeat(30_000), tools: [], limitTokens: 50_000 };
+  const window = new ContextWindow();
+  expect((await window.fit(contents, async () => undefined)).fits).toBe(true);
+  expect((await window.fit({ ...contents, maxInputTokens: 9000 }, async () => undefined)).fits).toBe(false);
+});
 
 /** Turns with prose, as storage returns them. */
 function longConversation(turns: number): ConversationEntry[] {

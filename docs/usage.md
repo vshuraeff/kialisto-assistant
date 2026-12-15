@@ -3,6 +3,11 @@
 Open Kialisto from the top bar of Grafana to chat beside any page, or from **More apps** for a full page.
 Both views show the same conversation.
 
+Expand a group of tool calls to inspect the results. Select a tool name to filter the list.
+On wide screens, you can view live panels beside the conversation.
+
+![A resource check with 16 tool calls and live CPU and memory charts](https://raw.githubusercontent.com/vshuraeff/kialisto-assistant/master/docs/img/tool-calls.png)
+
 - The answer appears while the model writes it. **Stop** ends it, **Retry** repeats a turn that failed or
   was stopped.
 - The assistant finds and reads metrics, logs, traces and PostgreSQL tables by itself and shows the result as a live
@@ -17,7 +22,10 @@ Both views show the same conversation.
 - Type `@` to name a data source, a dashboard, a metric or a label. Metrics and labels are searched in the first five
   Prometheus data sources, from two characters on. Type `/` for the saved skills.
 - An empty chat shows the saved quickstarts. One of them sets the mode and fills the text field, and you send it.
-- Drag the edge of the chat list to resize it or double-click to reset it. Choose **Archive chat** in an open
+- Drag the inner edge of the chat list or the panels area to resize it. The chat fills the remaining width.
+  Double-click a divider to reset its position. With the divider focused, use the arrow keys to move it or
+  press Enter to reset it. The browser remembers each width separately for your account.
+- Choose **Archive chat** in an open
   personal chat or select several personal chats in **History**. **Undo** cancels the whole batch for five seconds.
   Shared chats cannot be archived. An organization admin can choose **Delete permanently** in
   **History** and confirm to remove a shared chat for everyone. Usage totals remain.
@@ -42,7 +50,8 @@ Both views show the same conversation.
 - The numbers beside Send compare the latest request or an estimate for the next one (~) with the chat’s
   context limit. Point to, focus or tap the numbers to see where the size comes from. When a provider reports
   the model’s limit after an oversized request, the assistant uses it for one hour. Otherwise it uses the model list,
-  then a published OpenAI input limit, then a fallback of 32,768 tokens. The administrator’s setting is a cap.
+  then the [OpenAI model card](model-providers.md#openai-model-cards) for a direct OpenAI connection,
+  then a fallback of 32,768 tokens. The administrator’s setting is a cap.
   It can shorten the window but cannot increase it.
   Older settings that saved 32,768 automatically count as empty. Enter and save that value again to keep it as a cap.
 - A line above the input names the limits of the moment, for example rules that could not be loaded.

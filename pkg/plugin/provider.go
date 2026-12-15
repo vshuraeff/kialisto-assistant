@@ -30,6 +30,7 @@ const (
 type providerSpec struct {
 	id, label   string
 	baseURL     string
+	cardURL     string
 	defaultURL  string
 	keyRequired bool
 	wire        providerWire
@@ -39,7 +40,7 @@ type providerSpec struct {
 // local server.
 var providerCatalog = []providerSpec{
 	{id: "anthropic", label: "Claude API (Anthropic)", baseURL: "https://api.anthropic.com/v1", keyRequired: true, wire: wireMessages},
-	{id: "openai", label: "OpenAI API", baseURL: "https://api.openai.com/v1", keyRequired: true, wire: wireResponses},
+	{id: "openai", label: "OpenAI API", baseURL: "https://api.openai.com/v1", cardURL: "https://developers.openai.com/api/docs/models", keyRequired: true, wire: wireResponses},
 	{id: "openrouter", label: "OpenRouter", baseURL: "https://openrouter.ai/api/v1", keyRequired: true, wire: wireCompletions},
 	{id: "ollama-cloud", label: "Ollama Cloud", baseURL: "https://ollama.com/v1", keyRequired: true, wire: wireCompletions},
 	{id: "ollama-local", label: "Ollama (local)", defaultURL: "http://localhost:11434/v1", wire: wireCompletions},

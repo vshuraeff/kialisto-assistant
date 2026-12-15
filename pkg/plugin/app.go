@@ -167,7 +167,8 @@ func (a *App) models(w http.ResponseWriter, r *http.Request) {
 	if slices.ContainsFunc(models, func(model contract.Model) bool { return !model.Chat && !model.Incompatible }) {
 		models = slices.DeleteFunc(slices.Clone(models), func(model contract.Model) bool { return !model.Chat && !model.Incompatible })
 	}
-	writeJSON(w, http.StatusOK, contract.ModelList{Items: listedModels(models), Truncated: len(models) > maxListedModels})
+	card := endpoint.modelCard(r.Context(), r.URL.Query().Get("model"), models)
+	writeJSON(w, http.StatusOK, contract.ModelList{Items: listedModels(models), Truncated: len(models) > maxListedModels, Card: card})
 }
 
 func writeError(w http.ResponseWriter, err error) {

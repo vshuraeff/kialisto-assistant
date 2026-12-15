@@ -32,6 +32,13 @@ const models: Record<string, Model[]> = {
 
 let user = 900;
 
+function serve(providers: ProviderList, catalog: Record<string, Model[]>) {
+  mockGet.mockImplementation(async (path: string) => {
+    const provider = new URL(path, 'http://localhost').searchParams.get('provider');
+    return provider ? { items: catalog[provider] ?? [] } : providers;
+  });
+}
+
 beforeEach(() => {
   Object.assign(config.bootData.user, { isSignedIn: true, id: ++user, orgId: 1, login: `user-${user}` });
   global.ResizeObserver = class {
@@ -39,9 +46,7 @@ beforeEach(() => {
     unobserve() {}
     disconnect() {}
   };
-  mockGet.mockImplementation(async (path: string) =>
-    path.endsWith('/providers') ? offer : { items: models[/provider=(.+)$/.exec(path)?.[1] ?? ''] ?? [] }
-  );
+  serve(offer, models);
 });
 
 async function showChat(items: TimelineItem[] = []) {
@@ -127,9 +132,7 @@ it('keeps the provider in a narrow composer for a shared model name', async () =
     providers: [...offer.providers, { id: 'custom', label: 'Custom OpenAI-compatible', ready: true, keySet: false }],
   };
   const listed: Record<string, Model[]> = { ...models, custom: [{ id: 'glm-5.3-flash:cloud' }] };
-  mockGet.mockImplementation(async (path: string) =>
-    path.endsWith('/providers') ? all : { items: listed[path.split('provider=')[1]] }
-  );
+  serve(all, listed);
   const width = mockSize('clientWidth', () => 380);
   global.ResizeObserver = class {
     constructor(private readonly callback: ResizeObserverCallback) {}

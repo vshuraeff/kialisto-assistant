@@ -10,11 +10,13 @@ interface Props {
   /** Stands in for the content while it is closed. */
   summary?: ReactNode;
   buttonRef?: React.Ref<HTMLButtonElement>;
+  defaultOpen?: boolean;
+  onOpen?: () => void;
 }
 
-export function Disclosure({ label, children, summary, buttonRef }: Props) {
+export function Disclosure({ label, children, summary, buttonRef, defaultOpen = false, onOpen }: Props) {
   const styles = useStyles2(getStyles);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const contentId = useId();
   return (
     <div>
@@ -24,7 +26,12 @@ export function Disclosure({ label, children, summary, buttonRef }: Props) {
         className={styles.button}
         aria-expanded={open}
         aria-controls={open ? contentId : undefined}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setOpen(!open);
+          if (!open) {
+            onOpen?.();
+          }
+        }}
       >
         <Icon name={open ? 'angle-down' : 'angle-right'} />
         {label}

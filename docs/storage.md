@@ -185,15 +185,21 @@ be discovered in MCP settings. A Grafana administrator can check the identity co
 
 The retention periods below apply while the store exists. An In-memory store loses all history on restart.
 
-Select **Usage** next to **Manage assistant** or select the token count above the chat box
-to see costs and token counts by chat, provider and model. Select **Back to assistant** to return.
-The selected period includes today and starts at midnight UTC. The counter above the chat box
-covers the whole conversation. A chat can make several requests. Model checks count toward
+Select the cost in the chat header to see input tokens, output tokens and the full amount for the
+whole conversation. The header can round estimates below one cent to four decimal places.
+If prices are missing, a warning explains which charges the subtotal excludes.
+
+Select **View usage** in the details or **Usage** next to **Manage assistant** to see costs and
+token counts by chat, provider and model. Select **Back to assistant** to return.
+
+![My usage with daily totals and a breakdown by chat, provider and model](https://raw.githubusercontent.com/vshuraeff/kialisto-assistant/master/docs/img/usage.png)
+
+The selected period includes today and starts at midnight UTC. A chat can make several requests. Model checks count toward
 your total but have no chat ID. **≈** marks every estimate, including totals with missing prices.
 For example, **≈ $0.24** with **+ 1 request on your Ollama plan (not included)** covers only
-the known charges. Notes count requests with unknown prices separately. Hover over an amount
+the known charges. Notes count requests with unknown prices separately. On the Usage page, hover over an amount
 for more decimal places and its price source. OpenRouter’s reported charges and amounts billed
-by Anthropic appear without **≈**. Chat costs below one cent show up to six decimal places,
+by Anthropic appear without **≈**. The chat details show up to six decimal places for costs below one cent,
 for example **≈ $0.004** for an estimate or **$0.0042** for a reported charge.
 
 In **My usage**, select a chat title to open it from History. **Chat without a saved record**

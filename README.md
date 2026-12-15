@@ -8,7 +8,7 @@ Kialisto sends prompts and answers only to model providers that an administrator
 
 The name means “the why specialist” in Esperanto, from *kial* (“why”) and *-isto* (“specialist”).
 
-![Investigation report in the Kialisto workspace](https://raw.githubusercontent.com/vshuraeff/kialisto-assistant/master/src/img/screenshots/investigation.png)
+![Kialisto checking system resources with tool calls and live Grafana panels](https://raw.githubusercontent.com/vshuraeff/kialisto-assistant/master/docs/img/tool-calls.png)
 
 ## What you can do
 
@@ -18,6 +18,14 @@ The name means “the why specialist” in Esperanto, from *kial* (“why”) an
 - Query PostgreSQL tables and review generated SQL before it runs, unless an administrator
   has marked the data source as read-only.
 - Connect MCP servers and approve tool calls unless the server manager has exempted the tool.
+- Track token counts and costs by chat, provider and model.
+
+<details>
+<summary>See the usage breakdown</summary>
+
+![Daily token counts and estimated costs in Kialisto](https://raw.githubusercontent.com/vshuraeff/kialisto-assistant/master/docs/img/usage.png)
+
+</details>
 
 ## Requirements
 

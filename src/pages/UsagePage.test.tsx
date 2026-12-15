@@ -138,6 +138,48 @@ it('shows Ollama plan billing without a zero chart or an unknown price', async (
   expect(await screen.findAllByText('Billed by your Ollama plan')).toHaveLength(3);
   expect(screen.queryByText(/Price unknown|Price not known|Free(?! or plan:)|\$0.00/)).not.toBeInTheDocument();
 });
+async function openChatUsage() {
+  const button = await screen.findByRole('button', { name: /^Chat / }, { timeout: 2000 });
+  await userEvent.click(button);
+  const details = screen.getByRole('group', { name: 'This chat' });
+  expect(details).not.toHaveTextContent('OpenRouter');
+  return within(details);
+}
+
+it.each([
+  ['5559', null, '≈ $0.0056', '≈ $0.005559'],
+  ['150', null, '≈ $0.0002', '≈ $0.00015'],
+  [null, '4234', '$0.004234', '$0.004234'],
+] as const)(
+  'shows chat cost for %s estimated and %s reported microdollars',
+  async (estimated, reported, summary, exact) => {
+    mockGet.mockResolvedValue({
+      total: {
+        ...total,
+        unpricedRequests: 0,
+        catalogRequests: estimated ? 2 : 0,
+        known: { ...total.known, estimatedMicroUSD: estimated ? 2 : 0, reportedMicroUSD: reported ? 2 : 0 },
+        values: {
+          ...total.values,
+          inputUncached: '179601',
+          output: '2867',
+          estimatedMicroUSD: estimated,
+          reportedMicroUSD: reported,
+        },
+      },
+    });
+    render(<ChatUsage id="chat" idle />);
+    const trigger = await screen.findByRole('button', { name: 'Chat ' + summary }, { timeout: 2000 });
+    expect(screen.queryByText('179,606')).toBeNull();
+    const details = await openChatUsage();
+    expect(details.getByText('179,606')).toBeVisible();
+    expect(details.getByText('2,867')).toBeVisible();
+    expect(details.getByText(exact)).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  }
+);
+
 it('separates Ollama plan requests from the partial estimate on the card, in chat and in tables', async () => {
   const mixed = { ...total, ollamaPlanRequests: 1, values: { ...total.values, reportedMicroUSD: '240000' } };
   const note = '+ 1 request on your Ollama plan (not included)';
@@ -156,11 +198,10 @@ it('separates Ollama plan requests from the partial estimate on the card, in cha
     </>
   );
   const amount = '≈ $0.24';
-  const label = 'This chat: 13 tokens in, — out · ' + amount + ' · ' + note;
-  expect(await screen.findByText(label, {}, { timeout: 2000 })).toBeInTheDocument();
-  expect(screen.getByText(amount, { selector: 'strong' })).toHaveStyle({ whiteSpace: 'nowrap' });
+  expect(await screen.findByText(amount, { selector: 'strong' })).toHaveStyle({ whiteSpace: 'nowrap' });
   expect(screen.getByText(note)).toBeInTheDocument();
   expect(within(screen.getByRole('table', { name: 'Chats' })).getByLabelText(note)).toBeInTheDocument();
+  expect((await openChatUsage()).getByText(note)).toBeVisible();
   expect(exactCost(mixed)).toBe(amount + ' · ' + note);
   expect(priceNote({ ...mixed, requests: 3, unpricedRequests: 2 })).toBe(
     note + ' · price unknown for 1 request (not included)'
@@ -409,13 +450,15 @@ it.each([
         <ChatUsage id="chat" idle />
       </>
     );
-    const label = `This chat: ${input} tokens in, ${output} out · ≈ ${amount} · From OpenRouter`;
-    expect(await screen.findByText(label, {}, { timeout: 2000 })).toBeInTheDocument();
-    expect(screen.getByText('From OpenRouter')).toBeInTheDocument();
+    expect(await screen.findByText('From OpenRouter')).toBeInTheDocument();
     const models = screen.getByRole('table', { name: 'Models' });
     expect(models).toHaveTextContent(provider === 'anthropic' ? 'Claude Sonnet 5.5' : 'GPT 6.2 sol');
     expect(models).toHaveTextContent('From OpenRouter');
     expect(models).toHaveTextContent('≈ ' + amount);
+    const details = await openChatUsage();
+    expect(details.getByText(input)).toBeVisible();
+    expect(details.getByText(output)).toBeVisible();
+    expect(details.getByText(money(priced, true))).toBeVisible();
   }
 );
 it('explains a missing cache lifetime in usage and chat', async () => {
@@ -436,8 +479,8 @@ it('explains a missing cache lifetime in usage and chat', async () => {
       <ChatUsage id="chat" idle />
     </>
   );
-  expect(await screen.findByText(/This chat: .*cache lifetime/, {}, { timeout: 2000 })).toBeInTheDocument();
-  expect(screen.getAllByText(reason)).toHaveLength(2);
+  expect(await screen.findAllByText(reason)).toHaveLength(2);
+  expect((await openChatUsage()).getByText(reason)).toBeVisible();
 });
 it.each([
   [0, '144673', '≈ $0.14', 'From OpenRouter'],
@@ -484,9 +527,7 @@ it.each([
         <ChatUsage id="chat" idle />
       </>
     );
-    const name = `This chat: 114,228 tokens in, 1,988 out · ${amount} · ${note}`;
-    const link = await screen.findByRole('link', { name }, { timeout: 2000 });
-    expect(screen.getByText(amount, { selector: 'strong' })).toHaveStyle({ whiteSpace: 'nowrap' });
+    expect(await screen.findByText(amount, { selector: 'strong' })).toHaveStyle({ whiteSpace: 'nowrap' });
     expect(screen.getByText(note)).toBeInTheDocument();
     const chats = screen.getByRole('table', { name: 'Chats' });
     expect(chats).toHaveTextContent(amount);
@@ -497,8 +538,13 @@ it.each([
     } else {
       expect(screen.queryByText(/price unknown/)).not.toBeInTheDocument();
     }
-    await userEvent.setup().hover(link);
-    expect(await screen.findByText(exactCost(priced))).toBeInTheDocument();
+    const details = await openChatUsage();
+    expect(details.getByText('114,228')).toBeVisible();
+    expect(details.getByText('1,988')).toBeVisible();
+    expect(details.getByText(money(priced, true))).toBeVisible();
+    if (missing) {
+      expect(details.getByText(note)).toBeVisible();
+    }
     expect(exactCost(priced)).toContain('Estimated from OpenRouter prices');
     expect(exactCost({ ...priced, catalogRequests: 0, adminRequests: 4 - missing })).toContain('From your prices');
   }
@@ -715,11 +761,12 @@ it('reads lifetime usage after a turn and includes reported zero', async () => {
   const view = render(<ChatUsage id="chat" idle={false} />);
   expect(mockGet).not.toHaveBeenCalled();
   view.rerender(<ChatUsage id="chat" idle />);
-  const link = await screen.findByRole(
-    'link',
-    { name: 'This chat: 13 tokens in, — out · ≈ $0.00 · price unknown for 1 request (not included)' },
-    { timeout: 2000 }
-  );
+  const details = await openChatUsage();
+  expect(details.getByText('13')).toBeVisible();
+  expect(details.getByText('—')).toBeVisible();
+  expect(details.getByText('≈ $0.00')).toBeVisible();
+  expect(details.getByText('price unknown for 1 request (not included)')).toBeVisible();
+  const link = details.getByRole('link', { name: 'View usage' });
   expect(link).toHaveAttribute('href', WORKSPACE_PATH + '/usage');
   expect(mockGet.mock.calls[0][0]).toMatch(/usage\/me\/conversations\/chat$/);
 });
@@ -727,10 +774,9 @@ it('reads lifetime usage after a turn and includes reported zero', async () => {
 it('links the chat token counts even when no charge is known', async () => {
   mockGet.mockResolvedValueOnce({ total: { ...total, values: { ...total.values, reportedMicroUSD: null } } });
   render(<ChatUsage id="chat" idle />);
-  const link = await screen.findByRole(
-    'link',
-    { name: 'This chat: 13 tokens in, — out · price unknown for 1 request' },
-    { timeout: 2000 }
-  );
+  const details = await openChatUsage();
+  expect(details.getByText('price unknown for 1 request')).toBeVisible();
+  expect(details.getByText('13')).toBeVisible();
+  const link = details.getByRole('link', { name: 'View usage' });
   expect(link).toHaveAttribute('href', WORKSPACE_PATH + '/usage');
 });

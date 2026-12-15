@@ -1212,7 +1212,7 @@ describe('the provider and model that the user picked', () => {
     'applies a reported limit only for the rejected provider and model (listed %s)',
     async (listed) => {
       signInAnother();
-      const model = 'gpt-6.2-sol';
+      const model = 'gpt-6-luna';
       const providers = ['custom', 'openai'].map((id) => ({
         id,
         label: id,
@@ -1221,12 +1221,16 @@ describe('the provider and model that the user picked', () => {
         defaultModel: model,
         contextTokens: 32768,
       }));
-      mockGet.mockImplementation(async (path: string) => {
+      mockGet.mockImplementation(async (path: string, params?: unknown) => {
         if (path.endsWith('/providers')) {
           return { defaultProvider: 'custom', providers };
         }
         if (path.includes('/models?provider=')) {
-          return { items: listed ? [{ id: model }, { id: 'other' }] : [{ id: 'other' }], truncated: !listed };
+          const card =
+            path.endsWith(`/models?provider=openai&model=${model}`) && params === undefined
+              ? { id: model, contextTokens: 1_050_000, maxInputTokens: 922_000 }
+              : undefined;
+          return { items: listed ? [{ id: model }, { id: 'other' }] : [{ id: 'other' }], truncated: !listed, card };
         }
         return ready;
       });
@@ -1236,13 +1240,14 @@ describe('the provider and model that the user picked', () => {
       await settle();
       const view = showChat();
       const meter = screen.getByRole('meter');
-      expect(meter.getAttribute('aria-description')).toContain('OpenAI publishes this input limit');
-      expect(meter).toHaveAttribute('aria-valuemax', '922000');
+      expect(meter.getAttribute('aria-description')).toContain('OpenAI model card. Maximum input: 922,000');
+      expect(meter).toHaveAttribute('aria-valuemax', '1050000');
+      expect(meter.getAttribute('aria-valuetext')).toContain('of 1.1M tokens');
       view.unmount();
       script = [[{ type: 'error', error: { code: 'upstream_error', message: 'Too long', contextTokens: 64000 } }]];
       await ask('first');
       expect(mocked(postChat).mock.calls.at(-1)?.[2]).toBeGreaterThan(0);
-      expect(snapshot().context.limitTokens).toBe(922000);
+      expect(snapshot().context.limitTokens).toBe(1_050_000);
       const retry = showChat();
       expect(screen.getByRole('meter').getAttribute('aria-description')).toContain('provider reported this limit');
       retry.unmount();
@@ -1276,6 +1281,49 @@ describe('the provider and model that the user picked', () => {
     await ask('hello');
     expect(snapshot().context.limitTokens).toBe(limit);
   });
+  it('keeps this tab’s pick and last card on refresh, and stops if the pick disappears at send', async () => {
+    installClock({ dateOnly: true });
+    const key = signInAnother();
+    const choice = { provider: 'openai', model: 'gpt-selected' };
+    window.localStorage.setItem(key, JSON.stringify(choice));
+    let list = [{ id: choice.model }];
+    let available = true;
+    let reads = 0;
+    mockGet.mockImplementation(async (path: string) => {
+      if (path.endsWith('/providers')) {
+        return {
+          ...both,
+          providers: [...both.providers, { id: 'openai', label: 'OpenAI', ready: true, keySet: true }],
+        };
+      }
+      if (path.endsWith(`/models?provider=openai&model=${choice.model}`)) {
+        reads++;
+        return { items: list, card: available ? { id: choice.model, contextTokens: 500000 } : undefined };
+      }
+      return path.includes('/models?provider=') ? { items: [] } : ready;
+    });
+    await connect();
+    await readProviders();
+    await settle();
+    await ask('first');
+    expect(snapshot().context.limitTokens).toBe(500000);
+    const initialReads = reads;
+    available = false;
+    const otherTab = JSON.stringify({ provider: 'anthropic', model: 'claude-fixture' });
+    window.localStorage.setItem(key, otherTab);
+    clock.tick(3_600_001);
+    await ask('second');
+    expect(requests[1]).toMatchObject(choice);
+    expect(snapshot().context.limitTokens).toBe(500000);
+    list = [];
+    clock.tick(60_001);
+    await ask('third');
+    expect(reads).toBe(initialReads + 2);
+    expect(requests).toHaveLength(2);
+    expect(snapshot().error?.code).toBe('model_not_allowed');
+    expect(window.localStorage.getItem(key)).toBe(otherTab);
+  });
+
   it('refreshes settings and learned sizes on a turn without opening the picker', async () => {
     signInAnother();
     let version = 'first';
@@ -1299,6 +1347,7 @@ describe('the provider and model that the user picked', () => {
       }
       if (path.includes('/models?provider=')) {
         return {
+          card: { id: model, contextTokens: 922000 },
           items: [
             { id: model, ...(version === 'third' && { reportedTokens: 40000, contextExpiresAt: Date.now() + 60000 }) },
           ],

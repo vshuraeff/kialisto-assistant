@@ -19,9 +19,14 @@ interface Props {
   item: ToolItem;
   session: AgentSession;
   renderPanel: AssistantConfig['renderPanel'];
+  defaultOpen?: boolean;
+  onOpen?: (id: string) => void;
 }
 
-const STATES: Record<ToolItemState, { label: string; icon?: IconName; color?: 'success' | 'warning' | 'error' }> = {
+export const toolStates: Record<
+  ToolItemState,
+  { label: string; icon?: IconName; color?: 'success' | 'warning' | 'error' }
+> = {
   preparing: { label: 'Preparing' },
   'awaiting-approval': { label: 'Needs your approval', icon: 'question-circle', color: 'warning' },
   running: { label: 'Running' },
@@ -32,11 +37,11 @@ const STATES: Record<ToolItemState, { label: string; icon?: IconName; color?: 's
   unknown: { label: 'Outcome unknown', icon: 'exclamation-triangle', color: 'warning' },
 };
 
-export const ToolCard = memo(function ToolCard({ item, session, renderPanel }: Props) {
+export const ToolCard = memo(function ToolCard({ item, session, renderPanel, defaultOpen, onOpen }: Props) {
   const theme = useTheme2();
   const styles = useStyles2(getStyles);
   const headerRef = useRef<HTMLButtonElement>(null);
-  const { label, icon, color } = STATES[item.state];
+  const { label, icon, color } = toolStates[item.state];
   const { args, preview, result } = item;
   const text = result?.text === answers.removedPanel ? 'Panel removed' : result?.text;
   const waiting = item.state === 'awaiting-approval';
@@ -44,6 +49,8 @@ export const ToolCard = memo(function ToolCard({ item, session, renderPanel }: P
   return (
     <div className={styles.card} role="group" aria-label={`Tool ${item.name}`}>
       <Disclosure
+        defaultOpen={defaultOpen}
+        onOpen={() => onOpen?.(item.id)}
         buttonRef={headerRef}
         summary={text?.slice(0, 200)}
         label={
@@ -96,7 +103,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Display({ display, renderPanel }: { display: ToolDisplay; renderPanel: AssistantConfig['renderPanel'] }) {
+export function Display({
+  display,
+  renderPanel,
+}: {
+  display: ToolDisplay;
+  renderPanel: AssistantConfig['renderPanel'];
+}) {
   if (display.kind === 'link') {
     return (
       <div>

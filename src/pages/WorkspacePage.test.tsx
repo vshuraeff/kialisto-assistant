@@ -56,6 +56,46 @@ const linkItem = (id: string, name: string, title: string, path: string): Timeli
 const canvas = () => within(screen.getByRole('region', { name: 'Panels' }));
 
 describe('canvas', () => {
+  it('groups all eight calls across reasoning and keeps both panel shortcuts in the chat', async () => {
+    const { show: update } = await show(1400);
+    const calls: TimelineItem[] = Array.from({ length: 6 }, (_, i) => ({
+      type: 'tool',
+      id: String(i),
+      name: 'lookup',
+      state: i === 5 ? 'failed' : 'done',
+    }));
+    const recent = panelItem('recent', 'Recent logs', 'logs');
+    const errors = panelItem('errors', 'Error logs', 'logs');
+    const log = within(screen.getByRole('log'));
+    act(() => update({ items: [...calls, recent] }));
+    const toggle = log.getByRole('button', { name: '7 tool calls' });
+    act(() =>
+      update({
+        items: [
+          ...calls,
+          recent,
+          { type: 'assistant', id: 'reason', text: '', reasoning: 'Checking', streaming: false },
+          errors,
+        ],
+      })
+    );
+    expect(toggle).toHaveAccessibleName('8 tool calls');
+    expect(log.getByRole('button', { name: '1 failed' })).toBeVisible();
+    expect(log.queryByRole('group', { name: /^Tool / })).toBeNull();
+    expect(log.queryByText('Reasoning')).toBeNull();
+    expect(log.getByRole('button', { name: 'Panel: Recent logs' })).toBeVisible();
+    Element.prototype.scrollIntoView = vi.fn();
+    await userEvent.click(log.getByRole('button', { name: 'Panel: Error logs' }));
+    expect(document.activeElement).toContainElement(canvas().getByText('Live: Error logs'));
+    await userEvent.click(toggle);
+    expect(log.getAllByRole('group', { name: /^Tool / })).toHaveLength(8);
+    expect(log.getByText('Reasoning')).toBeVisible();
+    expect(log.getAllByRole('button', { name: /^Panel: / })).toHaveLength(2);
+    await userEvent.click(toggle);
+    expect(log.getAllByRole('button', { name: /^Panel: / })).toHaveLength(2);
+    expect(renderPanel).toHaveBeenCalledTimes(2);
+  });
+
   it('removes one live panel and its draft attachment, persists the result and clears the rest after reopening', async () => {
     fakeLayout(1400);
     resetChat();

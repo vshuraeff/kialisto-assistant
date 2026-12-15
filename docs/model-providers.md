@@ -7,7 +7,7 @@ conversation to that provider only. Nothing goes to a provider that is not enabl
 | Provider                 | Where the backend sends requests                                                                                   | API key  |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------ | -------- |
 | Claude API (Anthropic)   | `https://api.anthropic.com`                                                                                        | Required |
-| OpenAI API               | `https://api.openai.com/v1`                                                                                        | Required |
+| OpenAI API               | `https://api.openai.com/v1` and [public model cards](#openai-model-cards)                                          | Required |
 | OpenRouter               | `https://openrouter.ai/api/v1`                                                                                     | Required |
 | Ollama Cloud             | `https://ollama.com/v1`                                                                                            | Required |
 | Ollama (local)           | The address that the administrator sets, by default `http://localhost:11434`, with `/v1` added when it has no path | Optional |
@@ -133,3 +133,16 @@ The endpoint must resolve to an address the outbound policy permits. In this pro
 Anyone with access to the app can read the URLs, CA certificates, default models and model lists from public plugin
 settings. The status and provider lists of the chat name no URL and no key. Changing the scheme, hostname or effective
 port of a URL clears its key. A change to the path or CA certificate preserves it.
+
+## OpenAI model cards
+
+When the OpenAI list omits the context size, the backend reads the selected model’s
+[public card](https://developers.openai.com/api/docs/models/gpt-6-luna.md) from
+`https://developers.openai.com/api/docs/models/<model-id>.md`. For a dated snapshot it uses the alias.
+The request carries no API key or conversation data. If you restrict `model_allowed_origins`, include
+`https://developers.openai.com` to allow these reads.
+
+The meter shows the combined window. If the card also specifies a smaller input limit, the tooltip shows
+it and the assistant applies it when fitting the conversation. The backend caches a card for one hour
+and a failed lookup for one minute. If a refresh fails, the tab keeps its last card for the same selection.
+Without a previous card it uses the [fallback](usage.md).
