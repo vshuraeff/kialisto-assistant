@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0 (2026-12-15)
+
+### Chat workspace
+
+- The conversation and message field fill the available width. Drag either sidebar divider to resize it.
+  The browser remembers both widths separately.
+- A collapsible timeline groups consecutive tool calls. Filter by tool or show only failures.
+  Expand a call to inspect its results and panel links. Approval requests stay visible in the chat.
+- Select **Chat** in the conversation header to see input and output token counts and the cost when available.
+
+### OpenAI context limits
+
+- When the OpenAI model list omits the context window, Kialisto reads the selected model's public card.
+  The meter accounts for provider and administrator limits. The assistant also respects a separate input limit.
+  If you restrict `model_allowed_origins`, allow `https://developers.openai.com` for these requests.
+  They include neither API keys nor chat content.
+
 ## 0.3.1 (2026-12-15)
 
 - Building Kialisto and the MCP lab server now requires Go 1.27.5 or later.
