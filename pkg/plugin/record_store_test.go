@@ -2,10 +2,8 @@ package plugin
 
 import (
 	"context"
-	"database/sql"
+	"fmt"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -15,7 +13,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
 	"github.com/grafana/grafana-plugin-sdk-go/backend/log"
+
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 type warningCapture struct {
@@ -35,9 +35,9 @@ func TestRecordWarningsAreRateLimitedAndPayloadFree(t *testing.T) {
 	recordWarnings.Lock()
 	delete(recordWarnings.next, "open/permission")
 	recordWarnings.Unlock()
-	err := &os.PathError{Op: "fixture operation", Path: "fixture path", Err: os.ErrPermission}
+	err := fmt.Errorf("fixture details: %w", store.ErrPermission)
 	for range 2 {
-		warnRecordFailure("open", storageFailureClass(err))
+		warnRecordFailure("open", store.Class(err))
 	}
 	want := [][]any{{"Assistant record operation failed", "operation", "open", "class", "permission"}}
 	if !reflect.DeepEqual(capture.messages, want) {
@@ -45,118 +45,59 @@ func TestRecordWarningsAreRateLimitedAndPayloadFree(t *testing.T) {
 	}
 }
 
-func sqliteInt(t *testing.T, db *sql.DB, query string) int {
+func openConcurrently(t *testing.T, f *recordFixture) {
 	t.Helper()
-	var n int
-	if err := db.QueryRow(query).Scan(&n); err != nil {
-		t.Fatal(err)
-	}
-	return n
-}
-
-func openConcurrently(t *testing.T, path string) {
-	t.Helper()
-	ch := make(chan error, 4)
-	for range cap(ch) {
+	ids := make(chan string, 4)
+	for range cap(ids) {
 		go func() {
-			db, err := (sqliteRecords{path: path}).open(t.Context())
-			if err == nil {
-				err = db.Close()
-			}
-			ch <- err
+			s := newRecordStore(f.ctx, backend.AppInstanceSettings{})
+			s.close()
+			ids <- s.installation
 		}()
 	}
-	for range cap(ch) {
-		if err := <-ch; err != nil {
-			t.Fatal(err)
+	for range cap(ids) {
+		if id := <-ids; id == "" || id != f.app.records.installation {
+			t.Error("openers disagreed on the installation")
 		}
 	}
 }
 
 func TestRecordDatabaseStartsOnceAndRollsBack(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "records")
-	path := filepath.Join(dir, "records.db")
-	openConcurrently(t, path)
-	db, err := (sqliteRecords{path: path}).open(t.Context())
-	if err != nil {
-		t.Fatal(err)
+	f := newRecordFixture(t)
+	openConcurrently(t, f)
+	db := f.app.records.db
+	err := db.Write(t.Context(), func(tx *store.Tx) error {
+		if err := tx.LockOwner(1, "user:1"); err != nil {
+			return err
+		}
+		return errRecordConflict
+	})
+	if recordError(err) != errRecordConflict {
+		t.Fatal("lost callback error")
 	}
-	defer db.Close()
-	if sqliteInt(t, db, "PRAGMA user_version") != recordsSchemaVersion || sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_installation") != 1 {
-		t.Fatal("schema not initialized once")
-	}
-	failed, err := sql.Open("sqlite", filepath.Join(dir, "partial.db")+"?_txlock=immediate")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer failed.Close()
-	failed.SetMaxOpenConns(1)
-	if _, err := failed.Exec("PRAGMA max_page_count=4"); err != nil {
-		t.Fatal(err)
-	}
-	if err := migrateRecords(t.Context(), failed); err == nil {
-		t.Fatal("expected migration to exceed available pages")
-	}
-	if sqliteInt(t, failed, "SELECT count(*) FROM sqlite_schema") != 0 || sqliteInt(t, failed, "PRAGMA user_version") != 0 {
-		t.Fatal("partial schema survived migration failure")
-	}
-	if _, err := failed.Exec("PRAGMA max_page_count=100"); err != nil {
-		t.Fatal(err)
-	}
-	if err := migrateRecords(t.Context(), failed); err != nil {
-		t.Fatalf("failed migration did not retry: %v", err)
+	assertPrivateRows(t, f.app, 0)
+}
+
+func assertPrivateRows(t *testing.T, app *App, want int) {
+	t.Helper()
+	var rows []store.PrivateUsage
+	checkStore(t, fixtureDB(t, app).Where("owner_sub <> ?", "").Find(&rows).Error)
+	if len(rows) != want || want == 1 && (rows[0].OrgID != 1 || rows[0].OwnerSub != "user:1") {
+		t.Fatal("unexpected private quota rows")
 	}
 }
 
-func TestRecordDatabasePreservesForeignFiles(t *testing.T) {
-	for _, tc := range []struct {
-		name, setup, query string
-		want               int
-	}{
-		{"unknown schema", "CREATE TABLE existing(value); INSERT INTO existing VALUES(87)", "SELECT value FROM existing", 87},
-		{"future schema", "PRAGMA user_version=42", "PRAGMA user_version", 42},
-		{"foreign version one", "PRAGMA user_version=1", "PRAGMA application_id", 0},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			dir := filepath.Join(t.TempDir(), "private")
-			if err := os.Mkdir(dir, 0700); err != nil {
-				t.Fatal(err)
-			}
-			path := filepath.Join(dir, "existing.db")
-			file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0600)
-			if err != nil {
-				t.Fatal(err)
-			}
-			file.Close()
-			db, err := sql.Open("sqlite", path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer db.Close()
-			if _, err := db.Exec(tc.setup); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := (sqliteRecords{path: path}).open(t.Context()); err == nil {
-				t.Fatal("accepted unknown database")
-			}
-			if got := sqliteInt(t, db, tc.query); got != tc.want {
-				t.Fatalf("foreign database changed: got %d", got)
-			}
-		})
-	}
-}
-
-func TestRecordStatusForUnwritablePath(t *testing.T) {
+func TestRecordStatusForUnavailableDatabase(t *testing.T) {
 	f := newRecordFixture(t)
 	c := f.caller(t, 1, "user:1", "reader", "Admin")
-	t.Setenv("GF_PLUGIN_DATABASE_PATH", filepath.Join(f.path, "unusable.db"))
+	t.Setenv("GF_PLUGIN_STORAGE", oldStorageAddress)
+	t.Setenv("GF_PLUGIN_STORAGE_PASSWORD", "")
 	app := f.open(t)
 	defer app.Dispose()
 	expectRecord(t, app, c, "POST", "/v1/rules", testRule, 503, contract.CodeStorageUnavailable)
-	req := httptest.NewRequest("GET", "/v1/status", nil)
-	req = req.WithContext(backend.WithPluginContext(t.Context(), c.pluginContext()))
+	req := httptest.NewRequestWithContext(backend.WithPluginContext(t.Context(), c.pluginContext()), "GET", "/v1/status", nil)
 	req.Header.Set("X-Grafana-Id", c.token)
-	if status := app.records.status(req); status.Ready || status.Problem != errStorage {
+	if status := app.records.status(req); status.Ready || status.Problem == nil || app.records.db != nil {
 		t.Fatal("unusable database reported ready")
 	}
 }
@@ -168,51 +109,39 @@ func TestBusyStorePreservesRecord(t *testing.T) {
 	path := "/v1/rules/" + original["id"].(string)
 	other := f.open(t)
 	defer other.Dispose()
-	if _, err := other.records.db.Exec("PRAGMA busy_timeout=25"); err != nil {
-		t.Fatal(err)
-	}
-	tx, err := f.app.records.db.BeginTx(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer tx.Rollback()
-	expectRecord(t, other, c, "PUT", path, changeRule, 503, contract.CodeStorageUnavailable)
+	expectRecord(t, other, c, "GET", path, "", 200, "")
+	checkStore(t, f.app.records.db.Write(t.Context(), func(tx *store.Tx) error {
+		if err := tx.GetRecord(1, "user:1", store.ID(original["id"].(string)), true, &store.Rule{}); err != nil {
+			return err
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 150*time.Millisecond)
+		defer cancel()
+		status, _ := c.callContext(ctx, t, other, "PUT", path, changeRule)
+		if status != 503 {
+			t.Errorf("blocked write returned %d", status)
+		}
+		return nil
+	}))
 	record := expectRecord(t, other, c, "GET", path, "", 200, "")
 	if record["version"] != original["version"] || record["content"] != original["content"] {
 		t.Fatal("a failed write changed the record")
 	}
 }
 
-func TestApplicationCanRecoverStorageAndUseGroupVolume(t *testing.T) {
+func TestApplicationCanRecoverStorage(t *testing.T) {
 	f := newRecordFixture(t)
 	c := f.caller(t, 1, "user:8", "member", "Admin")
-	dir := filepath.Join(t.TempDir(), "group-volume")
-	if err := os.Mkdir(dir, 0700); err != nil {
-		t.Fatal(err)
+	s := &recordStore{identity: identityVerifier{issuer: f.issuer}, cfg: store.Config{Kind: store.Postgres}}
+	defer s.close()
+	if s.ensureOpen(f.ctx) == nil || s.db != nil || s.retryOpen.IsZero() {
+		t.Fatal("failed open did not schedule retry")
 	}
-	if err := os.Chmod(dir, 0707); err != nil {
-		t.Fatal(err)
+	s.cfg = f.app.records.cfg
+	s.retryOpen = time.Time{}
+	if s.ensureOpen(f.ctx) != nil || s.installation != f.app.records.installation {
+		t.Fatal("storage did not recover")
 	}
-	path := filepath.Join(dir, "group.db")
-	t.Setenv("GF_PLUGIN_DATABASE_PATH", path)
-	app := f.open(t)
-	defer app.Dispose()
-	expectRecord(t, app, c, "GET", "/v1/rules", "", 503, contract.CodeStorageUnavailable)
-	if err := os.Chmod(dir, 0770); err != nil {
-		t.Fatal(err)
-	}
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := file.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(path, 0660); err != nil {
-		t.Fatal(err)
-	}
-	app.records.retryOpen = time.Time{}
-	expectRecord(t, app, c, "POST", "/v1/rules", testRule, 201, "")
+	expectRecord(t, f.app, c, "POST", "/v1/rules", testRule, 201, "")
 	cancelled, cancel := context.WithCancel(f.ctx)
 	cancel()
 	instance, err := NewApp(cancelled, backend.AppInstanceSettings{})
@@ -222,12 +151,6 @@ func TestApplicationCanRecoverStorageAndUseGroupVolume(t *testing.T) {
 	reopened := instance.(*App)
 	defer reopened.Dispose()
 	expectRecord(t, reopened, c, "GET", "/v1/rules", "", 200, "")
-	if err := os.Chmod(path, 0606); err != nil {
-		t.Fatal(err)
-	}
-	refused := f.open(t)
-	defer refused.Dispose()
-	expectRecord(t, refused, c, "GET", "/v1/rules", "", 503, contract.CodeStorageUnavailable)
 }
 
 func TestNewIssuerPreservesInstallationAndOwner(t *testing.T) {
@@ -235,10 +158,7 @@ func TestNewIssuerPreservesInstallationAndOwner(t *testing.T) {
 	c := f.caller(t, 1, "user:1", "owner", "Viewer")
 	record := expectRecord(t, f.app, c, "POST", "/v1/rules", testRule, 201, "")
 	installation := func(app *App) string {
-		var id string
-		if err := app.records.db.QueryRow("SELECT id FROM sha_assistant_installation").Scan(&id); err != nil {
-			t.Fatal(err)
-		}
+		id := app.records.db.InstallationID()
 		if uuid.Validate(id) != nil {
 			t.Fatal("invalid installation ID")
 		}
@@ -257,7 +177,8 @@ func TestNewIssuerPreservesInstallationAndOwner(t *testing.T) {
 	if installation(changed) != before {
 		t.Fatal("changed root URL reset the installation ID")
 	}
-	t.Setenv("GF_PLUGIN_DATABASE_PATH", filepath.Join(t.TempDir(), "fresh", "records.db"))
+	t.Setenv("GF_PLUGIN_STORAGE", "")
+	f.ctx = memoryContext(t, f.ctx)
 	fresh := f.open(t)
 	defer fresh.Dispose()
 	if installation(fresh) == before {
@@ -275,16 +196,23 @@ func deleteOnlyArchive(t *testing.T, app *App, c testCaller) {
 	expectRecord(t, app, c, "DELETE", "/v1/deleted-chats/"+item.Conversation+"?deletedMs="+strconv.FormatInt(item.DeletedMS, 10), "", 204, "")
 }
 
+func userQuota(t *testing.T, app *App, org int64, owner store.LongKey) store.PrivateUsage {
+	t.Helper()
+	var usage store.PrivateUsage
+	checkStore(t, app.records.db.Read(t.Context(), func(tx *store.Tx) error {
+		var err error
+		usage, err = tx.Quota(org, owner)
+		return err
+	}))
+	return usage
+}
+
 func TestPrivateQuotaAccountsAcrossCollections(t *testing.T) {
 	f := newRecordFixture(t)
 	c := f.caller(t, 1, "user:1", "owner", "Admin")
 	usage := func() (int, int) {
-		var count, size int
-		err := f.app.records.db.QueryRow("SELECT conversations,bytes FROM sha_assistant_private_usage WHERE org_id=1 AND owner_sub='user:1'").Scan(&count, &size)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return count, size
+		u := userQuota(t, f.app, 1, "user:1")
+		return int(u.Conversations), int(u.Bytes)
 	}
 	rule := expectRecord(t, f.app, c, "POST", "/v1/rules", testRule, 201, "")
 	_, ruleBytes := usage()
@@ -297,16 +225,17 @@ func TestPrivateQuotaAccountsAcrossCollections(t *testing.T) {
 	if count != 1 || total <= ruleBytes {
 		t.Fatal("wrong usage across collections")
 	}
-	db := f.app.records.db
-	// represent an owner's existing usage near the limit without writing 256 mib to disk.
-	seed := func(n, bytes int) {
-		if _, err := db.Exec("UPDATE sha_assistant_private_usage SET conversations=?,bytes=? WHERE org_id=1 AND owner_sub='user:1'", n, bytes); err != nil {
-			t.Fatal(err)
-		}
+	maxChats, maxBytes := maxPrivateConversations, maxPrivateBytes
+	if f.app.records.cfg.Kind == store.Memory {
+		maxChats, maxBytes = 200, 16<<20
 	}
-	seed(maxPrivateConversations-1, maxPrivateBytes-(total-ruleBytes))
+	db := fixtureDB(t, f.app)
+	seed := func(n, size int) {
+		checkStore(t, db.Model(&store.PrivateUsage{}).Where("org_id = ? AND owner_sub = ?", 1, "user:1").Updates(map[string]any{"conversations": n, "bytes": size}).Error)
+	}
+	seed(maxChats-1, maxBytes-(total-ruleBytes))
 	last := expectRecord(t, f.app, c, "POST", "/v1/conversations", body, 201, "")
-	if n, bytes := usage(); n != maxPrivateConversations || bytes != maxPrivateBytes {
+	if n, bytes := usage(); n != maxChats || bytes != maxBytes {
 		t.Fatal("exact quota boundary not admitted")
 	}
 	expectRecord(t, f.app, c, "POST", "/v1/conversations", body, 413, contract.CodePayloadTooLarge)
@@ -325,13 +254,13 @@ func TestPrivateQuotaAccountsAcrossCollections(t *testing.T) {
 	for _, other := range []testCaller{f.caller(t, 2, "user:1", "owner", "Admin"), f.caller(t, 1, "user:2", "another", "Admin")} {
 		expectRecord(t, f.app, other, "POST", "/v1/conversations", body, 201, "")
 	}
-	seed(maxPrivateConversations+1, maxPrivateBytes+1)
+	seed(maxChats+1, maxBytes+1)
 	expectRecord(t, f.app, c, "DELETE", "/v1/conversations/"+last["id"].(string)+"?version=1", "", 204, "")
-	if n, bytes := usage(); n != maxPrivateConversations+1 || bytes != maxPrivateBytes+1 {
+	if n, bytes := usage(); n != maxChats+1 || bytes != maxBytes+1 {
 		t.Fatal("archive released retained content from quota")
 	}
 	deleteOnlyArchive(t, f.app, c)
-	if n, bytes := usage(); n != maxPrivateConversations || bytes >= maxPrivateBytes {
+	if n, bytes := usage(); n != maxChats || bytes >= maxBytes {
 		t.Fatal("over-quota deletion failed to release usage")
 	}
 	seed(1, total)
@@ -341,7 +270,9 @@ func TestPrivateQuotaAccountsAcrossCollections(t *testing.T) {
 		t.Fatal("delete did not restore previous usage")
 	}
 	expectRecord(t, f.app, c, "DELETE", rulePath+"?version=1", "", 204, "")
-	if sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_private_usage WHERE org_id=1 AND owner_sub='user:1'") != 0 {
+	var remaining int64
+	checkStore(t, db.Model(&store.PrivateUsage{}).Where("org_id = ? AND owner_sub = ?", 1, "user:1").Count(&remaining).Error)
+	if remaining != 0 {
 		t.Fatal("empty owner usage persisted")
 	}
 }
@@ -370,57 +301,16 @@ func TestWriteAdmissionSeparateFromChat(t *testing.T) {
 	processChats.release(c.login)
 }
 
-func TestRecordSnapshotIncludesWALAndRestoresScopes(t *testing.T) {
-	f := newRecordFixture(t)
-	c := f.caller(t, 1, "user:9", "reader", "Admin")
-	if _, err := f.app.records.db.Exec("PRAGMA wal_autocheckpoint=0"); err != nil {
-		t.Fatal(err)
-	}
-	path := "/v1/rules"
-	id := expectRecord(t, f.app, c, "POST", path, testRule, 201, "")["id"].(string)
-	updated := expectRecord(t, f.app, c, "PUT", path+"/"+id, changeRule, 200, "")
-	wal, err := os.Stat(f.path + "-wal")
-	if err != nil || wal.Size() == 0 {
-		t.Fatalf("no committed WAL: %v", err)
-	}
-	dir := filepath.Join(t.TempDir(), "restore")
-	if err := os.Mkdir(dir, 0700); err != nil {
-		t.Fatal(err)
-	}
-	snapshot := filepath.Join(dir, "snapshot.db")
-	file, err := os.OpenFile(snapshot, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0600)
-	if err != nil {
-		t.Fatal(err)
-	}
-	file.Close()
-	if _, err := f.app.records.db.Exec("VACUUM INTO ?", snapshot); err != nil {
-		t.Fatal(err)
-	}
-	expectRecord(t, f.app, c, "DELETE", path+"/"+id+"?version=2", "", 204, "")
-	t.Setenv("GF_PLUGIN_DATABASE_PATH", snapshot)
-	restored := f.open(t)
-	defer restored.Dispose()
-	var integrity string
-	db := restored.records.db
-	if db == nil || db.QueryRow("PRAGMA integrity_check").Scan(&integrity) != nil || integrity != "ok" || sqliteInt(t, db, "PRAGMA user_version") != recordsSchemaVersion {
-		t.Fatal("snapshot integrity or version failed")
-	}
-	got := expectRecord(t, restored, c, "GET", path+"/"+id, "", 200, "")
-	if got["version"] != updated["version"] || got["content"] != updated["content"] {
-		t.Fatal("restored record is stale")
-	}
-	for _, foreign := range []testCaller{f.caller(t, 2, "user:9", "reader", "Admin"), f.caller(t, 1, "user:8", "other", "Admin")} {
-		expectRecord(t, restored, foreign, "GET", path+"/"+id, "", 404, contract.CodeNotFound)
-	}
-}
-
 func TestRecordBudgets(t *testing.T) {
 	f := newRecordFixture(t)
 	c := f.caller(t, 1, "user:1", "writer", "Admin")
 	markup := `{"scope":"user","title":"html","mode":"chat","entries":[{"id":"a","createdAt":"2020-01-01T00:00:00Z","message":{"role":"user","content":"<a>&"}}]}`
 	html := expectRecord(t, f.app, c, "POST", "/v1/conversations", markup, 201, "")
-	var stored string
-	if err := f.app.records.db.QueryRow("SELECT entries FROM sha_assistant_conversations WHERE id=?", html["id"]).Scan(&stored); err != nil || !strings.Contains(stored, "<a>&") {
+	var stored store.Conversation
+	checkStore(t, f.app.records.db.Read(t.Context(), func(tx *store.Tx) error {
+		return tx.GetRecord(1, "user:1", store.ID(html["id"].(string)), false, &stored)
+	}))
+	if !strings.Contains(stored.Entries, "<a>&") {
 		t.Fatal("storage did not preserve the literal markup byte length")
 	}
 	expectRecord(t, f.app, c, "DELETE", "/v1/conversations/"+html["id"].(string)+"?version=1", "", 204, "")
@@ -466,11 +356,11 @@ func TestRecordListBudgetReturnsWholeEnvelopeOrError(t *testing.T) {
 		if scope == "user" {
 			owner = "user:1"
 		}
-		_, err := f.app.records.db.Exec(`WITH RECURSIVE ids(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM ids WHERE i<256)
-			INSERT INTO sha_assistant_rules SELECT ? || i,1,?,?,1,1,1,'rule',?,1 FROM ids`, scope, scope, owner, content)
-		if err != nil {
-			t.Fatal(err)
+		rows := make([]store.Rule, 256)
+		for i := range rows {
+			rows[i] = store.Rule{Record: store.Record{OrgID: 1, Scope: store.Label(scope), OwnerSub: store.LongKey(owner), RecordMeta: store.RecordMeta{ID: store.ID(uuid.NewString()), Version: 1, CreatedUS: 1, UpdatedUS: 1}}, Name: "rule", Content: content, Enabled: true}
 		}
+		checkStore(t, fixtureDB(t, f.app).CreateInBatches(&rows, 32).Error)
 	}
 	got := expectRecord(t, f.app, c, "GET", "/v1/rules", "", 413, contract.CodePayloadTooLarge)
 	if _, ok := got["items"]; ok {
@@ -489,12 +379,9 @@ func TestRecordIDIsScopedToOrganization(t *testing.T) {
 	id := expectRecord(t, f.app, first, "POST", "/v1/rules", testRule, 201, "")["id"].(string)
 	path := "/v1/rules/" + id
 	expectRecord(t, f.app, second, "GET", path, "", 404, contract.CodeNotFound)
-	// A second organization can import the same id without sharing a row or quota.
-	if _, err := f.app.records.db.ExecContext(t.Context(), `INSERT INTO sha_assistant_rules
-		SELECT id,2,scope,owner_sub,version,created_at,updated_at,name,'other',enabled
-		FROM sha_assistant_rules WHERE org_id=1 AND id=?`, id); err != nil {
-		t.Fatal(err)
-	}
+	checkStore(t, f.app.records.db.Write(t.Context(), func(tx *store.Tx) error {
+		return tx.InsertRecord(&store.Rule{Record: store.Record{OrgID: 2, OwnerSub: "user:1", Scope: "user", RecordMeta: store.RecordMeta{ID: store.ID(id)}}, Name: "One", Content: "other", Enabled: true})
+	}))
 	expectRecord(t, f.app, first, "PUT", path, changeRule, 200, "")
 	other := expectRecord(t, f.app, second, "GET", path, "", 200, "")
 	if other["version"] != 1.0 || other["content"] != "other" {
@@ -504,13 +391,10 @@ func TestRecordIDIsScopedToOrganization(t *testing.T) {
 	if got := expectRecord(t, f.app, first, "GET", path, "", 200, ""); got["version"] != 2.0 || got["content"] != "two" {
 		t.Fatal("delete crossed organization boundary")
 	}
-	if sqliteInt(t, f.app.records.db, "SELECT org_id FROM sha_assistant_private_usage WHERE owner_sub='user:1'") != 1 ||
-		sqliteInt(t, f.app.records.db, "SELECT count(*) FROM sha_assistant_private_usage") != 1 {
-		t.Fatal("quota crossed organization boundary")
-	}
+	assertPrivateRows(t, f.app, 1)
 }
 
-func TestRecordUpgradeV2WithConcurrentOpeners(t *testing.T) {
+func TestRecordCollectionsWithConcurrentOpeners(t *testing.T) {
 	f := newRecordFixture(t)
 	c := f.caller(t, 1, "user:1", "owner", "Viewer")
 	up := newUnitsFixture(t)
@@ -531,28 +415,18 @@ func TestRecordUpgradeV2WithConcurrentOpeners(t *testing.T) {
 		}
 		before[target] = item
 	}
-	db := f.app.records.db
-	installation := f.app.records.installation
-	const ownerUsage = " FROM sha_assistant_private_usage WHERE org_id=1 AND owner_sub='user:1'"
-	size := sqliteInt(t, db, "SELECT bytes"+ownerUsage)
-	legacyRecordLayout(t, db, 2)
+	beforeQuota := userQuota(t, f.app, 1, "user:1")
 	f.app.Dispose()
-
-	openConcurrently(t, f.path)
+	openConcurrently(t, f)
 	app := f.open(t)
 	defer app.Dispose()
-	db = app.records.db
-	if app.records.installation != installation || sqliteInt(t, db, "PRAGMA user_version") != recordsSchemaVersion ||
-		sqliteInt(t, db, "SELECT bytes"+ownerUsage) != size || sqliteInt(t, db, "SELECT conversations"+ownerUsage) != 1 {
-		t.Fatal("migration changed installation or quota")
-	}
-	if sqliteInt(t, db, `SELECT count(*) FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*' AND name NOT GLOB 'sha_assistant_*'`) != 0 {
-		t.Fatal("unprefixed objects remain")
+	if after := userQuota(t, app, 1, "user:1"); after != beforeQuota || after.Conversations != 1 {
+		t.Fatal("reopen changed quota")
 	}
 	for target, want := range before {
 		got := expectRecord(t, app, c, "GET", target, "", 200, "")
 		if !reflect.DeepEqual(got, want) {
-			t.Fatalf("migration changed %s", target)
+			t.Fatalf("reopen changed %s", target)
 		}
 	}
 	expectRecord(t, app, c, "POST", "/v1/skills", bodies["/v1/skills"], 409, contract.CodeAlreadyExists)
@@ -560,7 +434,5 @@ func TestRecordUpgradeV2WithConcurrentOpeners(t *testing.T) {
 		expectRecord(t, app, c, "DELETE", target+"?version="+strconv.Itoa(int(item["version"].(float64))), "", 204, "")
 	}
 	deleteOnlyArchive(t, app, c)
-	if sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_private_usage") != 0 {
-		t.Fatal("upgraded triggers did not release the quota")
-	}
+	assertPrivateRows(t, app, 0)
 }

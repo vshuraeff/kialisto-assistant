@@ -2,7 +2,6 @@ package plugin
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"net/http"
 	"strconv"
@@ -12,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 type digestLabel struct {
@@ -19,8 +19,6 @@ type digestLabel struct {
 	Digest    string `json:"digest"`
 	DeletedMS int64  `json:"deletedMs"`
 }
-
-const usageLabel = "coalesce(nullif(usage_id,''),conversation_id)"
 
 type deletedChat struct {
 	usageID    string
@@ -33,7 +31,7 @@ type deletedChat struct {
 }
 
 type deletedPage struct {
-	Count int                        `json:"count"`
+	Count int64                      `json:"count"`
 	Items contract.List[deletedChat] `json:"items"`
 	Next  string                     `json:"nextCursor,omitempty"`
 }
@@ -42,46 +40,28 @@ var errDigestPage = &contract.Error{Code: contract.CodeInvalidRequest, Message: 
 
 // never hold a write lock while waiting for a model. the archive rechecks the
 // same owner and version before the digest can become visible.
-func (a *App) prepareDigest(r *http.Request, c recordCaller, id string, version int64) *deletedChat {
+func (a *App) prepareDigest(r *http.Request, c recordCaller, id string, version int64) *store.ChatDigest {
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
-	d := &deletedChat{usageID: id}
-	var raw []byte
-	if err := a.records.db.QueryRowContext(ctx, `SELECT title,entries FROM sha_assistant_conversations
-		WHERE org_id=$1 AND scope='user' AND owner_sub=$2 AND id=$3 AND version=$4 AND archived_ms=0`, c.org, c.sub, id, version).Scan(&d.Title, &raw); err != nil {
+	var chat store.Conversation
+	err := a.records.db.Read(ctx, func(tx *store.Tx) error {
+		return tx.GetRecord(c.org, store.LongKey(c.sub), store.ID(id), false, &chat)
+	})
+	if err != nil || chat.Scope != store.Label(contract.ScopeUser) || chat.Version != version {
 		return nil
 	}
+	d := &store.ChatDigest{OrgID: c.org, OwnerSub: store.LongKey(c.sub), ConversationID: chat.ID}
 	var entries []contract.ConversationEntry
-	if json.Unmarshal(raw, &entries) == nil && len(entries) > 0 {
-		if entries[0].UsageID != "" {
-			d.usageID = entries[0].UsageID
-		}
+	if json.Unmarshal([]byte(chat.Entries), &entries) == nil && len(entries) > 0 {
 		for i := len(entries) - 1; i >= 0; i-- {
 			if e := entries[i]; e.Message.Role == contract.RoleAssistant && e.Model != "" {
 				d.Provider, d.Model = e.Provider, e.Model
 				break
 			}
 		}
-		d.Digest = a.chatDigest(ctx, r, d.usageID, entries)
+		d.Digest = a.chatDigest(ctx, r, chat.UsageID, entries)
 	}
 	return d
-}
-
-func (d *deletedChat) save(ctx context.Context, tx *sql.Tx, c recordCaller, id string) error {
-	ms := time.Now().UnixMilli()
-	if _, err := tx.ExecContext(ctx, `UPDATE sha_assistant_conversations SET archived_ms=$4,version=version+1
-		WHERE org_id=$1 AND owner_sub=$2 AND id=$3`, c.org, c.sub, id, ms); err != nil {
-		return err
-	}
-	// v8 used the digest key as the usage label, which must survive the move.
-	if _, err := tx.ExecContext(ctx, `UPDATE sha_assistant_chat_digest SET conversation_id=$4,usage_id=$3
-		WHERE org_id=$1 AND owner_sub=$2 AND conversation_id=$3 AND usage_id=''`, c.org, c.sub, id, uuid.NewString()); err != nil {
-		return err
-	}
-	_, err := tx.ExecContext(ctx, `INSERT INTO sha_assistant_chat_digest
-		(org_id,owner_sub,conversation_id,deleted_ms,title,digest,provider,model,usage_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-		c.org, c.sub, id, ms, d.Title, d.Digest, d.Provider, d.Model, d.usageID)
-	return err
 }
 
 func (a *App) digestCutoff() int64 {
@@ -118,10 +98,19 @@ func (a *App) deletedChats(w http.ResponseWriter, r *http.Request) {
 				writeError(w, errRecordMissing)
 				return
 			}
-			row := s.db.QueryRowContext(ctx, "SELECT "+recordMetaColumns+","+conversationTable.columns+" FROM sha_assistant_conversations"+archivedWhere, c.org, c.sub, id, ms)
-			value, err := s.scan(conversationTable, row, false)
+			var chat store.Conversation
+			err := s.db.Read(ctx, func(tx *store.Tx) error {
+				var err error
+				chat, err = tx.ArchivedConversation(c.org, store.LongKey(c.sub), store.ID(id), ms)
+				return err
+			})
 			if err != nil {
-				writeError(w, recordError(c.lookupError(err)))
+				writeError(w, recordError(err))
+				return
+			}
+			value, err := s.recordView(&chat, false)
+			if err != nil {
+				writeError(w, recordError(err))
 			} else if r.Method == http.MethodGet {
 				writeJSON(w, http.StatusOK, value)
 			}
@@ -148,68 +137,57 @@ func (a *App) deletedChats(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) deletedPage(ctx context.Context, c recordCaller, cursor string) (*deletedPage, error) {
 	const size = 25
-	args := []any{c.org, c.sub, a.digestCutoff()}
-	query := `SELECT conversation_id,deleted_ms,title,digest,provider,model,` + usageLabel + `,
-		deleted_ms>=$3 AND EXISTS (SELECT 1 FROM sha_assistant_conversations c
-			WHERE c.org_id=d.org_id AND c.owner_sub=d.owner_sub AND c.id=d.conversation_id AND c.archived_ms=d.deleted_ms)
-		FROM sha_assistant_chat_digest d WHERE org_id=$1 AND owner_sub=$2`
+	var ms int64
+	var id string
 	if cursor != "" {
-		date, id, _ := strings.Cut(cursor, ".")
-		ms, err := strconv.ParseInt(date, 10, 64)
-		if err != nil || ms <= 0 || uuid.Validate(id) != nil {
+		date, cursorID, found := strings.Cut(cursor, ".")
+		var err error
+		ms, err = strconv.ParseInt(date, 10, 64)
+		if err != nil || ms <= 0 || !found || uuid.Validate(cursorID) != nil {
 			return nil, errDigestPage
 		}
-		query += " AND (deleted_ms<$4 OR (deleted_ms=$4 AND conversation_id>$5))"
-		args = append(args, ms, id)
+		id = cursorID
 	}
-	tx, err := a.records.usageSnapshot(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
+	cutoff := a.digestCutoff()
 	page := &deletedPage{}
-	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM sha_assistant_chat_digest WHERE org_id=$1 AND owner_sub=$2", c.org, c.sub).Scan(&page.Count); err != nil {
-		return nil, err
-	}
-	rows, err := tx.QueryContext(ctx, query+" ORDER BY deleted_ms DESC,conversation_id LIMIT "+strconv.Itoa(size+1), args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		if len(page.Items) == size {
-			last := page.Items[size-1]
-			page.Next = strconv.FormatInt(last.DeletedMS, 10) + "." + last.Conversation
-			break
+	err := a.records.db.Read(ctx, func(tx *store.Tx) error {
+		items, count, err := tx.DigestPage(c.org, store.LongKey(c.sub), cutoff, ms, store.ID(id), size+1)
+		if err != nil {
+			return err
 		}
-		var d deletedChat
-		if err := rows.Scan(&d.Conversation, &d.DeletedMS, &d.Title, &d.Digest, &d.Provider, &d.Model, &d.usageID, &d.HasContent); err != nil {
-			return nil, err
+		page.Count = count
+		if len(items) > size {
+			last := items[size-1]
+			page.Next = strconv.FormatInt(last.DeletedMS, 10) + "." + string(last.ConversationID)
+			items = items[:size]
 		}
-		page.Items = append(page.Items, d)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if len(page.Items) == 0 {
-		return page, nil
-	}
-	prices, err := a.usagePrices(ctx, tx, c.org)
-	if err != nil {
-		return nil, err
-	}
-	totals := make(map[string]*usageSum, len(page.Items))
-	for i := range page.Items {
-		d := &page.Items[i]
-		totals[d.usageID] = &d.Total
-	}
-	_, err = readUsageRows(ctx, tx, prices, c, usageQuery{chatTotals: totals})
-	for i := range page.Items {
-		d := &page.Items[i]
-		d.Total = *totals[d.usageID]
-	}
+		if len(items) == 0 {
+			return nil
+		}
+		for _, item := range items {
+			page.Items = append(page.Items, deletedChat{
+				usageID: item.UsageID, HasContent: item.HasContent,
+				digestLabel:  digestLabel{Title: item.Title, Digest: item.Digest, DeletedMS: item.DeletedMS},
+				Conversation: string(item.ConversationID), Provider: item.Provider, Model: item.Model,
+			})
+		}
+		prices, err := a.usagePrices(tx.Context(), tx, c.org)
+		if err != nil {
+			return err
+		}
+		totals := make(map[string]*usageSum, len(page.Items))
+		for i := range page.Items {
+			d := &page.Items[i]
+			totals[d.usageID] = &d.Total
+		}
+		if _, err := readUsageRows(tx.Context(), tx, prices, c, usageQuery{chatTotals: totals}); err != nil {
+			return err
+		}
+		for i := range page.Items {
+			d := &page.Items[i]
+			d.Total = *totals[d.usageID]
+		}
+		return nil
+	})
 	return page, err
 }

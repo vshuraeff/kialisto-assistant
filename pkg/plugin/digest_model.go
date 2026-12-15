@@ -17,6 +17,7 @@ import (
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
 
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 const (
@@ -204,15 +205,15 @@ collect:
 }
 
 func (a *App) digestCatalog(ctx context.Context, org int64) *priceCatalog {
-	if a.records == nil || a.records.db == nil || org <= 0 {
+	if a.records == nil || org <= 0 || a.records.ensureOpen(ctx) != nil {
 		return nil
 	}
-	tx, err := a.records.usageSnapshot(ctx)
-	if err != nil {
-		return nil
-	}
-	defer tx.Rollback()
-	catalog, err := a.readCatalogPrices(ctx, tx, org, &priceList{})
+	var catalog *priceCatalog
+	err := a.records.db.Read(ctx, func(tx *store.Tx) error {
+		var err error
+		catalog, err = a.readCatalogPrices(tx, org, &priceList{})
+		return err
+	})
 	if err != nil {
 		return nil
 	}

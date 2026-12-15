@@ -61,7 +61,7 @@ func (h *UsageHour) measures() [6]measure {
 	}
 }
 
-func (h *UsageHour) addSample(row UsageHour) error {
+func (h *UsageHour) addSample(row UsageHour) {
 	h.Requests++
 	values := row.measures()
 	for i, m := range h.measures() {
@@ -74,37 +74,39 @@ func (h *UsageHour) addSample(row UsageHour) error {
 		}
 		sum := *m.value
 		if (*v > 0 && *sum > math.MaxInt64-*v) || (*v < 0 && *sum < math.MinInt64-*v) {
-			return ErrInvalid
+			// omit only this measure from the sum and its coverage.
+			continue
 		}
 		*sum += *v
 		*m.count++
 	}
-	return nil
 }
 
 func (tx *Tx) mergeHour(h *UsageHour) error {
 	var updates clause.Set
-	add := func(name string, delta int64, firstKnown bool) {
-		col := clause.Column{Table: clause.CurrentTable, Name: name}
-		value := gorm.Expr("? + ?", col, delta)
-		if firstKnown {
-			value = gorm.Expr("COALESCE(?, 0) + ?", col, delta)
-		}
+	current := func(name string) clause.Column {
+		return clause.Column{Table: clause.CurrentTable, Name: name}
+	}
+	set := func(name string, value clause.Expr) {
 		updates = append(updates, clause.Assignment{Column: clause.Column{Name: name}, Value: value})
 	}
-	// a missing delta adds zero without coalescing the existing null. keep
-	// measures ahead of counters because mysql applies assignments in order.
 	for _, m := range h.measures() {
-		if v := *m.value; v != nil {
-			add(m.column, *v, true)
-		} else {
-			add(m.column, 0, false)
+		if *m.value == nil {
+			continue
 		}
+		delta := **m.value
+		sum, count := current(m.column), current(m.coverage)
+		var overflow clause.Expr
+		if delta < 0 {
+			overflow = gorm.Expr("? < ?", sum, math.MinInt64-delta)
+		} else {
+			overflow = gorm.Expr("? > ?", sum, math.MaxInt64-delta)
+		}
+		// mysql applies assignments left to right. both guards need the old sum.
+		set(m.coverage, gorm.Expr("CASE WHEN ? THEN ? ELSE ? + ? END", overflow, count, count, *m.count))
+		set(m.column, gorm.Expr("CASE WHEN ? THEN ? ELSE COALESCE(?, 0) + ? END", overflow, sum, sum, delta))
 	}
-	add("requests", h.Requests, false)
-	for _, m := range h.measures() {
-		add(m.coverage, *m.count, false)
-	}
+	set("requests", gorm.Expr("? + ?", current("requests"), h.Requests))
 	return publicError(tx.db.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "org_id"}, {Name: "hour_ms"}, {Name: "dims_key"}},
 		DoUpdates: updates,
@@ -146,9 +148,7 @@ func (tx *Tx) rollupUsage(org, cutoffMS int64) (int, error) {
 			h.RequestedModel, h.ReportedModel, h.Wire, h.Purpose, h.Status, strconv.FormatBool(h.Partial), h.CostSource)
 		k := key{h.HourMS, h.DimsKey}
 		if group := groups[k]; group != nil {
-			if err := group.addSample(h); err != nil {
-				return 0, err
-			}
+			group.addSample(h)
 		} else {
 			groups[k] = &h
 		}

@@ -171,7 +171,7 @@ func TestStorageSettingsSources(t *testing.T) {
 }
 
 func TestStorageSettingsLegacy(t *testing.T) {
-	for _, name := range []string{"GF_PLUGIN_POSTGRES", "GF_PLUGIN_POSTGRES_PASSWORD_FILE", "GF_PLUGIN_POSTGRES_CA_FILE", "GF_PLUGIN_MCP_KEY_FILE", "GF_PLUGIN_DATABASE_PATH"} {
+	for _, name := range []string{"GF_PLUGIN_POSTGRES", "GF_PLUGIN_POSTGRES_ALLOWED_HOSTS", "GF_PLUGIN_POSTGRES_PLAINTEXT", "GF_PLUGIN_POSTGRES_PASSWORD_FILE", "GF_PLUGIN_POSTGRES_CA_FILE", "GF_PLUGIN_MCP_KEY_FILE", "GF_PLUGIN_DATABASE_PATH"} {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv("GF_PLUGIN_STORAGE", "")
 			t.Setenv(name, "legacy")
@@ -215,18 +215,18 @@ func TestStorageSettingsProbe(t *testing.T) {
 	if err := contract.DecodeRequest(strings.NewReader(body), 80<<10, &req); err != nil {
 		t.Fatal("invalid test contract")
 	}
-	got, problem := env.organizationDatabase(app, req)
+	got, problem := env.organizationDatabase(app.DecryptedSecureJSONData["storageKey"], req)
 	if problem != "" || !bytes.Equal(got.key, bytes.Repeat([]byte{1}, 32)) {
 		t.Fatal("expected saved key")
 	}
 	other := fixtureStorageKey(32, 3)
 	req.Key = &other
-	got, problem = env.organizationDatabase(app, req)
+	got, problem = env.organizationDatabase(app.DecryptedSecureJSONData["storageKey"], req)
 	if problem != "" || !bytes.Equal(got.key, bytes.Repeat([]byte{3}, 32)) {
 		t.Fatal("expected supplied key")
 	}
 	other = ""
-	if _, p := env.organizationDatabase(app, req); p != storageKeyInvalid {
+	if _, p := env.organizationDatabase(app.DecryptedSecureJSONData["storageKey"], req); p != storageKeyInvalid {
 		t.Fatal("empty explicit key accepted")
 	}
 }

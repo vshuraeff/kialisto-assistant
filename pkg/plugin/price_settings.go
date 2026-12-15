@@ -3,7 +3,6 @@ package plugin
 import (
 	"cmp"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 type priceList struct {
@@ -126,38 +126,18 @@ func (a *App) changePrice(r *http.Request, org int64) error {
 		if len(q) != 2 || len(q["provider"]) != 1 || len(q["model"]) != 1 || !priceModel(provider, model) {
 			return errPriceChange
 		}
-		_, err := s.db.ExecContext(ctx, "DELETE FROM sha_assistant_price_override WHERE org_id=$1 AND provider=$2 AND model=$3", org, provider, model)
-		return err
+		return s.db.Write(ctx, func(tx *store.Tx) error {
+			return tx.DeletePriceOverride(org, store.Label(provider), store.LongKey(model))
+		})
 	}
 	var change priceChange
 	if err := contract.DecodeRequest(r.Body, 4096, &change); err != nil {
 		return errPriceChange
 	}
 	if change.Enabled != nil {
-		enabled := 0
-		if *change.Enabled {
-			enabled = 1
-		}
-		_, err := s.db.ExecContext(ctx, `INSERT INTO sha_assistant_price_settings (org_id,enabled) VALUES ($1,$2)
-			ON CONFLICT(org_id) DO UPDATE SET enabled=excluded.enabled`, org, enabled)
-		return err
-	}
-	if change.Provider == "ollama-local" && !ollamaCloudModel(change.Model) && !a.usesOllamaCloudHost() {
-		// a plain alias can still refer to a remote model on a local server.
-		recent, err := a.recentPriceModels(ctx, s.db, org)
-		if err != nil {
-			return err
-		}
-		if !recent[priceKey{change.Provider, change.Model}] {
-			var existing bool
-			if err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM sha_assistant_price_override
-				WHERE org_id=$1 AND provider=$2 AND model=$3)`, org, change.Provider, change.Model).Scan(&existing); err != nil {
-				return err
-			}
-			if !existing {
-				return errPriceChange
-			}
-		}
+		return s.db.Write(ctx, func(tx *store.Tx) error {
+			return tx.PutPriceSettings(store.PriceSettings{OrgID: org, Enabled: *change.Enabled})
+		})
 	}
 	rates, err := json.Marshal(change.Rates)
 	if err != nil {
@@ -167,68 +147,70 @@ func (a *App) changePrice(r *http.Request, org int64) error {
 	if change.AppliesFrom != nil {
 		from = *change.AppliesFrom
 	}
-	_, err = s.db.ExecContext(ctx, `INSERT INTO sha_assistant_price_override (org_id,provider,model,rates,applies_from) VALUES ($1,$2,$3,$4,$5)
-		ON CONFLICT(org_id,provider,model) DO UPDATE SET rates=excluded.rates,applies_from=excluded.applies_from`,
-		org, change.Provider, change.Model, string(rates), from)
-	return err
+	row := store.PriceOverride{OrgID: org, Provider: store.Label(change.Provider), Model: store.LongKey(change.Model), Rates: string(rates), AppliesFrom: from}
+	return s.db.Write(ctx, func(tx *store.Tx) error {
+		if change.Provider == "ollama-local" && !ollamaCloudModel(change.Model) && !a.usesOllamaCloudHost() {
+			// a plain alias can refer to a remote model on a local server.
+			recent, err := a.recentPriceModels(tx, org)
+			if err != nil {
+				return err
+			}
+			if !recent[priceKey{change.Provider, change.Model}] {
+				existing, err := tx.HasPriceOverride(org, row.Provider, row.Model)
+				if err != nil {
+					return err
+				}
+				if !existing {
+					return errPriceChange
+				}
+			}
+		}
+		return tx.PutPriceOverride(row)
+	})
 }
 
 // load once per usage snapshot, before opening the detail and hourly cursors
-func (a *App) usagePrices(ctx context.Context, tx *sql.Tx, org int64) (*usagePrices, error) {
-	return a.readPrices(ctx, tx, org, &priceList{})
+func (a *App) usagePrices(_ context.Context, tx *store.Tx, org int64) (*usagePrices, error) {
+	return a.readPrices(tx, org, &priceList{})
 }
 
-func (a *App) readPrices(ctx context.Context, tx *sql.Tx, org int64, list *priceList) (*usagePrices, error) {
-	catalog, err := a.readCatalogPrices(ctx, tx, org, list)
+func (a *App) readPrices(tx *store.Tx, org int64, list *priceList) (*usagePrices, error) {
+	catalog, err := a.readCatalogPrices(tx, org, list)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.QueryContext(ctx, "SELECT provider,model,rates,applies_from FROM sha_assistant_price_override WHERE org_id=$1", org)
+	rows, err := tx.PriceOverrides(org)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	prices := &usagePrices{catalog: catalog, installation: a.records.installation, overrides: make(map[priceKey]priceOverride), ollamaCloudHost: a.usesOllamaCloudHost()}
-	for rows.Next() {
-		var key priceKey
-		var raw []byte
-		var date string
-		if err := rows.Scan(&key.Provider, &key.Model, &raw, &date); err != nil {
-			return nil, err
-		}
+	for _, row := range rows {
 		var rates priceRates
-		if err := json.Unmarshal(raw, &rates); err != nil {
+		if err := json.Unmarshal([]byte(row.Rates), &rates); err != nil {
 			return nil, err
 		}
-		from, err := time.Parse(time.DateOnly, date)
+		from, err := time.Parse(time.DateOnly, row.AppliesFrom)
 		if err != nil {
 			return nil, err
 		}
-		prices.overrides[key] = priceOverride{rates, from}
+		prices.overrides[priceKey{string(row.Provider), string(row.Model)}] = priceOverride{rates, from}
 	}
-	return prices, rows.Err()
-}
-
-func (s *recordStore) usageSnapshot(ctx context.Context) (*sql.Tx, error) {
-	var opts *sql.TxOptions
-	if _, pg := s.recordDriver.(*postgresRecords); pg {
-		opts = &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead}
-	}
-	return s.db.BeginTx(ctx, opts)
+	return prices, nil
 }
 
 func (a *App) listPrices(ctx context.Context, org int64) (*priceList, error) {
-	tx, err := a.records.usageSnapshot(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
 	list := &priceList{Items: contract.List[priceItem]{}}
-	prices, err := a.readPrices(ctx, tx, org, list)
-	if err != nil {
-		return nil, err
-	}
-	models, err := a.recentPriceModels(ctx, tx, org)
+	var prices *usagePrices
+	var models map[priceKey]bool
+	err := a.records.db.Read(ctx, func(tx *store.Tx) error {
+		var err error
+		prices, err = a.readPrices(tx, org, list)
+		if err != nil {
+			return err
+		}
+		models, err = a.recentPriceModels(tx, org)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -267,27 +249,16 @@ func (a *App) listPrices(ctx context.Context, org int64) (*priceList, error) {
 }
 
 // the latest dispatch distinguishes remote aliases from models served locally.
-func (a *App) recentPriceModels(ctx context.Context, db interface {
-	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
-}, org int64) (map[priceKey]bool, error) {
-	rows, err := db.QueryContext(ctx, `SELECT provider_kind,requested_model,reported_model,cost_source FROM (
-		SELECT provider_kind,requested_model,reported_model,cost_source,started_ms AS stamp,request_id FROM sha_assistant_usage_ledger WHERE org_id=$1
-		UNION ALL
-		SELECT provider_kind,requested_model,reported_model,cost_source,hour_ms AS stamp,'' FROM sha_assistant_usage_hour WHERE org_id=$1
-	) AS history ORDER BY stamp DESC,request_id DESC LIMIT 500`, org)
+func (a *App) recentPriceModels(tx *store.Tx, org int64) (map[priceKey]bool, error) {
+	rows, err := tx.RecentModels(org)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	models := make(map[priceKey]bool)
-	for rows.Next() {
-		var key priceKey
-		var reported, source string
-		if err := rows.Scan(&key.Provider, &key.Model, &reported, &source); err != nil {
-			return nil, err
-		}
+	for _, row := range rows {
+		key := priceKey{row.ProviderKind, row.RequestedModel}
 		if _, exists := models[key]; !exists {
-			models[key] = key.Provider == "ollama-local" && (source == "plan" || ollamaCloudModel(reported))
+			models[key] = key.Provider == "ollama-local" && (row.CostSource == "plan" || ollamaCloudModel(row.ReportedModel))
 		}
 	}
 	if m := a.providers.find("ollama-local"); m != nil {
@@ -299,5 +270,5 @@ func (a *App) recentPriceModels(ctx context.Context, db interface {
 		}
 		m.discoveryMu.Unlock()
 	}
-	return models, rows.Err()
+	return models, nil
 }

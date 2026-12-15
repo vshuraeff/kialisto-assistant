@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/vshuraeff/kialisto-assistant/pkg/contract"
+	"github.com/vshuraeff/kialisto-assistant/pkg/store"
 )
 
 const pricePath = "/v1/usage/prices"
@@ -157,11 +158,8 @@ func TestPriceFeedAndReadTimeEstimates(t *testing.T) {
 		t.Fatalf("unexpected catalog display %+v", list)
 	}
 	ctx := t.Context()
-	db := a.records.db
 	for i := 0; i < 4; i++ {
-		if _, err := db.Exec("UPDATE sha_assistant_price_catalog SET expires_ms=0"); err != nil {
-			t.Fatal(err)
-		}
+		setFixturePriceCatalog(t, a, func(row *store.PriceCatalog) { row.ExpiresMS = 0 })
 		next, err := a.records.refreshPriceCatalog(ctx)
 		if i < 2 && (err != nil || time.Until(next) < minCatalogTTL-time.Second) || i >= 2 && err == nil {
 			t.Fatalf("refresh %d: %v %v", i, next, err)
@@ -184,18 +182,44 @@ func TestPriceFeedAndReadTimeEstimates(t *testing.T) {
 	if list := expectRecord(t, app, admin, "GET", pricePath, "", 200, ""); list["enabled"] != true || list["connected"] != true {
 		t.Fatal("connected openrouter should still use public prices")
 	}
-	if sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_price_snapshot WHERE payload NOT LIKE '%description%'") != 1 ||
-		sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_price_catalog WHERE payload LIKE '%0.000007\"%'") != 1 {
+	var catalog store.PriceCatalog
+	checkStore(t, a.records.db.Read(ctx, func(tx *store.Tx) error {
+		var err error
+		catalog, _, err = tx.PriceCatalog(store.ID(a.records.installation), true)
+		return err
+	}))
+	var snapshots []store.PriceSnapshot
+	checkStore(t, fixtureDB(t, a).Where("installation_id = ?", a.records.installation).Find(&snapshots).Error)
+	if len(snapshots) != 1 || strings.Contains(snapshots[0].Payload, "description") ||
+		!strings.Contains(catalog.Payload, `0.000007"`) {
 		t.Fatal("refresh should replace the live catalog but retain the first snapshot")
 	}
 	testRepriceLedger(t, app, admin)
+}
+
+func setFixturePriceCatalog(t *testing.T, app *App, update func(*store.PriceCatalog)) {
+	t.Helper()
+	checkStore(t, app.records.db.Write(t.Context(), func(tx *store.Tx) error {
+		id := store.ID(app.records.installation)
+		row, _, err := tx.PriceCatalog(id, true)
+		if err != nil {
+			return err
+		}
+		old := row.FetchedMS
+		row.InstallationID = id
+		update(&row)
+		ok, err := tx.PutPriceCatalog(row, old)
+		if err == nil && !ok {
+			return store.ErrInvalid
+		}
+		return err
+	}))
 }
 
 func testRepriceLedger(t *testing.T, app *App, admin testCaller) {
 	t.Helper()
 	ctx := t.Context()
 	db := app.records.db
-	_, pg := app.records.recordDriver.(*postgresRecords)
 	const chat = "abc00000-1234-4321-abcd-000000000001"
 	const local = "abc00000-1234-4321-abcd-000000000002"
 	const period = "?from=0&to=7200000&interval=hour"
@@ -212,47 +236,42 @@ func testRepriceLedger(t *testing.T, app *App, admin testCaller) {
 		}
 		return result
 	}
-	insert := func(a usageAttempt, fixture, conversation string) {
-		t.Helper()
+	write := func(a usageAttempt, fixture, conversation string) error {
 		if fixture != "" {
 			raw, err := os.ReadFile("testdata/usage/" + fixture + ".json")
 			if err != nil {
-				t.Fatal(err)
+				return err
 			}
 			a.observe(raw)
 		}
-		tx, err := db.BeginTx(ctx, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer tx.Rollback()
-		if err := a.insert(ctx, tx, caller, &usageTurn{purpose: "chat", conversation: conversation}); err != nil {
-			t.Fatal(err)
-		}
-		if err := tx.Commit(); err != nil {
-			t.Fatal(err)
-		}
+		return db.Write(ctx, func(tx *store.Tx) error {
+			return a.insert(tx.Context(), tx, caller, &usageTurn{purpose: "chat", conversation: conversation})
+		})
+	}
+	insert := func(a usageAttempt, fixture, conversation string) {
+		t.Helper()
+		checkStore(t, write(a, fixture, conversation))
 	}
 
 	a := usageAttempt{id: "price-test", provider: "openai", requested: "gpt-6.2-sol", wire: wireResponses, started: time.Unix(1, 0), terminal: true, status: "ok"}
-	if pg {
+	if app.records.cfg.Kind != store.Memory {
 		// a request committed after the price lookup belongs to the next report.
-		tx, err := app.records.usageSnapshot(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer tx.Rollback()
-		prices, err := app.usagePrices(ctx, tx, caller.org)
-		if err != nil {
-			t.Fatal(err)
-		}
-		insert(a, "openai-responses-completed", chat)
-		before, err := readUsageRows(ctx, tx, prices, caller, usageQuery{conversation: chat})
-		if err != nil || before.Total.Requests != 0 {
-			t.Fatalf("usage changed within the pricing snapshot: %+v %v", before.Total, err)
-		}
-		if err := tx.Rollback(); err != nil {
-			t.Fatal(err)
+		var before usageReport
+		checkStore(t, db.Read(ctx, func(tx *store.Tx) error {
+			prices, err := app.usagePrices(tx.Context(), tx, caller.org)
+			if err != nil {
+				return err
+			}
+			written := make(chan error, 1)
+			go func() { written <- write(a, "openai-responses-completed", chat) }()
+			if err := <-written; err != nil {
+				return err
+			}
+			before, err = readUsageRows(tx.Context(), tx, prices, caller, usageQuery{conversation: chat})
+			return err
+		}))
+		if before.Total.Requests != 0 {
+			t.Fatalf("usage changed within the pricing snapshot: %+v", before.Total)
 		}
 	} else {
 		insert(a, "openai-responses-completed", chat)
@@ -286,16 +305,16 @@ func testRepriceLedger(t *testing.T, app *App, admin testCaller) {
 	check("admin", "1.5", "111")
 	expectRecord(t, app, admin, "DELETE", pricePath+"?provider=openai&model=gpt-6.2-sol", "", 200, "")
 	check("catalog", "2", "184")
-	if sqliteInt(t, db, "SELECT count(*) FROM sha_assistant_usage_ledger WHERE org_id=1 AND request_id='price-test' AND cost_usd_micro IS NULL") != 1 {
+	var ledger store.UsageLedger
+	checkStore(t, fixtureDB(t, app).Take(&ledger, "org_id = ? AND request_id = ?", 1, "price-test").Error)
+	if ledger.CostUSDMicro != nil {
 		t.Fatal("price change rewrote the ledger")
 	}
 
 	// two requests at the base rate share one hour. a later request uses a higher tier.
 	a.id = "same-rate"
 	insert(a, "openai-responses-completed", chat)
-	if err := rollupUsage(ctx, db, pg, 1, time.Unix(3600, 0)); err != nil {
-		t.Fatal(err)
-	}
+	checkStore(t, rollupUsage(ctx, db, 1, time.Unix(3600, 0)))
 	a.id, a.started = "higher-tier", time.Unix(3601, 0)
 	a.observe([]byte(`{"type":"response.completed","response":{"model":"gpt-6.3-astra","usage":{"input_tokens":272001,"output_tokens":11,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0}}}}`))
 	insert(a, "", chat)
@@ -347,15 +366,13 @@ func testRepriceLedger(t *testing.T, app *App, admin testCaller) {
 
 	// simulate incomplete coverage even though current rollups group by cost source.
 	const firstHour = me + "?from=0&to=3600000"
-	if _, err := db.Exec("UPDATE sha_assistant_usage_hour SET n_input=1 WHERE org_id=1"); err != nil {
-		t.Fatal(err)
-	}
+	fixture := fixtureDB(t, app)
+	checkStore(t, fixture.Model(&store.UsageHour{}).Where("org_id = ?", 1).Update("n_input", 1).Error)
 	if total := read(firstHour).Total; total.Unpriced != 2 || total.Values["estimatedMicroUSD"] != nil {
 		t.Fatal("estimated a group with incomplete input")
 	}
-	if _, err := db.Exec("UPDATE sha_assistant_usage_hour SET n_input=2,n_cost=1,cost_usd_micro=23 WHERE org_id=1"); err != nil {
-		t.Fatal(err)
-	}
+	checkStore(t, fixture.Model(&store.UsageHour{}).Where("org_id = ?", 1).
+		Updates(map[string]any{"n_input": 2, "n_cost": 1, "cost_usd_micro": 23}).Error)
 	mixed := read(firstHour)
 	if mixed.Total.Unpriced != 1 || mixed.Total.Values["estimatedMicroUSD"] != nil ||
 		*mixed.Total.Values["reportedMicroUSD"] != "23" || mixed.Breakdown[0].PriceSource != "mixed" || len(mixed.Breakdown[0].Prices) != 2 {
@@ -408,9 +425,7 @@ func testRepriceLedger(t *testing.T, app *App, admin testCaller) {
 		expectRecord(t, app, admin, "PUT", pricePath, body, 200, "")
 	}
 	checkPlan(0)
-	if err := rollupUsage(ctx, db, pg, 1, time.Unix(10800, 0)); err != nil {
-		t.Fatal(err)
-	}
+	checkStore(t, rollupUsage(ctx, db, 1, time.Unix(10800, 0)))
 	checkPlan(0)
 	for _, model := range []string{"glm-5.3-flash:cloud", "alias"} {
 		expectRecord(t, app, admin, "DELETE", pricePath+"?provider=ollama-local&model="+model, "", 200, "")
@@ -448,22 +463,21 @@ func testRollupModifiers(t *testing.T, app *App, insert func(usageAttempt, strin
 			}
 		}
 	}
-	db := app.records.db
-	// pre-upgrade requests still have the service tier and region in usage_json.
-	if _, err := db.Exec("UPDATE sha_assistant_usage_ledger SET cost_source='none' WHERE org_id=1 AND conversation_id=$1 AND request_id IN ('tier-batch','claude-rate-1')", chat); err != nil {
-		t.Fatal(err)
+	db := fixtureDB(t, app)
+	// the writer must preserve the tier and region before rollup discards the evidence.
+	var classified int64
+	checkStore(t, db.Model(&store.UsageLedger{}).Where("org_id = ? AND conversation_id = ? AND request_id IN ? AND cost_source <> ?", 1, chat,
+		[]string{"tier-batch", "claude-rate-1"}, "none").Count(&classified).Error)
+	if classified != 2 {
+		t.Fatal("missing price modifiers in the ledger")
 	}
 	// standard + batch + global + US. priority and fast lack catalog rates.
 	check("1440", 2)
-	_, pg := app.records.recordDriver.(*postgresRecords)
-	if err := rollupUsage(t.Context(), db, pg, 1, time.Unix(32400, 0)); err != nil {
-		t.Fatal(err)
-	}
+	checkStore(t, rollupUsage(t.Context(), app.records.db, 1, time.Unix(32400, 0)))
 	check("1440", 2)
-	// A legacy hour cannot distinguish discounted batch from standard.
-	if _, err := db.Exec("UPDATE sha_assistant_usage_hour SET cost_source='none' WHERE org_id=1 AND conversation_id=$1 AND cost_source='batch'", chat); err != nil {
-		t.Fatal(err)
-	}
+	// an hour without the rate class cannot distinguish discounted batch from standard.
+	checkStore(t, db.Model(&store.UsageHour{}).Where("org_id = ? AND conversation_id = ? AND cost_source = ?", 1, chat, "batch").
+		Update("cost_source", "none").Error)
 	check("1240", 3)
 }
 
@@ -476,9 +490,9 @@ func testDailyPrices(t *testing.T, app *App, admin testCaller, caller recordCall
 	write := func(ms, fetched int64, rate int) {
 		t.Helper()
 		catalog := fmt.Sprintf(`{"data":[{"id":"openai/gpt-6.2-sol","pricing":{"prompt":"0.00000%d","completion":"0.00001"}}]}`, rate)
-		if _, err := db.Exec("UPDATE sha_assistant_price_catalog SET fetched_ms=$1,payload=$2", fetched, catalog); err != nil {
-			t.Fatal(err)
-		}
+		setFixturePriceCatalog(t, app, func(row *store.PriceCatalog) {
+			row.FetchedMS, row.Payload = fetched, catalog
+		})
 		a := &usageAttempt{id: fmt.Sprint(ms), provider: "openai", requested: "gpt-6.2-sol", wire: wireResponses, started: time.UnixMilli(ms), terminal: true, status: "ok"}
 		a.observe([]byte(`{"type":"response.completed","response":{"usage":{"input_tokens":10,"output_tokens":0,"input_tokens_details":{"cached_tokens":0}}}}`))
 		turn := &usageTurn{purpose: "chat", conversation: chat, attempts: []*usageAttempt{a}}
@@ -499,10 +513,7 @@ func testDailyPrices(t *testing.T, app *App, admin testCaller, caller recordCall
 		}
 	}
 	check("130")
-	_, pg := app.records.recordDriver.(*postgresRecords)
-	if err := rollupUsage(t.Context(), db, pg, 1, time.UnixMilli(2*day)); err != nil {
-		t.Fatal(err)
-	}
+	checkStore(t, rollupUsage(t.Context(), db, 1, time.UnixMilli(2*day)))
 	check("130")
 	expectRecord(t, app, admin, "PUT", pricePath, datedOverride("1970-01-03"), 200, "")
 	check("60")
@@ -546,7 +557,7 @@ func testMixedClaudeChat(t *testing.T, insert func(usageAttempt, string, string)
 // the four reported ledger rows, reconstructed with synthetic stream metadata.
 func testProviderCosts(t *testing.T, app *App, insert func(usageAttempt, string, string), read func(string) usageReport) {
 	t.Helper()
-	db := app.records.db
+	db := fixtureDB(t, app)
 	for i, row := range []struct {
 		input, read, write, output int
 		want                       string
@@ -571,9 +582,14 @@ func testProviderCosts(t *testing.T, app *App, insert func(usageAttempt, string,
 			marker = "ttl_30m_tokens"
 		}
 		insert(a, "", chat)
-		var raw string
-		if err := db.QueryRow("SELECT usage_json FROM sha_assistant_usage_ledger WHERE org_id=1 AND request_id=$1", chat).Scan(&raw); err != nil || !strings.Contains(raw, marker) || strings.Contains(raw, "private") || strings.Contains(raw, "extra") || i == 0 && !strings.Contains(raw, `"service_tier":"standard"`) {
-			t.Fatalf("row %d lost numeric evidence or stored metadata: %v", i, err)
+		var ledger store.UsageLedger
+		checkStore(t, db.Take(&ledger, "org_id = ? AND request_id = ?", 1, chat).Error)
+		if ledger.UsageJSON == nil {
+			t.Fatalf("row %d missing stored evidence", i)
+		}
+		raw := *ledger.UsageJSON
+		if !strings.Contains(raw, marker) || strings.Contains(raw, "private") || strings.Contains(raw, "extra") || i == 0 && !strings.Contains(raw, `"service_tier":"standard"`) {
+			t.Fatalf("row %d lost numeric evidence or stored metadata", i)
 		}
 		check := func() {
 			t.Helper()
@@ -593,16 +609,12 @@ func testProviderCosts(t *testing.T, app *App, insert func(usageAttempt, string,
 			}
 		}
 		check()
-		// old requests have no saved usage json.
-		if _, err := db.Exec("UPDATE sha_assistant_usage_ledger SET usage_json=NULL WHERE org_id=1 AND request_id=$1", chat); err != nil {
-			t.Fatal(err)
-		}
+		// a request can lack saved usage evidence.
+		checkStore(t, db.Model(&ledger).Update("usage_json", nil).Error)
 		check()
 		if i == 0 {
 			bad := `[{"cache_creation":{"ephemeral_5m_input_tokens":1,"ephemeral_1h_input_tokens":35}}]`
-			if _, err := db.Exec("UPDATE sha_assistant_usage_ledger SET usage_json=$1 WHERE org_id=1 AND request_id=$2", bad, chat); err != nil {
-				t.Fatal(err)
-			}
+			checkStore(t, db.Model(&ledger).Update("usage_json", bad).Error)
 			total := read("/v1/usage/me/conversations/" + chat).Total
 			if total.Unpriced != 1 || total.UnknownCacheRequests != 1 || total.CatalogRequests != 1 || total.Values["estimatedMicroUSD"] == nil || *total.Values["estimatedMicroUSD"] != "21466" {
 				t.Fatalf("unexplained cache mismatch: %+v", total)
