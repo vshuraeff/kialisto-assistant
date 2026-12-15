@@ -29,11 +29,11 @@ func (s *Store) readInstallation(db *gorm.DB, resume bool) (Installation, error)
 	if row.Version < 1 || row.Version > int64(len(migrations)) || uuid.Validate(string(row.ID)) != nil {
 		return Installation{}, ErrSchema
 	}
-	if len(row.KeyCheck) != s.box.Overhead() {
+	if len(row.KeyCheck) != s.box.NonceSize()+s.box.Overhead() {
 		return Installation{}, ErrKey
 	}
-	if _, err := s.box.Open(nil, nil, row.KeyCheck, []byte(row.ID)); err != nil {
-		return Installation{}, ErrKey
+	if _, err := openSealed(s.box, row.KeyCheck, []byte(row.ID)); err != nil {
+		return Installation{}, err
 	}
 	return row, nil
 }
@@ -82,11 +82,7 @@ func (s *Store) migrate(db *gorm.DB) error {
 		if row.Version == 0 {
 			row.ID = ID(uuid.NewString())
 			row.Version = 1
-			check, err := sealWithRandomNonce(s.box, nil, []byte(row.ID))
-			if err != nil {
-				return err
-			}
-			row.KeyCheck = check
+			row.KeyCheck = sealWithRandomNonce(s.box, nil, []byte(row.ID))
 			if err := db.Create(&row).Error; err != nil {
 				return err
 			}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 (2026-12-15)
+
+- Building Kialisto and the MCP lab server now requires Go 1.27.5 or later.
+- The store now generates the 12-byte nonce explicitly for each MCP header and installation key check.
+  In strict FIPS mode, Go continues to generate the nonce internally.
+  Versions 0.3.0 and 0.3.1 can read each other's data without a migration.
+
 ## 0.3.0 (2026-12-15)
 
 ### Breaking storage change

@@ -16,6 +16,9 @@ jobs:
   govulncheck:
     if: github.event_name != 'push' || !github.event.deleted
     runs-on: ubuntu-latest
+    # setup-go must select the go directive even if a newer toolchain is suggested.
+    env:
+      GOTOOLCHAIN: local
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,12 +44,13 @@ jobs:
           cache: true
       - name: Test gosec report policy
         run: bash scripts/test-gosec-report.sh
+      # the catalog review ignores #nosec comments, so ignore them here as well
       - name: gosec (fail on HIGH)
         shell: bash
         run: |
           report="$RUNNER_TEMP/gosec.json"
           : > "$report"
-          go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -no-fail -fmt json -out "$report" ./pkg/... ./cmd/...
+          go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -nosec -no-fail -fmt json -out "$report" ./pkg/... ./cmd/...
           echo '## gosec' >> "$GITHUB_STEP_SUMMARY"
           jq -ers -f scripts/gosec-report.jq "$report" | tee -a "$GITHUB_STEP_SUMMARY"
 
