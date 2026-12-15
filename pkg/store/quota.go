@@ -43,6 +43,9 @@ func (tx *Tx) lockRecord(org int64, sub LongKey, row RecordRow) (int64, error) {
 		return 0, err
 	}
 	r.meta.CreatedUS = stored.CreatedUS
+	if r.scope == "user" {
+		return stored.Size, tx.LockOwner(r.org, r.owner)
+	}
 	return stored.Size, nil
 }
 

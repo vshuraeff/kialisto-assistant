@@ -6,6 +6,9 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 const recordOrg = 3301
@@ -169,6 +172,78 @@ func TestRecordWriteVisibility(t *testing.T) {
 		checkRecord(t, tx.UpdateRecord(recordOrg, "me", &shared))
 		return tx.DeleteRecord(recordOrg, "me", &shared)
 	}))
+}
+
+func TestSkillNameReuse(t *testing.T) {
+	for _, op := range []string{"rename", "delete"} {
+		t.Run(op, func(t *testing.T) {
+			s := recordStore(t)
+			if s.kind == Memory {
+				t.Skip("requires two concurrent transactions")
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+			defer cancel()
+			skill := Skill{OrgID: recordOrg, Scope: "user", OwnerSub: "me", RecordMeta: RecordMeta{ID: "old"}, Name: "run"}
+			checkRecord(t, s.Write(ctx, func(tx *Tx) error { return tx.InsertRecord(&skill) }))
+			replacement := skill
+			replacement.ID = "new"
+
+			// stop after the unique index changes but before chargeRecord.
+			mutated, release := make(chan struct{}), make(chan struct{})
+			callback, stage := s.db.Callback().Update(), "gorm:update"
+			if op == "delete" {
+				callback, stage = s.db.Callback().Delete(), "gorm:delete"
+			}
+			checkRecord(t, callback.After(stage).Register("test:skill", func(db *gorm.DB) {
+				if _, ok := db.Statement.Model.(*Skill); !ok {
+					return
+				}
+				close(mutated)
+				select {
+				case <-release:
+				case <-ctx.Done():
+					db.AddError(ctx.Err())
+				}
+			}))
+			defer func() { checkRecord(t, callback.Remove("test:skill")) }()
+			done := make(chan error, 1)
+			go func() {
+				done <- s.Write(ctx, func(tx *Tx) error {
+					if op == "delete" {
+						return tx.DeleteRecord(recordOrg, "me", &skill)
+					}
+					skill.Name = "new"
+					return tx.UpdateRecord(recordOrg, "me", &skill)
+				})
+			}()
+			select {
+			case err := <-done:
+				t.Fatalf("mutation did not reach the callback: %s", Class(err))
+			case <-mutated:
+			}
+			err := s.Write(ctx, func(tx *Tx) error {
+				// the create must not be able to take the owner lock at this point.
+				result := tx.db.Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
+					Where("org_id = ? AND owner_sub = ?", recordOrg, "me").Find(&PrivateUsage{})
+				close(release)
+				if result.Error != nil {
+					return result.Error
+				}
+				if result.RowsAffected != 0 {
+					t.Error("owner row was unlocked after skill mutation")
+					return nil
+				}
+				return tx.InsertRecord(&replacement)
+			})
+			if err != nil {
+				cancel()
+			}
+			first := <-done
+			checkRecord(t, err)
+			checkRecord(t, first)
+			recount(t, s, "me")
+		})
+	}
 }
 
 func TestRecordSkillDuplicate(t *testing.T) {

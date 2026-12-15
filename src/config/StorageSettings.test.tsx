@@ -42,11 +42,18 @@ const status = {
   storage: { ready: true, kind: 'memory', volatile: true },
 };
 
-function show(role = OrgRole.Admin, enabled = true, keyProvided = true, stored = false) {
+function show(
+  role = OrgRole.Admin,
+  enabled = true,
+  keyProvided = true,
+  stored = false,
+  initial?: AppPluginMeta['jsonData']
+) {
   vi.resetAllMocks();
   config.bootData.user.orgRole = role;
   const plugin = new AppPlugin();
-  plugin.meta = { ...META, jsonData: { storage }, secureJsonFields: { storageKey: stored } };
+  plugin.meta = { ...META, jsonData: initial ?? { storage }, secureJsonFields: { storageKey: stored } };
+  const persisted = { ...plugin.meta, jsonData: initial ?? { storage, readOnlySqlSources: ['metrics'] } };
   mockGet.mockImplementation(async (url: string) => {
     if (url.endsWith('/status')) {
       return status;
@@ -54,9 +61,19 @@ function show(role = OrgRole.Admin, enabled = true, keyProvided = true, stored =
     if (url.endsWith('/policy')) {
       return { enabled, keyProvided, defaultKind: 'memory' };
     }
-    return { ...plugin.meta, jsonData: { storage, readOnlySqlSources: ['metrics'] } };
+    return persisted;
   });
-  update.mockResolvedValue(plugin.meta);
+  update.mockImplementation(async (_, { jsonData, secureJsonData }) => {
+    const fields = { ...persisted.secureJsonFields };
+    for (const [name, value] of Object.entries(secureJsonData ?? {})) {
+      fields[name] = Boolean(value);
+    }
+    if (jsonData && Object.keys(jsonData).length) {
+      persisted.jsonData = jsonData;
+    }
+    persisted.secureJsonFields = fields;
+    return persisted;
+  });
   render(<StorageSettings plugin={plugin} query={{}} />);
 }
 
@@ -104,6 +121,68 @@ it('clears the override and its credential together', async () => {
     jsonData: { readOnlySqlSources: ['metrics'] },
     secureJsonData: { storageCredential: '' },
   });
+});
+
+it.each([storage, { kind: 'memory' }])('removes the only public override %j', async (override) => {
+  show(OrgRole.Admin, true, true, false, { storage: override });
+  fireEvent.click(await screen.findByText('Installation default'));
+  fireEvent.click(screen.getByText('Save storage settings'));
+  await screen.findByText('Storage settings saved.');
+  expect(update.mock.calls[0][1].jsonData).toEqual({ usageRetentionDays: 90 });
+});
+
+it('keeps an explicit retention period when clearing the override', async () => {
+  show(OrgRole.Admin, true, true, false, { storage, usageRetentionDays: 14 });
+  fireEvent.click(await screen.findByText('Installation default'));
+  fireEvent.click(screen.getByText('Save storage settings'));
+  await screen.findByText('Storage settings saved.');
+  expect(update.mock.calls[0][1].jsonData).toEqual({ usageRetentionDays: 14 });
+});
+
+it('rejects an acknowledged removal if the override is still stored', async () => {
+  show();
+  fireEvent.click(await screen.findByText('Installation default'));
+  update.mockImplementationOnce(async (_, data) => ({ ...META, ...data }));
+  fireEvent.click(screen.getByText('Save storage settings'));
+  await screen.findByText('Grafana could not save the storage settings.');
+  expect(screen.queryByText('Storage settings saved.')).not.toBeInTheDocument();
+});
+
+it('rejects extra fields on a stored memory override', async () => {
+  show();
+  fireEvent.click(await screen.findByRole('radio', { name: /^In-memory/ }));
+  update.mockImplementationOnce(async (_, data) => {
+    mockGet.mockResolvedValueOnce({ ...META, jsonData: { ...data.jsonData, storage: { kind: 'memory', ...storage } } });
+    return { ...META, ...data };
+  });
+  fireEvent.click(screen.getByText('Save storage settings'));
+  await screen.findByText('Grafana could not save the storage settings.');
+});
+
+it('rejects a different SQL address even if the kind and credential flag match', async () => {
+  show();
+  mockPost.mockResolvedValue({ ready: true });
+  fireEvent.change(await screen.findByLabelText('Database password'), { target: { value: 'fixture' } });
+  fireEvent.click(screen.getByText('Test connection'));
+  await screen.findByText(/Connection successful/);
+  update.mockImplementationOnce(async (_, data) => {
+    mockGet.mockResolvedValueOnce({
+      ...META,
+      jsonData: { ...data.jsonData, storage: { ...storage, kind: 'postgres', tls: 'verify', port: 9999 } },
+      secureJsonFields: { storageCredential: true },
+    });
+    return { ...META, ...data };
+  });
+  fireEvent.click(screen.getByText('Save storage settings'));
+  await screen.findByText('Grafana could not save the storage settings.');
+});
+
+it('rejects an acknowledged retention change if the old value remains', async () => {
+  show();
+  fireEvent.change(await screen.findByLabelText(/Request retention/), { target: { value: '14' } });
+  update.mockImplementationOnce(async (_, data) => ({ ...META, ...data }));
+  fireEvent.click(screen.getByText('Save retention period'));
+  await screen.findByText('Grafana could not save the storage settings.');
 });
 
 it('hides controls from a viewer', () => {

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { OrgRole, type AppPluginMeta, type PluginConfigPageProps } from '@grafana/data';
-import { config, getBackendSrv, updateAppPluginSettings } from '@grafana/runtime';
+import { config, getBackendSrv } from '@grafana/runtime';
+import { defaultRetentionDays, loadPluginSettings, savePluginSettings } from './pluginSettings';
 import { Banner, Button, Checkbox, Field, Input, RadioButtonList, Stack, TextArea } from '@grafana/ui';
 import { viewer } from '../assistant/viewer';
 import { VolatileStorageNotice } from '../components/VolatileStorageNotice';
@@ -51,7 +52,7 @@ function storageChanged(before: AppPluginMeta, latest: AppPluginMeta) {
 
 function retention(meta: AppPluginMeta): number {
   const days = meta.jsonData?.usageRetentionDays;
-  return typeof days === 'number' && Number.isInteger(days) && days > 0 && days <= 36500 ? days : 90;
+  return typeof days === 'number' && Number.isInteger(days) && days > 0 && days <= 36500 ? days : defaultRetentionDays;
 }
 
 export default function StorageSettings({ plugin }: PluginConfigPageProps<AppPluginMeta>) {
@@ -159,12 +160,7 @@ export default function StorageSettings({ plugin }: PluginConfigPageProps<AppPlu
   async function save(retentionOnly = false) {
     setBusy(true);
     try {
-      const latest = await getBackendSrv().get<AppPluginMeta>(
-        `/api/plugins/${meta.id}/settings`,
-        undefined,
-        undefined,
-        { showErrorAlert: false, validatePath: true }
-      );
+      const latest = await loadPluginSettings(meta.id);
       if (
         viewer()?.key !== identity ||
         (retentionOnly ? retention(latest) !== retention(meta) : storageChanged(meta, latest))
@@ -174,7 +170,7 @@ export default function StorageSettings({ plugin }: PluginConfigPageProps<AppPlu
       }
       const jsonData = { ...latest.jsonData };
       if (retentionOnly) {
-        const updated = await updateAppPluginSettings(meta.id, {
+        const updated = await savePluginSettings(meta.id, {
           enabled: latest.enabled ?? false,
           jsonData: { ...jsonData, usageRetentionDays: Number(days) },
         });
@@ -187,7 +183,7 @@ export default function StorageSettings({ plugin }: PluginConfigPageProps<AppPlu
       } else {
         delete jsonData.storage;
       }
-      const updated = await updateAppPluginSettings(meta.id, {
+      const updated = await savePluginSettings(meta.id, {
         enabled: latest.enabled ?? false,
         jsonData,
         secureJsonData: {
