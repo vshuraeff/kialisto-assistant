@@ -136,7 +136,3 @@ func recordError(err error) *contract.Error {
 	}
 	return errStorage
 }
-
-// the old maintenance command must fail closed until the cleanup unit replaces it.
-func ImportStorage(context.Context, string) (string, error)     { return "", store.ErrInvalid }
-func CleanupStorage(context.Context, string, string, int) error { return store.ErrInvalid }
