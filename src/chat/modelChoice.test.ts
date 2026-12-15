@@ -49,11 +49,11 @@ describe('context size', () => {
     const first = deferred<unknown>();
     const items = [{ id }, { id: 'other' }];
     let attempts = 0;
-    mockGet.mockImplementation(async (path: string, params?: { model: string }) => {
+    mockGet.mockImplementation(async (path: string) => {
       if (path.endsWith('/providers')) {
         return { defaultProvider: 'openai', providers: [{ ...openai, defaultModel: id }] };
       }
-      if (params?.model === id) {
+      if (path.endsWith(`/models?provider=openai&model=${id}`)) {
         return first.promise;
       }
       return ++attempts === 1 ? { items } : { items, card: { id: 'other', contextTokens: 80000 } };
@@ -64,6 +64,12 @@ describe('context size', () => {
       const initial = readModels('openai');
       choose({ provider: 'openai', model: 'other' });
       await readModels('openai');
+      expect(mockGet).toHaveBeenCalledWith(
+        expect.stringMatching(/\/models\?provider=openai&model=other$/),
+        undefined,
+        undefined,
+        expect.anything()
+      );
       expect(chosenContextTokens()).toBe(32768);
       clock.mockReturnValue(61000);
       await readModels('openai');

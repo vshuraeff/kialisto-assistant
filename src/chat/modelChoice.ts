@@ -329,9 +329,12 @@ export function readModels(provider: string): Promise<void> {
   }
   const reading = Promise.resolve().then(async () => {
     try {
-      const path = `${RESOURCES}/models?provider=${encodeURIComponent(provider)}`;
+      const query = new URLSearchParams({ provider });
+      if (model) {
+        query.set('model', model);
+      }
       const { items, truncated, card } = await answer(
-        getBackendSrv().get<unknown>(path, model ? { model } : undefined, undefined, requestOptions()),
+        getBackendSrv().get<unknown>(`${RESOURCES}/models?${query}`, undefined, undefined, requestOptions()),
         parseModelList
       );
       const current = readingModels.get(provider);

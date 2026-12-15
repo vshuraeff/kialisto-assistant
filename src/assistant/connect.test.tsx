@@ -1221,13 +1221,13 @@ describe('the provider and model that the user picked', () => {
         defaultModel: model,
         contextTokens: 32768,
       }));
-      mockGet.mockImplementation(async (path: string, params?: { model: string }) => {
+      mockGet.mockImplementation(async (path: string, params?: unknown) => {
         if (path.endsWith('/providers')) {
           return { defaultProvider: 'custom', providers };
         }
         if (path.includes('/models?provider=')) {
           const card =
-            path.endsWith('=openai') && params?.model === model
+            path.endsWith(`/models?provider=openai&model=${model}`) && params === undefined
               ? { id: model, contextTokens: 1_050_000, maxInputTokens: 922_000 }
               : undefined;
           return { items: listed ? [{ id: model }, { id: 'other' }] : [{ id: 'other' }], truncated: !listed, card };
@@ -1296,7 +1296,7 @@ describe('the provider and model that the user picked', () => {
           providers: [...both.providers, { id: 'openai', label: 'OpenAI', ready: true, keySet: true }],
         };
       }
-      if (path.endsWith('provider=openai')) {
+      if (path.endsWith(`/models?provider=openai&model=${choice.model}`)) {
         reads++;
         return { items: list, card: available ? { id: choice.model, contextTokens: 500000 } : undefined };
       }
