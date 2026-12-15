@@ -418,7 +418,7 @@ describe('tool call strip', () => {
     expect(log().getByRole('button', { name: /2 tool calls/ })).toBeVisible();
   });
 
-  it('keeps decisions, uncertain writes, display results and separate turns out of a run', () => {
+  it('groups linked results but keeps decisions, uncertain writes and separate turns out of a run', async () => {
     show({
       items: [
         first,
@@ -439,12 +439,13 @@ describe('tool call strip', () => {
         tool({ id: 'last' }),
       ],
     });
-    expect(log().getByRole('button', { name: /2 tool calls/ })).toBeVisible();
+    expect(log().getAllByRole('button', { name: /2 tool calls/ })).toHaveLength(2);
     expect(log().getByRole('button', { name: 'Approve' })).toBeVisible();
     expect(log().getByText(/answer was lost/)).toBeVisible();
     expect(log().getByRole('link', { name: 'Open it' })).toBeVisible();
+    expect(log().getAllByRole('group', { name: /^Tool / })).toHaveLength(3);
+    await userEvent.click(log().getByRole('button', { name: '1 failed' }));
     expect(log().getByText('Timed out')).toBeVisible();
-    expect(log().getAllByRole('group', { name: /^Tool / })).toHaveLength(5);
   });
 });
 
@@ -515,6 +516,27 @@ describe('tool cards', () => {
   const withDisplay = (display: NonNullable<ToolItem['result']>['display']) => [
     tool({ result: { text: 'ok', truncated: false, isError: false, display } }),
   ];
+
+  it('opens a grouped docked panel on demand without expanding the entire log', async () => {
+    const renderPanel = vi.fn(() => <div>live panel</div>);
+    show({ items: [tool({ id: 'before', name: 'list_labels' }), ...withDisplay(panel)] }, { renderPanel });
+    const shortcut = log().getByRole('button', { name: 'Panel: CPU' });
+    expect(renderPanel).not.toHaveBeenCalled();
+    await userEvent.click(shortcut);
+    expect(log().getByText('live panel')).toBeVisible();
+    expect(log().queryByText('Arguments')).toBeNull();
+    expect(log().getByRole('button', { name: '2 tool calls' })).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(shortcut);
+    expect(log().queryByText('live panel')).toBeNull();
+    expect(shortcut).toHaveFocus();
+
+    await userEvent.click(log().getByRole('button', { name: '2 tool calls' }));
+    const mounted = log().getByText('live panel');
+    await userEvent.click(log().getByRole('button', { name: 'update_dashboard 1' }));
+    expect(log().getByText('live panel')).toBe(mounted);
+    await userEvent.click(log().getByRole('button', { name: 'All 2' }));
+    expect(log().getByText('live panel')).toBe(mounted);
+  });
 
   it('renders a stored panel through the injected function, and as text without it', () => {
     const renderPanel = vi.fn(() => <div>live panel</div>);

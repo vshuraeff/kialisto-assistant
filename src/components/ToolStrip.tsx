@@ -1,17 +1,17 @@
 import { css } from '@emotion/css';
 import React, { type ReactNode, useState } from 'react';
 import type { GrafanaTheme2 } from '@grafana/data';
-import { Icon, Spinner, useStyles2, useTheme2 } from '@grafana/ui';
+import { Button, Icon, Spinner, useStyles2, useTheme2 } from '@grafana/ui';
 
 import type { TimelineItem } from '../agent/session';
-import { toolStates } from './ToolCard';
+import type { AssistantConfig } from '../chat/assistant';
+import { Display, toolStates } from './ToolCard';
 
-// only fold background work. keep decisions, uncertain writes and rendered results in the conversation.
+// keep decisions and uncertain writes in the conversation.
 function canFold(item: TimelineItem) {
   return (
     item.type === 'tool' &&
     !item.preview &&
-    !item.result?.display &&
     item.state !== 'unknown' &&
     item.state !== 'rejected' &&
     item.state !== 'awaiting-approval'
@@ -46,12 +46,13 @@ export function groupToolCalls(items: TimelineItem[], standaloneIds: ReadonlySet
 interface Props {
   items: TimelineItem[];
   renderEntry: (item: TimelineItem, defaultOpen: boolean) => ReactNode;
+  renderReference?: AssistantConfig['renderPanel'];
 }
 
 type View = 'closed' | 'all' | 'failed' | { name: string } | { id: string };
 const hues = ['blue', 'green', 'purple', 'light-blue', 'light-green', 'light-purple'];
 
-export function ToolStrip({ items, renderEntry }: Props) {
+export function ToolStrip({ items, renderEntry, renderReference }: Props) {
   const styles = useStyles2(getStyles);
   const theme = useTheme2();
   const [view, setView] = useState<View>('closed');
@@ -71,6 +72,7 @@ export function ToolStrip({ items, renderEntry }: Props) {
   const active = calls.find((call) => call.state === 'running') ?? calls.find((call) => call.state === 'preparing');
   const stopped = calls.filter((call) => call.state === 'cancelled');
   const selected = typeof view === 'object' && 'id' in view ? calls.find((call) => call.id === view.id) : undefined;
+  const toggleCall = (id: string) => setView(selected?.id === id ? 'closed' : { id });
   const filter = typeof view === 'object' && 'name' in view ? view.name : undefined;
   const expanded =
     view === 'all' || (view === 'failed' && failed.length > 0) || (filter !== undefined && tools.has(filter));
@@ -129,7 +131,7 @@ export function ToolStrip({ items, renderEntry }: Props) {
           </div>
           <div
             className={styles.history}
-            key={JSON.stringify(view)}
+            key={view === 'failed' ? 'failed' : 'log'}
             role="region"
             aria-label="Tool history"
             tabIndex={0}
@@ -180,7 +182,7 @@ export function ToolStrip({ items, renderEntry }: Props) {
                     }
                   }}
                   style={{ color }}
-                  onClick={() => setView(selected?.id === id ? 'closed' : { id })}
+                  onClick={() => toggleCall(id)}
                 />
               );
             })}
@@ -190,9 +192,33 @@ export function ToolStrip({ items, renderEntry }: Props) {
               ? markLabel(hint)
               : `1 – ${calls.length} · ${tools.size} ${tools.size === 1 ? 'tool' : 'tools'}`}
           </div>
+          <div className={styles.shortcuts}>
+            {calls.map(({ id, result }) => {
+              const display = result?.display;
+              if (!display) {
+                return null;
+              }
+              // the docked chat has no canvas. show its live panel only when requested.
+              if (display.kind === 'panel' && !renderReference) {
+                return (
+                  <Button
+                    key={id}
+                    size="sm"
+                    variant="secondary"
+                    fill="text"
+                    aria-expanded={selected?.id === id}
+                    onClick={() => toggleCall(id)}
+                  >
+                    Panel: {display.title}
+                  </Button>
+                );
+              }
+              return selected?.id === id ? null : <Display key={id} display={display} renderPanel={renderReference} />;
+            })}
+          </div>
           {selected && (
             <div key={selected.id} className={styles.history}>
-              {renderEntry(selected, true)}
+              {renderEntry(selected, !!renderReference || selected.result?.display?.kind !== 'panel')}
             </div>
           )}
         </>
@@ -231,6 +257,15 @@ const getStyles = (theme: GrafanaTheme2) => ({
   }),
   done: css({ color: theme.colors.success.text }),
   hint: css({ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }),
+  shortcuts: css({
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: theme.spacing(0.5, 1),
+    maxHeight: 84,
+    overflow: 'auto',
+    '& > *': { maxWidth: '100%' },
+  }),
   strip: css({
     display: 'flex',
     gap: 2,

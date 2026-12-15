@@ -51,12 +51,7 @@ export default function ChatView({ autoFocus = false, renderPanel }: Props) {
         </div>
       )}
       {session && (
-        <OpenConversation
-          key={conversationKey}
-          session={session}
-          autoFocus={autoFocus}
-          renderPanel={renderPanel ?? config.renderPanel}
-        />
+        <OpenConversation key={conversationKey} session={session} autoFocus={autoFocus} renderPanel={renderPanel} />
       )}
       {!session && !config.readiness && <EmptyConversation available={false} />}
     </div>

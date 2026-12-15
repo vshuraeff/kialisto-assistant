@@ -83,7 +83,13 @@ export function Timeline({ session, snapshot, renderPanel, focusComposer }: Prop
         return <Notice item={item} />;
       case 'tool':
         return (
-          <ToolCard item={item} session={session} renderPanel={renderPanel} defaultOpen={defaultOpen} onOpen={onOpen} />
+          <ToolCard
+            item={item}
+            session={session}
+            renderPanel={renderPanel ?? config.renderPanel}
+            defaultOpen={defaultOpen}
+            onOpen={onOpen}
+          />
         );
       case 'user':
         return <Question item={item} />;
@@ -136,7 +142,7 @@ export function Timeline({ session, snapshot, renderPanel, focusComposer }: Prop
             return (
               <React.Fragment key={row[0].id}>
                 {row.length > 1 ? (
-                  <ToolStrip items={row} renderEntry={renderEntry} />
+                  <ToolStrip items={row} renderEntry={renderEntry} renderReference={renderPanel} />
                 ) : (
                   renderEntry(row[0], false, keepStandalone)
                 )}

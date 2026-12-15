@@ -103,7 +103,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Display({ display, renderPanel }: { display: ToolDisplay; renderPanel: AssistantConfig['renderPanel'] }) {
+export function Display({
+  display,
+  renderPanel,
+}: {
+  display: ToolDisplay;
+  renderPanel: AssistantConfig['renderPanel'];
+}) {
   if (display.kind === 'link') {
     return (
       <div>
