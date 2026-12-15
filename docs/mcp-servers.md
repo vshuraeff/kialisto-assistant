@@ -21,13 +21,11 @@ refuses a call when another user has signed in since the page read the list of t
 Changing the scheme, host or effective port clears the exceptions and existing header values. Enter fresh
 values for the new origin and save a second update to grant new exceptions.
 
-With SQLite the backend creates `<database_path>.key` with mode `0600` when a header value is first saved. Back up
-this file separately under restricted access. Restore it beside the database under the corresponding
-name. Anyone with both files can decrypt the headers. When the key is missing or incorrect, the server
-record remains editable and discovery reports which server needs new header values. Restore the matching
-key before re-entering values. Restoring an older key afterward makes headers encrypted with the replacement
-key unreadable. A file of the wrong size or with permissions for others needs the Grafana operator to repair
-its permissions or restore the 32-byte key. Key creation requires a filesystem that supports hard links.
+Kialisto encrypts saved header values. In-memory uses a temporary key and loses the servers and
+headers on restart. For PostgreSQL or MySQL, [back up the storage key](storage.md#protect-the-storage-key)
+separately from the database. All organizations and replicas that use one database need the same key.
+A missing or incorrect key prevents the plugin from opening the store. Restore the matching key.
+Anyone with the database and key can decrypt the headers.
 
 Initialization, discovery and the registration check share 15 seconds per server. The tool then has
 60 seconds to return its result, subject to the caller's deadline. Each HTTP response is limited to
