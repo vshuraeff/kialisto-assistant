@@ -4,10 +4,6 @@ on:
   push:
     branches: [master]
   pull_request:
-  workflow_call:
-    secrets:
-      GRAFANA_ACCESS_POLICY_TOKEN:
-        required: false
 
 permissions:
   contents: read
@@ -167,37 +163,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify tag and extract release notes
-        if: github.ref_type == 'tag'
-        shell: bash
-        run: |
-          version=$(jq -er '.version' package.json)
-          if [[ $GITHUB_REF_NAME != "v$version" || ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Expected tag v$version, got $GITHUB_REF_NAME" >&2
-            exit 1
-          fi
-          heading='^## ([0-9.]+) \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)$'
-          section=false
-          while IFS= read -r line || [[ -n $line ]]; do
-            if [[ $line == '## '* ]]; then
-              if [[ $section == true ]]; then break; fi
-              if [[ $line =~ $heading && ${BASH_REMATCH[1]} == "$version" ]]; then
-                day=${BASH_REMATCH[2]}
-                if [[ $(date -d "$day" +%F) != "$day" ]]; then
-                  echo "Invalid date in CHANGELOG.md for $version: $day" >&2
-                  exit 1
-                fi
-                section=true
-              fi
-            elif [[ $section == true ]]; then
-              printf '%s\n' "$line"
-            fi
-          done < CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
-            echo "Expected notes under ## $version (YYYY-MM-DD) in CHANGELOG.md" >&2
-            exit 1
-          fi
-
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
@@ -206,32 +171,15 @@ jobs:
           go-version-file: go.mod
           cache: true
       - run: bun install --frozen-lockfile
+      - name: Test release workflow
+        run: bash scripts/test-release.sh
       - name: Build frontend and all backend platforms
         run: |
           bun run build
           GOFLAGS=-trimpath go tool mage -v
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: github.ref_type == 'tag'
-        with:
-          node-version: '24.x'
-      - name: Sign when configured
-        if: github.ref_type == 'tag'
-        env:
-          GRAFANA_ACCESS_POLICY_TOKEN: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN }}
-        run: |
-          if [[ -n "$GRAFANA_ACCESS_POLICY_TOKEN" ]]; then
-            bunx --package @grafana/sign-plugin@4.0.0 sign-plugin
-            test -s dist/MANIFEST.txt
-          else
-            printf '\nThis plugin is unsigned.\n' >> "$RUNNER_TEMP/notes.md"
-          fi
-
       - name: Package plugin
         run: scripts/package-release.sh "$RUNNER_TEMP/release"
-      - name: Include release notes
-        if: github.ref_type == 'tag'
-        run: mv "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/release/"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -254,35 +202,7 @@ jobs:
 
       - name: Validate plugin ZIP
         id: validate
-        shell: bash
-        run: |
-          # the validator uses git clone --branch for tree urls, which cannot resolve a commit sha
-          source_dir="$RUNNER_TEMP/source"
-          mkdir "$source_dir" "$RUNNER_TEMP/validator"
-          git archive "$GITHUB_SHA" | tar -x -C "$source_dir"
-          echo "## Grafana plugin validation ([source]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA))" >> "$GITHUB_STEP_SUMMARY"
-
-          image=grafana/plugin-validator-cli@sha256:af17afd0a443422f8f32815222b26e1c41c3b14443991ca2069739757b7f70b3 # v0.57.5
-          archive=("$RUNNER_TEMP"/release/*.zip)
-          [[ ${#archive[@]} == 1 && -s ${archive[0]} ]]
-          failed=0
-          validate() {
-            local report="$RUNNER_TEMP/validator/$1.json" status=0
-            printf '\n### %s\n\n' "$1" >> "$GITHUB_STEP_SUMMARY"
-            shift
-            docker run --rm -v "$source_dir:/source:ro" -v "${archive[0]}:/plugin.zip:ro" \
-              "$image" -jsonOutput -sourceCodeUri file:///source "$@" /plugin.zip > "$report" || status=$?
-            jq -c '.["plugin-validator"]' "$report" || failed=1
-            jq -ers --argjson status "$status" -f scripts/validator-report.jq "$report" |
-              tee -a "$GITHUB_STEP_SUMMARY" || failed=1
-          }
-
-          checksum=$(cat "${archive[0]}.sha1")
-          [[ $checksum =~ ^[0-9a-f]{40}$ ]]
-          validate package -config /source/.github/plugin-validator.yaml -checksum "$checksum"
-          # the validator stops at the first failed lookup, so check registration separately
-          validate organization -analyzer org
-          exit "$failed"
+        run: bash scripts/validate-plugin.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: "!cancelled() && (steps.validate.outcome == 'success' || steps.validate.outcome == 'failure')"

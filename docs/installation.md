@@ -14,11 +14,20 @@ Download the plugin ZIP and its `.sha1` and `.sha256` checksums from
 `shasum -a 256 vshuraeff-kialisto-app-X.Y.Z.zip` against the `.sha256` file, then extract it into the Grafana plugins directory.
 
 Maintainers update `version` in `package.json` and add the release notes under `## X.Y.Z (YYYY-MM-DD)` in
-`CHANGELOG.md`. Commit the changes, create an annotated tag with `git tag -a vX.Y.Z -m "vX.Y.Z"`,
-then run `git push origin vX.Y.Z`.
-GitHub Actions runs the checks, builds the plugin and publishes the release.
+`CHANGELOG.md`. After merging the pull request, tag the merge commit on `master` with
+`git tag -a vX.Y.Z -m "vX.Y.Z" <merge-commit>`, then run `git push origin vX.Y.Z`.
 
-On pull requests, pushes to `master` and release tags, CI runs the checks in parallel with the build.
+CI runs the checks and builds the plugin on pull requests and pushes to `master`.
+The release waits for the `master` push run for the exact tagged commit to succeed.
+It downloads that run's `release` artifact and checks both checksums and the plugin ID and version.
+Without signing, it publishes the validated ZIP unchanged. With `GRAFANA_ACCESS_POLICY_TOKEN`
+configured, it signs the plugin, packages it again and validates the signed ZIP before publication.
+
+If the artifact is missing, GitHub allows [reruns for 30 days](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
+after the original run. Within that window, rerun all jobs of the `master` CI run, then rerun Release.
+If the run is no longer available for a rerun, merge a new release commit with a new version
+and tag that commit after CI succeeds.
+
 The Grafana plugin validator job downloads the built ZIP and checks the package, required links,
 compatibility, signature and organization. Its summary lists each finding by analyzer, severity and title.
 Warnings appear in the summary and do not block publication. Errors block publication.
