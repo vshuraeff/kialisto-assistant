@@ -8,14 +8,93 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  prepare:
     if: github.event.deleted == false
-    uses: ./.github/workflows/ci.yml
-    secrets:
-      GRAFANA_ACCESS_POLICY_TOKEN: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    env:
+      SIGN_PLUGIN: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify tag and extract release notes
+        shell: bash
+        run: |
+          version=$(jq -er '.version' package.json)
+          if [[ $GITHUB_REF_NAME != "v$version" || ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Expected tag v$version, got $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+          heading='^## ([0-9.]+) \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)$'
+          section=false
+          while IFS= read -r line || [[ -n $line ]]; do
+            if [[ $line == '## '* ]]; then
+              if [[ $section == true ]]; then break; fi
+              if [[ $line =~ $heading && ${BASH_REMATCH[1]} == "$version" ]]; then
+                day=${BASH_REMATCH[2]}
+                if [[ $(date -d "$day" +%F) != "$day" ]]; then
+                  echo "Invalid date in CHANGELOG.md for $version: $day" >&2
+                  exit 1
+                fi
+                section=true
+              fi
+            elif [[ $section == true ]]; then
+              printf '%s\n' "$line"
+            fi
+          done < CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "Expected notes under ## $version (YYYY-MM-DD) in CHANGELOG.md" >&2
+            exit 1
+          fi
+
+      - name: Wait for master CI on the tagged commit
+        id: ci
+        timeout-minutes: 35
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/wait-for-ci.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.ci.outputs.run_id }}
+          name: release
+          path: ${{ runner.temp }}/unsigned
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: env.SIGN_PLUGIN == 'true'
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.SIGN_PLUGIN == 'true'
+        with:
+          node-version: '24.x'
+      - name: Verify the archive and sign when configured
+        env:
+          GRAFANA_ACCESS_POLICY_TOKEN: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN }}
+        run: bash scripts/prepare-release.sh
+      - name: Validate signed plugin ZIP
+        id: validate
+        if: env.SIGN_PLUGIN == 'true'
+        run: bash scripts/validate-plugin.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: "!cancelled() && (steps.validate.outcome == 'success' || steps.validate.outcome == 'failure')"
+        with:
+          name: plugin-validator
+          path: ${{ runner.temp }}/validator/*.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          compression-level: 0
 
   publish:
-    needs: build
+    needs: prepare
     runs-on: ubuntu-latest
     permissions:
       contents: write
